@@ -9274,9 +9274,10 @@ async function guardarHistoriaClinicaERP(){
   );
 
   let auroHistoriaGuardadoUXExitoso = false;
+  const nvAction=esEdicion?'edicion':'alta'; let nv=null;try{nv=window.AURO_NOTIFICACIONES?.nvBegin?.('historia',nvAction,String(data.id_historia||'').trim(),String(idPaciente||'').trim());}catch(_){}
 
   try{
-    await fetch(API_URL, {
+    const nvResponse=await fetch(API_URL, {
       method: 'POST',
       mode: 'no-cors',
       headers: {'Content-Type':'text/plain;charset=utf-8'},
@@ -9427,6 +9428,7 @@ async function guardarHistoriaClinicaERP(){
       ));
     }
 
+    try{const j=await nvResponse?.clone().json(),nvId=String(j?.id_historia||j?.id||'').trim();try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'historia',action:nvAction,success:nvResponse?.ok===true&&j?.success===true,confirmed:!!nvId&&(!j.id_paciente||String(j.id_paciente)===String(idPaciente))&&String(historiaRefrescada?.id_historia||'')===nvId&&String(historiaRefrescada?.id_paciente||'')===String(idPaciente),id:nvId,attention:String(atencionFinalUX?.id||''),patient:String(idPaciente||'').trim()});}catch(_){}}catch(_){}
     actualizarDashboard();
     auroHistoriaGuardadoUXExitoso = true;
   }catch(error){
@@ -11926,7 +11928,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
   <script src="consentimientos.js?v=20260918_sync1"></script>
   <!-- AUROSANAX - Motor frontend único de firma electrónica -->
 <script src="firma_electronica.js?v=20261114_2"></script>
-<script src="recetas.js?v=20261120_1"></script>
+<script src="recetas.js?v=20261201_nv_rc2_2_local"></script>
 
 <script>
 /* =====================================================
@@ -12818,7 +12820,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 })();
 </script>
 
-<script src="pacientes.js?v=20261125_syncpac3"></script>
+<script src="pacientes.js?v=20261201_nv_rc2_2_local"></script>
 <!-- AUROSANAX - Módulo Agenda Médica -->
 <script src="agenda.js?v=20261125_syncpac3"></script>
 <!-- AUROSANAX — Motor visual de guía contextual · no clínico / no persistente -->
@@ -12856,7 +12858,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
 <!-- AUROSANAX - Módulo Plan clínico Fase 1 -->
 <script src="plan.js?v=20261120_2"></script>
-<script src="ordenes_medicas.js?v=20261115_3"></script>
+<script src="ordenes_medicas.js?v=20261201_nv_rc2_2_local"></script>
 
 <!-- AUROSANAX - Módulo Atenciones -->
 <script src="atenciones.js?v=20261020_separacion1"></script>
@@ -13472,18 +13474,18 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
 
 <!-- AUROSANAX - Módulo Obstetricia por atención -->
-<script src="obstetricia.js?v=20260918_sync1"></script>
+<script src="obstetricia.js?v=20261201_nv_rc2_2_local"></script>
 
 <!-- AUROSANAX - Centro de integración clínica Diagnósticos
      Carga al final, después de Plan, Atenciones, Ginecología y Obstetricia. -->
 <script src="diagnosticos.js?v=20260918_sync1"></script>
 <!-- AUROSANAX - Estética funcional por atención · módulo propietario independiente -->
-<script src="estetica.js?v=20260920_modular1"></script>
+<script src="estetica.js?v=20261201_nv_rc2_2_local"></script>
 
 <!-- AUROSANAX - Recomendaciones clínicas por atención -->
-<script src="recomendaciones.js?v=20261115_3"></script>
+<script src="recomendaciones.js?v=20261201_nv_rc2_2_local"></script>
 <!-- AUROSANAX - Certificados médicos por atención -->
-<script src="certificado.js?v=20261115_2"></script>
+<script src="certificado.js?v=20261201_nv_rc2_2_local"></script>
 <!-- AUROSANAX - Documentos clínicos por atención
      Fallback seguro: si este JS no carga, el panel antiguo de #hc_docs permanece visible. -->
 <script src="documentos.js?v=20260918_sync1"></script>
@@ -13894,7 +13896,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
 <!-- AUROSANAX FASE 4: protección de acceso del ERP -->
 <script src="seguridad.js?v=20260918_sync1"></script>
-<script src="notificaciones_voz.js?v=2ee6b09b9974226f"></script>
+<script src="notificaciones_voz.js?v=20261201_nv_rc2_2_local"></script>
 <script id="auro-seguridad-index-guard">
 (function(){
   'use strict';
@@ -14505,6 +14507,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
     if(ciclo) return;
 
     ciclo = { id_atencion:idAtencion, firma:'' };
+    const nvCycle=ciclo; let nv=null;try{if(evento.isTrusted===true)nv=window.AURO_NOTIFICACIONES?.nvBegin?.('sin_cambios','sin_cambios',idAtencion);}catch(_){}
     pintar('guardando');
 
     Promise.resolve(window.guardarAnamnesisPorAtencion())
@@ -14513,6 +14516,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
         if(resultado?.sin_cambios === true){
           pintar('exito','Sin cambios ✓');
+          try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'sin_cambios',action:'sin_cambios',success:resultado?.success===true,confirmed:ciclo===nvCycle&&resultado?.confirmado===true&&resultado?.omitido===true,id:String(resultado?.id_atencion||''),attention:idAtencion,manual:true,noChanges:true});}catch(_){}
           return;
         }
 

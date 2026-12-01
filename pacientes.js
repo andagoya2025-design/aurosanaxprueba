@@ -900,7 +900,7 @@ function editarPacienteModal(idPaciente){
   document.getElementById('patientModal').classList.add('show');
 }
 
-async function cargarPacientesDesdeSheets(){
+async function cargarPacientesDesdeSheets(nvReadback){
   try{
     const res = await fetch(API_URL + '?accion=listarPacientes&t='+Date.now(),{cache:'no-store'});
     const data = await res.json();
@@ -940,6 +940,7 @@ async function cargarPacientesDesdeSheets(){
       estado: p.estado || 'Activa'
     }));
 
+    try{if(res.ok&&Array.isArray(data)&&typeof nvReadback==='function')nvReadback(patients.map(p=>({id_paciente:p.id_paciente,cedula:p.cedula})));}catch(_){}
     /*
      * AUROSANAX FASE 1 VELOCIDAD:
      * Pacientes ya fue confirmado contra la fuente real.
@@ -1242,10 +1243,11 @@ async function savePatient(){
 
   try{
     const esEdicion = !!editingPatientId;
+    const nvAction=esEdicion?'edicion':'alta', nvId=String(editingPatientId||'').trim(); let nv=null;try{nv=window.AURO_NOTIFICACIONES?.nvBegin?.('paciente',nvAction,nvId);}catch(_){}
     const contextoAgenda = !esEdicion ? auroContextoPacienteDesdeAgenda() : null;
     const payloadData = esEdicion ? {...pacienteSheet, id_paciente: editingPatientId} : pacienteSheet;
 
-    await fetch(API_URL, {
+    const nvResponse=await fetch(API_URL, {
       method: 'POST',
       mode: 'no-cors',
       headers: {'Content-Type':'text/plain;charset=utf-8'},
@@ -1275,7 +1277,8 @@ async function savePatient(){
        * Esta relectura ya actualiza patients, Última atención, tabla,
        * selector de Historia y Dashboard. No se repiten esos renderizados.
        */
-      await cargarPacientesDesdeSheets();
+      let nvRows=null;await cargarPacientesDesdeSheets(x=>{nvRows=x;});
+      try{const j=await nvResponse?.clone().json(),nvResult=String(j?.id_paciente||j?.id||'').trim();try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'paciente',action:nvAction,success:nvResponse?.ok===true&&j?.success===true,confirmed:!!nvResult&&Array.isArray(nvRows)&&nvRows.filter(p=>String(p.id_paciente||'').trim()===nvResult&&String(p.cedula||'')===cedulaPaciente).length===1,id:nvResult});}catch(_){}}catch(_){}
 
       /*
        * AUROSANAX GUÍA — EVENTO INFORMATIVO POST-CONFIRMACIÓN

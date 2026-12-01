@@ -1312,6 +1312,7 @@ async function guardar(){
   if(!data.nombre_paciente) return msg('warn','No se pudo identificar al paciente de la atención.');
   if(!data.id_medico) return msg('warn','La atención seleccionada no tiene un médico responsable identificado.');
 
+  const nvAction=state.editandoId?'edicion':'alta'; let nv=null;try{nv=window.AURO_NOTIFICACIONES?.nvBegin?.('certificado',nvAction,state.editandoId);}catch(_){}
   state.guardando=true;
   const b=document.getElementById('acGuardar');
   if(b) b.disabled=true;
@@ -1322,6 +1323,7 @@ async function guardar(){
     state.editandoId=txt(r.id||r.id_certificado||data.id_certificado);
     msg('ok','Certificado guardado correctamente.');
     await cargarHistorial(c.id,state.token);
+    try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'certificado',action:nvAction,success:r?.success===true,confirmed:!!txt(r?.id||r?.id_certificado)&&(!r.id_atencion||txt(r.id_atencion)===txt(c.id))&&state.certificados.some(x=>txt(x.id_certificado)===txt(r.id||r.id_certificado)&&txt(x.id_atencion)===txt(c.id)),id:txt(r?.id||r?.id_certificado),attention:txt(c.id)});}catch(_){}
   }catch(e){
     msg('error',e.message||'Error al guardar el certificado.');
   }finally{

@@ -1062,6 +1062,7 @@ async function emitir(){
     return;
   }
 
+  let nv=null;try{nv=window.AURO_NOTIFICACIONES?.nvBegin?.('orden','alta','');}catch(_){}
   setGuardando(true);
   aviso('Emitiendo orden médica...');
   try{
@@ -1070,6 +1071,7 @@ async function emitir(){
     state.editandoId='';
     await cargar();
     aviso('Orden médica emitida correctamente.','ok');
+    try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'orden',action:'alta',success:r?.success===true,confirmed:!state.cargaFallida&&(!r.id_atencion||txt(r.id_atencion)===idEmision)&&state.ordenesEmitidas.some(x=>txt(x.id_orden)===txt(r.id_orden||r.id)&&txt(x.id_atencion)===idEmision&&Number(x.version)===1),id:txt(r?.id_orden||r?.id),attention:idEmision});}catch(_){}
   }catch(e){
     aviso('No se pudo emitir la orden: '+(e.message||e),'err');
   }finally{
@@ -1250,8 +1252,8 @@ async function editarFormal(id){
     const justificacion=await solicitarJustificacionGlobal({excepcional:false}); if(!justificacion) return;
     if(!confirm('Se creará una nueva versión de esta orden y la versión anterior quedará como reemplazada. ¿Continuar?')) return;
     const dxNuevos=dxDisponibles.filter((dx,i)=>modal.querySelector(`[data-aom-editar-dx="${i}"]`)?.checked);
-    const dataCorreccion=datosCorreccionDesdeDocumento(reg,itemsNuevos,justificacion,dxNuevos); const guardarBtn=modal.querySelector('[data-aom-guardar-editor]'); if(guardarBtn) guardarBtn.disabled=true;
-    try{ const r=await post('editarOrdenMedica',dataCorreccion); if(!respuestaOk(r)) throw Error(txt(r?.error||r?.mensaje||r?.message)||'No se pudo editar la orden.'); cerrarEditorFormal(); await cargar(); aviso('Corrección guardada. Se creó una nueva versión y se conservó la anterior.','ok'); }
+    let nv=null;try{nv=window.AURO_NOTIFICACIONES?.nvBegin?.('orden','edicion',txt(reg.id_orden));}catch(_){} const dataCorreccion=datosCorreccionDesdeDocumento(reg,itemsNuevos,justificacion,dxNuevos); const guardarBtn=modal.querySelector('[data-aom-guardar-editor]'); if(guardarBtn) guardarBtn.disabled=true;
+    try{ const r=await post('editarOrdenMedica',dataCorreccion); if(!respuestaOk(r)) throw Error(txt(r?.error||r?.mensaje||r?.message)||'No se pudo editar la orden.'); cerrarEditorFormal(); await cargar(); aviso('Corrección guardada. Se creó una nueva versión y se conservó la anterior.','ok');try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'orden',action:'edicion',success:r?.success===true,confirmed:!state.cargaFallida&&(!r.id_atencion||txt(r.id_atencion)===txt(reg.id_atencion))&&state.ordenesEmitidas.some(x=>txt(x.id_orden)===txt(r.id_orden||r.id)&&txt(x.id_atencion)===txt(reg.id_atencion)&&Number(x.version)===Number(dataCorreccion.version))&&state.ordenesEmitidas.some(x=>txt(x.id_orden)===txt(reg.id_orden)&&/reemplazad/i.test(txt(x.estado))),id:txt(r?.id_orden||r?.id),attention:txt(reg.id_atencion),previous:txt(reg.id_orden),versionVerified:true});}catch(_){} }
     catch(e){ if(guardarBtn) guardarBtn.disabled=false; aviso('No se pudo guardar la corrección: '+(e.message||e),'err'); }
   });
 }
@@ -1816,6 +1818,7 @@ async function cancelarFirmaOrden(id){
 async function solicitarFirmaOrden(id){
   id=txt(id);
   if(state.firmaProcesos.has(id)) return aviso('Ya existe una solicitud de firma en curso.','warn');
+  let nv=null;try{nv=window.AURO_NOTIFICACIONES?.nvBegin?.('firma_orden','firma',id);}catch(_){}
   let proceso=null;
   let resultadoFinal=false;
   try{
@@ -1870,6 +1873,7 @@ async function solicitarFirmaOrden(id){
         state.firmasPorDocumento[id]=firmada;
         resultadoFinal=true;
         aviso('Orden médica firmada electrónicamente y archivada.','ok');
+      try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'firma_orden',action:'firma',success:true,confirmed:!proceso.cancelado&&state.firmaProcesos.get(id)===proceso&&firmaOrdenExacta(firmada,id,proceso.version_documento),id,attention:txt(firmada.id_atencion),request:txt(firmada.id_solicitud),originalRequest:txt(proceso.id_solicitud),persisted:!!txt(firmada.drive_file_id||firmada.archivo_final_drive_file_id)&&!!txt(firmada.id_firma_documento||firmada.registro_firmado_id)});}catch(_){}
         return;
       }
       if(valor==='CANCELADA'||valor==='CANCELADO'){

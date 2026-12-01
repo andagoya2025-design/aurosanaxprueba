@@ -227,7 +227,7 @@ function leerLocales(){try{const a=JSON.parse(localStorage.getItem(STORAGE_KEY)|
 function guardarLocales(a){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(a||[]))}catch(e){console.warn(MODULO,e)}}
 function actualizarLocal(r){const a=leerLocales(),i=a.findIndex(x=>(txt(r.id_obstetricia)&&txt(x.id_obstetricia)===txt(r.id_obstetricia))||(txt(r.id_atencion)&&txt(x.id_atencion)===txt(r.id_atencion)));if(i>=0)a[i]=normalizar(r);else a.push(normalizar(r));guardarLocales(a)}
 async function listarRemotos(){if(typeof window.API_URL==='undefined'||!txt(window.API_URL))return[];const r=await fetch(`${window.API_URL}?accion=listarObstetricia&_=${Date.now()}`);if(!r.ok)throw new Error(`HTTP ${r.status}`);const d=await r.json();return Array.isArray(d)?d:(Array.isArray(d?.data)?d.data:[])}
-async function enviarRemoto(r,editar){if(typeof window.API_URL==='undefined'||!txt(window.API_URL))throw new Error('API_URL no está definida');await fetch(window.API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({accion:editar?'editarObstetricia':'guardarObstetricia',data:r})})}
+async function enviarRemoto(r,editar){if(typeof window.API_URL==='undefined'||!txt(window.API_URL))throw new Error('API_URL no está definida');return await fetch(window.API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({accion:editar?'editarObstetricia':'guardarObstetricia',data:r})})}
 function notificar(m,t='success'){
   const b=$('obsEstadoModulo');
 
@@ -756,8 +756,9 @@ async function guardar(){
 
   try{
     const editar=!!txt(registroActual?.id_obstetricia);
+    const nvAction=editar?'edicion':'alta'; let nv=null;try{nv=window.AURO_NOTIFICACIONES?.nvBegin?.('obstetricia',nvAction,txt(registroActual?.id_obstetricia));}catch(_){}
     actualizarLocal(r);
-    await enviarRemoto(r,editar);
+    const nvResponse=await enviarRemoto(r,editar);
 
     registroActual=normalizar(r);
     firmaBaseObstetricia=auroFirmaFormularioObstetricia();
@@ -784,6 +785,7 @@ async function guardar(){
       }))
     }catch(_){}
 
+    try{const j=await nvResponse?.clone().json();try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'obstetricia',action:nvAction,success:nvResponse?.ok===true&&j?.success===true,confirmed:!!txt(j?.id||j?.id_obstetricia)&&txt(j?.id||j?.id_obstetricia)===txt(r.id_obstetricia)&&(!j.id_atencion||txt(j.id_atencion)===txt(r.id_atencion)),id:txt(j?.id||j?.id_obstetricia),attention:txt(r.id_atencion)});}catch(_){}}catch(_){}
     await new Promise(resolve=>setTimeout(resolve,1200));
     return{success:true,id_atencion:r.id_atencion,id_obstetricia:r.id_obstetricia}
   }catch(e){

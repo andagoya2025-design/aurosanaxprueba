@@ -238,6 +238,7 @@
      }
      const k=clave(c),ep=estado.epoch,seq=++estado.saveSeq,d=payload(c);
      const accion=estado.id_estetica?'editarEstetica':'guardarEstetica';
+     const nvAction=estado.id_estetica?'edicion':'alta'; let nv=null;try{nv=window.AURO_NOTIFICACIONES?.nvBegin?.('estetica',nvAction,estado.id_estetica);}catch(_){}
      estado.saving=true;estado.ultimoError='';
      const a=resumen();mostrar('Guardando Estética · Consulta '+(a.consulta||'activa')+'…','saving');
      try{
@@ -251,6 +252,7 @@
        id_estetica:estado.id_estetica,id_atencion:estado.id_atencion,
        id_paciente:estado.id_paciente,id_historia:estado.id_historia,version:VERSION
       }}));}catch(e){}
+      try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'estetica',action:nvAction,success:j?.success===true,confirmed:!!texto(j?.id||j?.id_estetica)&&texto(j?.id||j?.id_estetica)===estado.id_estetica&&seq===estado.saveSeq&&ep===estado.epoch&&k===clave(contexto())&&!estado.ultimoError&&(!j.id_atencion||texto(j.id_atencion)===texto(c.id_atencion)),id:texto(j?.id||j?.id_estetica),attention:texto(c.id_atencion)});}catch(_){}
       return j;
      }catch(e){
       estado.ultimoError=texto(e?.message||e);

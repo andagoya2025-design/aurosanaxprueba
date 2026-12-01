@@ -2921,8 +2921,11 @@
 
   function obtenerBotonesGuardarReceta(){
     const botones = [];
+    let botonHistoria=null;
+    try{botonHistoria=typeof window.auroHistoriaBotonGuardarPrincipal==='function'?window.auroHistoriaBotonGuardarPrincipal():null;}catch(_){}
 
     function agregar(btn){
+      if(btn&&(btn===botonHistoria||btn.id==='hcGuardarHistoriaBtn')){try{btn.removeAttribute('data-auro-receta-save-btn');}catch(_){}return;}
       if(btn && !botones.includes(btn)){
         botones.push(btn);
       }
@@ -2939,7 +2942,7 @@
       if(
         txt.includes('guardar receta') ||
         txt.includes('actualizar receta') ||
-        txt.includes('guardando') ||
+        (txt.includes('guardando') && txt.includes('receta')) ||
         txt.includes('receta guardada') ||
         txt.includes('receta actualizada')
       ){

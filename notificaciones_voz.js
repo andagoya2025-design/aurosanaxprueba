@@ -12,8 +12,9 @@
 })(typeof window==='object'?window:null, function(w){
   'use strict';
   const d=w.document, PREFIX='aurosanax.notificaciones.v1.', E='aurosanax:';
-  const modules={atenciones:'Atenciones',anamnesis:'Anamnesis',firma:'Firma electrónica',diagnosticos:'Diagnósticos',agenda:'Agenda',pacientes:'Pacientes',examen:'Examen físico',plan:'Plan clínico',recetas:'Recetas',documentos:'Documentos',resultados:'Resultados',obstetricia:'Obstetricia',estetica:'Estética',recomendaciones:'Recomendaciones'};
-  const ready=new Set(['atenciones','anamnesis','diagnosticos','examen','recetas','firma','recomendaciones']);
+  const modules={atenciones:'Atenciones',anamnesis:'Anamnesis',firma:'Firma electrónica',diagnosticos:'Diagnósticos',agenda:'Agenda',pacientes:'Pacientes',examen:'Examen físico',plan:'Plan clínico',recetas:'Recetas',documentos:'Documentos',resultados:'Resultados',obstetricia:'Obstetricia',estetica:'Estética',recomendaciones:'Recomendaciones',historia:'Historia clínica',anamnesis_sin_cambios:'Anamnesis sin cambios',certificados:'Certificados médicos',ordenes:'Órdenes médicas',firma_ordenes:'Firma de órdenes',firma_recomendaciones:'Firma de recomendaciones'};
+  const nvReady=new Set(['historia','anamnesis_sin_cambios','certificados','ordenes','obstetricia','estetica','pacientes','firma_ordenes','firma_recomendaciones']);
+  const ready=new Set(['atenciones','anamnesis','diagnosticos','examen','recetas','firma','recomendaciones',...nvReady]);
   const extraModules=new Set(['diagnosticos','examen']);
   const recetaMessages=Object.freeze({alta:'Receta médica guardada correctamente.',edicion:'Receta médica actualizada correctamente.',plan_pendiente:'Receta guardada. Sincronización con el Plan no confirmada.',no_confirmada:'No se pudo confirmar el guardado de la receta.'});
   const legacyReady=new Set(['atenciones','anamnesis']);
@@ -21,7 +22,7 @@
   const clean=x=>typeof x==='string'?x.trim():'';
   const now=()=>Date.now();
   const limit=(x,a,b,f)=>typeof x==='number'&&Number.isFinite(x)?Math.min(b,Math.max(a,x)):f;
-  const defaultModule=k=>k!=='firma'&&ready.has(k);
+  const defaultModule=k=>k!=='firma'&&!nvReady.has(k)&&ready.has(k);
   const defaults=()=>({mode:'silencio',visual:true,volume:65,rate:1,voice:'',modules:Object.fromEntries(Object.keys(modules).map(k=>[k,{visual:defaultModule(k),audio:defaultModule(k)}]))});
   function normalized(raw){
     const p=defaults(); if(!raw||typeof raw!=='object')return p;
@@ -40,6 +41,8 @@
     p.firmaRecetaV1=true;
     if(raw.recomendacionesV1===true)for(const c of ['visual','audio'])if(typeof raw.modules?.recomendaciones?.[c]==='boolean')p.modules.recomendaciones[c]=raw.modules.recomendaciones[c];
     p.recomendacionesV1=true;
+    if(raw.nvIntegralV1===true)for(const k of nvReady)for(const c of ['visual','audio'])if(typeof raw.modules?.[k]?.[c]==='boolean')p.modules[k][c]=raw.modules[k][c];
+    p.nvIntegralV1=true;
     return p;
   }
   let role='',active=false,owner='',sessionToken='',prefs=defaults(),items=[],seen=new Set(),origins=new Map(),retired=new Set();
@@ -61,14 +64,14 @@
   function save(){try{w.localStorage.setItem(PREFIX+owner,JSON.stringify(prefs));return true;}catch{return false;}}
   function localVoices(){try{return (w.speechSynthesis?.getVoices?.()||[]).filter(v=>v.localService===true&&/^es(?:[-_]|$)/i.test(v.lang));}catch{return [];}}
   function focused(){return !d.hidden&&(!d.hasFocus||d.hasFocus());}
-  function stopAudio(){
+  function stopAudio(){nvClearAudio();
     cancelDxRetry();blockedVoice=null;stopPrime();
     queue=[];const old=playing;playing=null;if(old||tones.size)quietUntil=now()+250;if(timer!==null){w.clearTimeout(timer);timer=null;}
     if(old?.utterance)try{w.speechSynthesis.cancel();}catch{}
     for(const node of tones){try{node.stop();}catch{}try{node.disconnect();}catch{}}tones.clear();
   }
   function retireOrigins(){for(const k of origins.keys()){if(retired.size>=256){unsafeOrigins=true;break;}retired.add(k);}origins.clear();}
-  function reset(){recetaFirma=null;avisoFirmaPendiente=null;anOps.clear();anHigh=0;voiceBlocked=false;voicePrepared=false;clearDxPending();dxEvents=new WeakSet();dxReleaseUntil=0;stopAudio();armed=false;manualMute=false;unlocked=false;items=[];seen.clear();origins.clear();retired.clear();unsafeOrigins=false;starting=null;closing=null;generation++;context='';epoch=null;prefs=defaults();owner='';sessionToken='';paint();}
+  function reset(){nvReset();recetaFirma=null;avisoFirmaPendiente=null;anOps.clear();anHigh=0;voiceBlocked=false;voicePrepared=false;clearDxPending();dxEvents=new WeakSet();dxReleaseUntil=0;stopAudio();armed=false;manualMute=false;unlocked=false;items=[];seen.clear();origins.clear();retired.clear();unsafeOrigins=false;starting=null;closing=null;generation++;context='';epoch=null;prefs=defaults();owner='';sessionToken='';paint();}
   function sync(){
     if(!active)return false;const i=identity();
     if(!i||i.id!==owner||i.token!==sessionToken){reset();active=false;return false;}
@@ -113,6 +116,7 @@
       const u=new w.SpeechSynthesisUtterance(q.text);u.voice=voice;u.lang=voice.lang;u.volume=prefs.volume/100;u.rate=prefs.rate;q.utterance=u;
       u.onend=()=>{if(playing===q){voicePrepared=true;voiceBlocked=false;}finish(q);};u.onerror=e=>{if(playing!==q)return;
         if(e?.error==='not-allowed'||e?.error==='NotAllowedError'){
+          if(q.nvExtra){finish(q);return;}
           finish(q);voicePrepared=false;voiceBlocked=true;armed=false;unlocked=false;
           if(!q.retried&&q.mod!=='prueba')blockedVoice=q;
           refreshAudioUI();return;
@@ -123,9 +127,10 @@
     }catch{if(fallBack)fallback(q);else finish(q);}
   }
   function pump(){
+    if(playing?.nvExtra&&queue.length)nvPreempt();
     if(playing||prime)return;
     if(dxReleaseUntil>now()&&queue.length){w.setTimeout(pump,Math.max(0,dxReleaseUntil-now()));return;}
-    const q=queue.shift();if(!q)return;if((q.rc6Extra&&!dxAllowed(q.mod))||!audible(q)){w.setTimeout(pump,0);return;}playing=q;
+    const q=queue.shift()||nvTake();if(!q)return;if((q.rc6Extra&&!dxAllowed(q.mod))||!audible(q)){w.setTimeout(pump,0);return;}playing=q;
     if(prefs.mode==='timbre'){chime();timer=w.setTimeout(()=>finish(q),340);}
     else if(prefs.mode==='ambos'){chime();timer=w.setTimeout(()=>{timer=null;speak(q,false);},400);}
     else speak(q,true);
@@ -133,8 +138,9 @@
   function publish(mod,msg,key,operationValidated=false){
     if(!sync()||!ready.has(mod)||!messages[msg]||!key||(!operationValidated&&(seen.has(key)||seen.size>=1024)))return false;
     if(!operationValidated)seen.add(key);const text=messages[msg];
+    if(prefs.visual&&prefs.modules[mod].visual)nvVacate();
     if(prefs.visual&&prefs.modules[mod].visual&&(mod!=='recomendaciones'||items.length<80)){items.unshift({text,mod,at:now(),read:false});if(items.length>80){const rx=items.map(i=>i.mod==='recetas').lastIndexOf(true);const dx=rx>=0?rx:items.map(i=>extraModules.has(i.mod)).lastIndexOf(true);if(dx>=0)items.splice(dx,1);else items=items.slice(0,80);}paint();}
-    if(prefs.mode!=='silencio'&&prefs.modules[mod].audio&&armed&&focused()&&!mic.size&&queue.length<8){if(mod!=='recomendaciones'){blockedVoice=null;preemptDxAudio();}queue.push({text,mod,ticket:ticket(),at:now()});w.setTimeout(pump,0);}
+    if(prefs.mode!=='silencio'&&prefs.modules[mod].audio&&armed&&focused()&&!mic.size&&queue.length<8){nvPreempt();if(mod!=='recomendaciones'){blockedVoice=null;preemptDxAudio();}queue.push({text,mod,ticket:ticket(),at:now()});w.setTimeout(pump,0);}
     return true;
   }
   function anOperation(x,kind){
@@ -185,7 +191,7 @@
   }
   function micEnd(r){mic.delete(r);entregarAvisoFirma();}
   function configure(raw){if(!sync())return false;stopAudio();prefs=normalized(raw);if(!enabled())armed=false;else resumeAudio();const ok=save();paint();refreshAudioUI();return ok;}
-  function testAudio(){if(!arm()||mic.size||queue.length>=8)return false;stopPrime();queue.push({mod:'prueba',text:messages.prueba,ticket:ticket(),at:now()});pump();return true;}
+  function testAudio(){if(!arm()||mic.size||queue.length>=8)return false;nvPreempt();stopPrime();queue.push({mod:'prueba',text:messages.prueba,ticket:ticket(),at:now()});pump();return true;}
   function suspend(){stopAudio();armed=false;refreshAudioUI();}
   function deactivate(){reset();active=false;refreshAudioUI();}
   function paint(){
@@ -221,7 +227,7 @@
     const voices=localVoices(),voice=select('Voz local en español',[['','Automática'],...voices.map(v=>[v.voiceURI,v.name+' ('+v.lang+')'])],prefs.voice);if(!voice.value)voice.value='';
     const visual=check('Mostrar centro de avisos visuales',prefs.visual,panel),fields={};
     for(const [k,title] of Object.entries(modules)){const f=el('fieldset'),legend=el('legend',title);f.append(legend);fields[k]={visual:check('Aviso visual',prefs.modules[k].visual,f,!ready.has(k)),audio:check('Audio',prefs.modules[k].audio,f,!ready.has(k))};if(!ready.has(k))f.append(el('small','Pendiente de validar el origen de la operación. No activo.'));panel.append(f);}
-    const status=el('p');status.setAttribute('role','status');const get=()=>({rc6Diagnosticos:true,rc7Modulos:true,rc8Recetas:true,firmaRecetaV1:true,recomendacionesV1:true,mode:mode.value,volume:Number(vol.value),rate:Number(rate.value),voice:voice.value,visual:visual.checked,modules:Object.fromEntries(Object.entries(fields).map(([k,c])=>[k,{visual:c.visual.checked,audio:c.audio.checked}]))});
+    const status=el('p');status.setAttribute('role','status');const get=()=>({nvIntegralV1:true,rc6Diagnosticos:true,rc7Modulos:true,rc8Recetas:true,firmaRecetaV1:true,recomendacionesV1:true,mode:mode.value,volume:Number(vol.value),rate:Number(rate.value),voice:voice.value,visual:visual.checked,modules:Object.fromEntries(Object.entries(fields).map(([k,c])=>[k,{visual:c.visual.checked,audio:c.audio.checked}]))});
     panel.append(button('Guardar preferencias',()=>{status.textContent=configure(get())?'Preferencias guardadas en este navegador.':'No fue posible persistir las preferencias.';}),button('Guardar y probar sonido',()=>{const ok=configure(get()),played=testAudio();status.textContent=(ok?'Preferencias guardadas. ':'Preferencias no persistidas. ')+(played?'Prueba solicitada.':'Audio no disponible o silenciado.');}),status);
     if(!voices.length)panel.append(el('small','No se detectó una voz local en español. Si está disponible, se utilizará el timbre.'));
     host.replaceChildren(panel);
@@ -323,6 +329,7 @@
   }
   function dxVisual(mod,text){
     if(!prefs.visual||!prefs.modules[mod].visual)return;
+    nvVacate();
     // El límite de 80 sigue intacto; los nuevos avisos no expulsan avisos de RC4.
     const extra=items.filter(i=>extraModules.has(i.mod)).length;
     if(extra<20&&items.length>=80){const rx=items.map(i=>i.mod==='recetas').lastIndexOf(true);if(rx>=0)items.splice(rx,1);}
@@ -350,12 +357,14 @@
       if(!text)continue;
       if(x.mod==='recetas'){
         // La ampliación no expulsa avisos anteriores de otros módulos.
+        if(prefs.visual&&prefs.modules.recetas.visual)nvVacate();
         if(prefs.visual&&prefs.modules.recetas.visual&&items.length<80&&items.filter(i=>i.mod==='recetas').length<10){
           items.unshift({text,mod:x.mod,at:now(),read:false});paint();
         }
       }else dxVisual(x.mod,text);
       // Los avisos de nueva cobertura son subordinados a Atenciones y Anamnesis.
       // Los avisos existentes de RC7 tienen prioridad sobre Recetas.
+      if(prefs.modules[x.mod].audio&&enabled()&&armed&&focused()&&!mic.size&&!anJobs&&!anOps.size)nvPreempt();
       const priorizarRC7=x.mod!=='recetas'&&(playing?.mod==='recetas'||(!playing&&queue[0]?.mod==='recetas'))&&prefs.modules[x.mod].audio&&enabled()&&armed&&focused()&&!mic.size&&!anJobs&&!anOps.size;
       if(priorizarRC7)preemptDxAudio();
       if(x.mod==='diagnosticos'&&prefs.modules[x.mod].audio&&enabled()&&armed&&focused()&&!mic.size&&(playing||queue.length||anJobs||anOps.size||tones.size||(!priorizarRC7&&now()<quietUntil))){
@@ -407,6 +416,57 @@
       w.setTimeout(()=>{if(valid(origen))publish('recomendaciones','recomendacion','recomendacion-guardada',true);},0);
     })(e);
   });
+  /* AUROSANAX NV INTEGRAL RC2 — candidato local; no publicar sin validación. */
+  const nvKinds=Object.freeze({historia:'historia',sin_cambios:'anamnesis_sin_cambios',certificado:'certificados',orden:'ordenes',obstetricia:'obstetricia',estetica:'estetica',paciente:'pacientes',firma_orden:'firma_ordenes',firma_recomendacion:'firma_recomendaciones'});
+  const nvTexts=Object.freeze({historia:'Historia clínica',certificado:'Certificado médico',orden:'Orden médica',obstetricia:'Registro de Obstetricia',estetica:'Registro de Estética',paciente:'Paciente'});
+  let nvOps=new Map(),nvDone=new Set(),nvInc=0,nvPending=[],nvWake=null;
+  const nvId=x=>typeof x==='string'&&x.length<=160&&x.trim()===x&&x.length>0;
+  function nvPermission(kind){try{return w.AUROSANAX_SEGURIDAD.tienePermiso(kind==='paciente'?'pacientes':'historia_clinica',w.AUROSANAX_SEGURIDAD.obtenerUsuario())===true;}catch{return false;}}
+  function nvTTL(t){return t.action==='firma'?2110000:120000;}
+  function nvPacienteHistoria(){return clean(d.getElementById('hcPacienteSelect')?.value);}
+  function nvBegin(kind,action,expected,patient){
+    if(role!=='main'||!sync()||!Object.prototype.hasOwnProperty.call(nvKinds,kind)||!['alta','edicion','firma','sin_cambios'].includes(action)||!nvPermission(kind))return null;
+    if((kind.startsWith('firma_')&&action!=='firma')||(kind==='sin_cambios'&&action!=='sin_cambios')||(!kind.startsWith('firma_')&&kind!=='sin_cambios'&&!['alta','edicion'].includes(action)))return null;
+    if(!nvId(expected)&&!['alta','sin_cambios'].includes(action))return null;
+    if(kind==='historia'){if(!nvId(patient)||patient!==nvPacienteHistoria()||epoch==null)return null;}
+    else if(kind!=='paciente'&&(!context||epoch==null))return null;
+    for(const [k,t] of nvOps)if(now()-t.at>nvTTL(t))nvOps.delete(k);
+    if(nvOps.size>=64||nvDone.size>=1024)return null;
+    const k=Object.freeze({});nvOps.set(k,{kind,action,expected,patient,owner,sessionToken,inc:nvInc,context,epoch,generation,at:now()});return k;
+  }
+  function nvConfirm(k,x){
+    if(!sync())return false;const t=nvOps.get(k);if(!t)return false;nvOps.delete(k);
+    if(!x||x.success!==true||x.confirmed!==true||x.kind!==t.kind||x.action!==t.action||!nvId(x.id)||now()-t.at<0||now()-t.at>nvTTL(t)||t.owner!==owner||t.sessionToken!==sessionToken||t.inc!==nvInc||!nvPermission(t.kind))return false;
+    if(t.kind!=='paciente'&&(t.context!==context||t.epoch!==epoch||t.generation!==generation||x.attention!==context))return false;
+    if(t.kind==='historia'&&(x.patient!==t.patient||nvPacienteHistoria()!==t.patient))return false;
+    if(t.action==='edicion'&&x.id!==t.expected&&t.kind!=='orden')return false;
+    if(t.kind==='orden'&&t.action==='edicion'&&(!nvId(x.previous)||x.previous!==t.expected||x.id===t.expected||x.versionVerified!==true))return false;
+    if(t.action==='firma'&&(x.id!==t.expected||!nvId(x.request)||x.request!==x.originalRequest||x.persisted!==true))return false;
+    if(t.kind==='sin_cambios'&&(x.manual!==true||x.noChanges!==true||x.id!==context))return false;
+    if(t.kind!=='sin_cambios'&&x.noChanges===true)return false;
+    if(t.action==='firma'){const key=t.kind+'|'+x.request;if(nvDone.has(key)||nvDone.size>=1024)return false;nvDone.add(key);}
+    const mod=nvKinds[t.kind],opt=prefs.modules[mod];
+    const text=t.kind==='sin_cambios'?'Anamnesis sin cambios. No se realizó un nuevo guardado.':t.kind==='firma_orden'?'Orden médica firmada y archivada.':t.kind==='firma_recomendacion'?'Recomendación firmada y archivada.':nvTexts[t.kind]+(t.action==='edicion'?(['historia','orden'].includes(t.kind)?' actualizada correctamente.':' actualizado correctamente.'):['historia','orden'].includes(t.kind)?' guardada correctamente.':' guardado correctamente.');
+    if(prefs.visual&&opt?.visual&&items.length<80&&items.filter(i=>i.nvExtra).length<20){items.unshift({text,mod,at:now(),read:false,nvExtra:true});paint();}
+    if(opt?.audio&&enabled()&&armed&&focused()&&!mic.size&&nvPending.length<8){nvPending.push({text,mod,kind:t.kind,ticket:ticket(),at:now(),nvExtra:true});w.setTimeout(pump,0);}
+    return true;
+  }
+  function nvVacate(){if(items.length>=80){const i=items.map(x=>!!x.nvExtra).lastIndexOf(true);if(i>=0)items.splice(i,1);}}
+  function nvClearAudio(){nvPending=[];if(nvWake!==null){w.clearTimeout(nvWake);nvWake=null;}}
+  function nvReset(){nvOps.clear();nvDone.clear();nvClearAudio();nvInc++;}
+  function nvPreempt(){
+    if(!playing?.nvExtra)return false;
+    const q=playing;playing=null;if(timer!==null){w.clearTimeout(timer);timer=null;}
+    if(q.utterance)try{w.speechSynthesis.cancel();}catch{}
+    for(const node of tones){try{node.stop();}catch{}try{node.disconnect();}catch{}}tones.clear();
+    dxReleaseUntil=Math.max(dxReleaseUntil,now()+250);return true;
+  }
+  function nvTake(){
+    if(!nvPending.length||starting||closing||anJobs||anOps.size||dxPending.size||dxRetryTimer!==null||blockedVoice||mic.size||!enabled()||!armed||!focused())return null;
+    if(now()<quietUntil){if(nvWake===null)nvWake=w.setTimeout(()=>{nvWake=null;pump();},quietUntil-now());return null;}
+    while(nvPending.length){const q=nvPending.shift();if(audible(q)&&nvPermission(q.kind))return q;}return null;
+  }
+
   let cachedIdentity=null;
   w.addEventListener('blur',suspend);
   w.addEventListener('pagehide',e=>{
@@ -427,5 +487,5 @@
   w.addEventListener('storage',e=>{if(active&&e.key===PREFIX+owner){stopAudio();prefs=load();if(!enabled())armed=false;else resumeAudio();paint();refreshAudioUI();}});
   // El cierre de sesión conserva su propio procedimiento. Solo apagamos nuestro audio.
   d.addEventListener('click',e=>{if(e.target?.closest?.('#auroBtnCerrarSesion,#auroBtnCerrarSesionMobile,#cfgCerrarSesion'))deactivate();},true);
-  return Object.freeze({activate,deactivate,micBefore,micEnd,configure,testAudio,inspect:()=>({active,mode:prefs.mode,items:items.map(i=>({text:i.text,mod:i.mod,read:i.read})),queued:queue.length,mic:mic.size,armed,enabled:enabled(),unlocked,manualMute,focused:focused(),version:'RC8-R1 + Voz firma de receta V2',voicePrepared,voiceBlocked})});
+  return Object.freeze({nvBegin,nvConfirm,activate,deactivate,micBefore,micEnd,configure,testAudio,inspect:()=>({active,mode:prefs.mode,items:items.map(i=>({text:i.text,mod:i.mod,read:i.read})),queued:queue.length,mic:mic.size,armed,enabled:enabled(),unlocked,manualMute,focused:focused(),version:'RC8-R1 + Voz firma de receta V2',voicePrepared,voiceBlocked})});
 });
