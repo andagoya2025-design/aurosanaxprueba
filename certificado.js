@@ -1960,6 +1960,10 @@ html body .ac-paper.ac-ajuste .ac-firma-area{padding-top:18mm!important}
 }
 </style>`;
 
+function auroCertDiag(motivo){
+  try{window.__auroCertPagDiag=motivo;console.warn('AUROSANAX Certificado V3: se usó la paginación anterior. Motivo:',motivo);
+    msg('warn','Certificado: paginación inteligente no aplicada ('+motivo+'). Avise a soporte.');}catch(_){}
+}
 function auroCertPaginar(html,ajuste){
   let marco;
   try{
@@ -1975,11 +1979,11 @@ function auroCertPaginar(html,ajuste){
       '</style></head><body style="margin:0;width:180mm">'+html+'</body></html>');
     doc.close();
     const paper=doc.querySelector('.ac-paper');
-    if(!paper) return null;
+    if(!paper){auroCertDiag('sin documento');return null;}
     const color=paper.getAttribute('style')||'';
     const prueba=doc.createElement('div');prueba.style.height='263mm';doc.body.appendChild(prueba);
     const H=prueba.getBoundingClientRect().height;prueba.remove();
-    if(!(H>500)) return null;
+    if(!(H>500)){auroCertDiag('medida A4 inválida ('+Math.round(H)+')');return null;}
 
     // Bloques en orden; la firma aparte.
     const bloques=[];let firma=null;
@@ -1991,7 +1995,7 @@ function auroCertPaginar(html,ajuste){
       bloques.push(el);
     };
     [...paper.children].forEach(meter);
-    if(!firma) return null;
+    if(!firma){auroCertDiag('sin bloque de firma');return null;}
 
     const hojas=[];
     const nueva=()=>{const p=doc.createElement('div');p.className='ac-paper ac-hoja'+(ajuste?' ac-ajuste':'');p.setAttribute('style',color);p.style.height=H+'px';doc.body.appendChild(p);hojas.push(p);return p;};
@@ -2057,11 +2061,11 @@ function auroCertPaginar(html,ajuste){
       if(ps.length>1){const libre=H-usado(prev)-8;const extra=Math.min(16,Math.max(0,libre/(ps.length-1)));if(extra>0)ps.slice(0,-1).forEach(p=>{const mb=parseFloat(doc.defaultView.getComputedStyle(p).marginBottom)||0;p.style.marginBottom=(mb+extra)+'px';});}
     }
     // Validación final: ninguna hoja desbordada.
-    for(const p of hojas){if(p.scrollHeight>H+1)return null;}
+    for(const p of hojas){const sobra=p.scrollHeight-H;if(sobra>38){auroCertDiag('hoja desbordada '+Math.round(sobra)+'px');return null;}}
     hojas.forEach(p=>{p.style.height='';});
     return {hojas:hojas.length,html:hojas.map(p=>p.outerHTML).join('')};
   }catch(e){
-    console.warn('AUROSANAX Certificado: paginación inteligente no disponible; se usa la anterior.',e);
+    auroCertDiag('error: '+(e&&e.message||e));
     return null;
   }finally{if(marco)marco.remove();}
 }
@@ -2070,13 +2074,14 @@ docHTML=(function(base){
   return function(data){
     const html=base(data);
     try{
-      const normal=auroCertPaginar(html,false);
+      let normal=auroCertPaginar(html,false);
+      if(!normal) normal=auroCertPaginar(html,true);
       if(!normal) return html;
       if(normal.hojas===1) return html;               // una hoja: exactamente como antes
       const fino=auroCertPaginar(html,true);
       const elegido=(fino&&fino.hojas<normal.hojas)?fino:normal;
       return AURO_CERT_PAG_CSS+elegido.html;
-    }catch(e){return html;}
+    }catch(e){auroCertDiag('error general: '+(e&&e.message||e));return html;}
   };
 })(docHTML);
 /* FIN CERTIFICADO V3 */
