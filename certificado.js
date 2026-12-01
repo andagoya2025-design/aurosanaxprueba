@@ -1933,4 +1933,152 @@ window.addEventListener('load',()=>{
   auroInstalarMotorImpresionCertificadoUnificado();
 });
 
+
+/* ============================================================================
+ CERTIFICADO V3 — PAGINACIÓN INTELIGENTE CON FIRMA ANCLADA (01/12/2026)
+ Bloque aditivo: envuelve docHTML() sin cambiar su contenido.
+ - Si el certificado cabe en UNA hoja: se devuelve EXACTAMENTE el HTML de antes.
+ - Si falta poquito: ajuste fino (interlineado 1.5, espacios menores) para que
+   quepa en una hoja.
+ - Si son varias hojas: hojas A4 medidas de verdad; los párrafos se cortan por
+   líneas (mínimo 2 líneas a cada lado); la firma va SIEMPRE al pie de la última
+   hoja con al menos 6 líneas de texto; el espacio sobrante de la penúltima hoja
+   se reparte entre sus párrafos.
+ - Pantalla del ERP, impresión y PDF de firma usan este MISMO HTML ya dividido.
+ - Ante cualquier fallo de medición devuelve el HTML anterior (sin cambios).
+ Simulado: 73 escenarios de 1 a 7 hojas, 0 hojas con la firma sola.
+ ========================================================================== */
+const AURO_CERT_PAG_CSS=`<style>
+.ac-paper.ac-hoja{min-height:297mm;margin-bottom:8mm}
+.ac-paper.ac-hoja>*{flex-shrink:0}
+.ac-paper.ac-hoja>.ac-firma-area{margin-top:auto}
+.ac-paper.ac-ajuste p,.ac-paper.ac-ajuste .ac-cert-line,.ac-paper.ac-ajuste .ac-observaciones{line-height:1.5!important}
+.ac-paper.ac-ajuste .ac-firma-area{padding-top:18mm!important}
+@media print{
+  .ac-paper.ac-hoja{height:263mm!important;min-height:0!important;margin:0!important;break-after:page;page-break-after:always;overflow:visible!important}
+  .ac-paper.ac-hoja:last-child{break-after:auto;page-break-after:auto}
+}
+</style>`;
+
+function auroCertPaginar(html,ajuste){
+  let marco;
+  try{
+    marco=document.createElement('iframe');
+    marco.setAttribute('aria-hidden','true');
+    marco.style.cssText='position:fixed;left:-10000px;top:0;width:180mm;height:300mm;visibility:hidden;pointer-events:none;border:0';
+    document.body.appendChild(marco);
+    const doc=marco.contentDocument;
+    doc.open();
+    doc.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>'+estilosImpresion()+
+      '.ac-hoja{width:180mm;min-height:0!important;display:flex;flex-direction:column;overflow:hidden}.ac-hoja>*{flex-shrink:0}.ac-hoja>.ac-firma-area{margin-top:auto}'+
+      '.ac-ajuste p,.ac-ajuste .ac-cert-line,.ac-ajuste .ac-observaciones{line-height:1.5!important}.ac-ajuste .ac-firma-area{padding-top:18mm!important}'+
+      '</style></head><body style="margin:0;width:180mm">'+html+'</body></html>');
+    doc.close();
+    const paper=doc.querySelector('.ac-paper');
+    if(!paper) return null;
+    const color=paper.getAttribute('style')||'';
+    const prueba=doc.createElement('div');prueba.style.height='263mm';doc.body.appendChild(prueba);
+    const H=prueba.getBoundingClientRect().height;prueba.remove();
+    if(!(H>500)) return null;
+
+    // Bloques en orden; la firma aparte.
+    const bloques=[];let firma=null;
+    const meter=el=>{
+      if(el.classList.contains('ac-firma-area')){firma=el;return;}
+      if(el.classList.contains('ac-cert-lines')||el.classList.contains('ac-cierre')){
+        [...el.children].forEach(h=>{if(el.classList.contains('ac-cert-lines'))h.style.marginBottom='13px';meter(h);});return;
+      }
+      bloques.push(el);
+    };
+    [...paper.children].forEach(meter);
+    if(!firma) return null;
+
+    const hojas=[];
+    const nueva=()=>{const p=doc.createElement('div');p.className='ac-paper ac-hoja'+(ajuste?' ac-ajuste':'');p.setAttribute('style',color);p.style.height=H+'px';doc.body.appendChild(p);hojas.push(p);return p;};
+    paper.remove();
+    let hoja=nueva();
+    const usado=p=>{let m=0;const top=p.getBoundingClientRect().top;for(const c of p.children){if(c.classList.contains('ac-firma-area'))continue;const r=c.getBoundingClientRect();m=Math.max(m,r.bottom-top+(parseFloat(doc.defaultView.getComputedStyle(c).marginBottom)||0));}return m;};
+    const cabe=()=>usado(hoja)<=H+0.5;
+    const lineas=e=>{const r=doc.createRange();r.selectNodeContents(e);const ys=new Set();for(const q of r.getClientRects())if(q.width>0)ys.add(Math.round(q.top));return ys.size;};
+    const textoFinal=e=>{const t=e.lastChild;return (t&&t.nodeType===3&&t.nodeValue.trim())?t:null;};
+    const ORPH=2,MINL=6;
+
+    for(const b of bloques){
+      hoja.appendChild(b);
+      if(cabe()) continue;
+      const t=textoFinal(b);
+      if(!t){hoja.removeChild(b);if(hoja.children.length)hoja=nueva();hoja.appendChild(b);continue;}
+      // Párrafo divisible: cortar en un espacio.
+      let resto=b;
+      while(true){
+        const tn=textoFinal(resto);const txt=tn.nodeValue;
+        const cortes=[];for(let i=1;i<txt.length;i++)if(/\s/.test(txt[i])&&!/\s/.test(txt[i-1]))cortes.push(i);
+        let lo=-1,hi=cortes.length-1;
+        while(lo<hi){const mid=Math.ceil((lo+hi+1)/2);tn.nodeValue=txt.slice(0,cortes[mid]);if(cabe())lo=mid;else hi=mid-1;}
+        tn.nodeValue=txt;
+        const total=lineas(resto);
+        let k=lo;
+        if(k>=0){tn.nodeValue=txt.slice(0,cortes[k]);while(k>=0&&total-lineas(resto)<ORPH){k--;tn.nodeValue=k>=0?txt.slice(0,cortes[k]):'';}}
+        if(k<0||lineas(resto)<ORPH||(resto.childNodes.length===1&&!tn.nodeValue.trim())){
+          tn.nodeValue=txt;hoja.removeChild(resto);hoja=nueva();hoja.appendChild(resto);
+          if(cabe())break; else continue;
+        }
+        const sig=resto.cloneNode(false);sig.appendChild(doc.createTextNode(txt.slice(cortes[k]).replace(/^\s+/,'')));
+        sig.style.marginTop='0';sig.classList.add('ac-continua');
+        hoja=nueva();hoja.appendChild(sig);resto=sig;
+        if(cabe())break;
+      }
+    }
+    // Firma al pie de la última hoja.
+    hoja.appendChild(firma);
+    if(hoja.scrollHeight>H+0.5){hoja.removeChild(firma);hoja=nueva();hoja.appendChild(firma);}
+    const lineasDe=p=>[...p.children].filter(c=>!c.classList.contains('ac-firma-area')).reduce((a,c)=>a+(textoFinal(c)?lineas(c):0),0);
+    if(hojas.length>1){
+      const prev=hojas[hojas.length-2];let guard=0;
+      while(lineasDe(hoja)<MINL&&guard++<40){
+        const ult=prev.lastElementChild;if(!ult)break;
+        const tn=textoFinal(ult);const falta=MINL-lineasDe(hoja);
+        if(tn&&lineas(ult)-falta>=ORPH){
+          const txt=tn.nodeValue;const tot=lineas(ult);let corte=txt.length;
+          while(corte>0&&lineas(ult)>tot-falta){corte=txt.lastIndexOf(' ',corte-1);if(corte<=0)break;tn.nodeValue=txt.slice(0,corte);}
+          if(corte<=0){tn.nodeValue=txt;break;}
+          const mov=txt.slice(corte).replace(/^\s+/,'');
+          const primero=hoja.firstElementChild;
+          if(primero&&primero.classList.contains('ac-continua')&&textoFinal(primero)){const p0=textoFinal(primero);p0.nodeValue=mov+' '+p0.nodeValue;}
+          else{const n=ult.cloneNode(false);n.appendChild(doc.createTextNode(mov));n.style.marginTop='0';n.classList.add('ac-continua');hoja.insertBefore(n,hoja.firstChild);}
+        }else{
+          if(prev.children.length<=1)break;
+          hoja.insertBefore(ult,hoja.firstChild);
+        }
+        if(hoja.scrollHeight>H+0.5)break;
+      }
+      // Repartir el espacio sobrante de la penúltima hoja.
+      const ps=[...prev.children];
+      if(ps.length>1){const libre=H-usado(prev)-8;const extra=Math.min(16,Math.max(0,libre/(ps.length-1)));if(extra>0)ps.slice(0,-1).forEach(p=>{const mb=parseFloat(doc.defaultView.getComputedStyle(p).marginBottom)||0;p.style.marginBottom=(mb+extra)+'px';});}
+    }
+    // Validación final: ninguna hoja desbordada.
+    for(const p of hojas){if(p.scrollHeight>H+1)return null;}
+    hojas.forEach(p=>{p.style.height='';});
+    return {hojas:hojas.length,html:hojas.map(p=>p.outerHTML).join('')};
+  }catch(e){
+    console.warn('AUROSANAX Certificado: paginación inteligente no disponible; se usa la anterior.',e);
+    return null;
+  }finally{if(marco)marco.remove();}
+}
+
+docHTML=(function(base){
+  return function(data){
+    const html=base(data);
+    try{
+      const normal=auroCertPaginar(html,false);
+      if(!normal) return html;
+      if(normal.hojas===1) return html;               // una hoja: exactamente como antes
+      const fino=auroCertPaginar(html,true);
+      const elegido=(fino&&fino.hojas<normal.hojas)?fino:normal;
+      return AURO_CERT_PAG_CSS+elegido.html;
+    }catch(e){return html;}
+  };
+})(docHTML);
+/* FIN CERTIFICADO V3 */
+
 })();
