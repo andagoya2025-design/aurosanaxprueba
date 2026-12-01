@@ -1949,14 +1949,14 @@ window.addEventListener('load',()=>{
  Simulado: 73 escenarios de 1 a 7 hojas, 0 hojas con la firma sola.
  ========================================================================== */
 const AURO_CERT_PAG_CSS=`<style>
-.ac-paper.ac-hoja{min-height:297mm;margin-bottom:8mm}
-.ac-paper.ac-hoja>*{flex-shrink:0}
-.ac-paper.ac-hoja>.ac-firma-area{margin-top:auto}
-.ac-paper.ac-ajuste p,.ac-paper.ac-ajuste .ac-cert-line,.ac-paper.ac-ajuste .ac-observaciones{line-height:1.5!important}
-.ac-paper.ac-ajuste .ac-firma-area{padding-top:18mm!important}
+html body .ac-paper.ac-hoja{min-height:297mm;margin-bottom:8mm;display:flex!important;flex-direction:column!important}
+html body .ac-paper.ac-hoja>*{flex-shrink:0!important}
+html body .ac-paper.ac-hoja>.ac-firma-area{margin-top:auto!important}
+html body .ac-paper.ac-ajuste p,html body .ac-paper.ac-ajuste .ac-cert-line,html body .ac-paper.ac-ajuste .ac-observaciones{line-height:1.5!important}
+html body .ac-paper.ac-ajuste .ac-firma-area{padding-top:18mm!important}
 @media print{
-  .ac-paper.ac-hoja{height:263mm!important;min-height:0!important;margin:0!important;break-after:page;page-break-after:always;overflow:visible!important}
-  .ac-paper.ac-hoja:last-child{break-after:auto;page-break-after:auto}
+  html body .ac-paper.ac-hoja,html body .auro-cert-preview-sheet>.ac-paper.ac-hoja{height:263mm!important;min-height:263mm!important;max-height:263mm!important;margin:0!important;padding:0!important;break-after:page!important;page-break-after:always!important;break-inside:avoid!important;overflow:visible!important}
+  html body .ac-paper.ac-hoja:last-child,html body .auro-cert-preview-sheet>.ac-paper.ac-hoja:last-child{break-after:auto!important;page-break-after:auto!important}
 }
 </style>`;
 
