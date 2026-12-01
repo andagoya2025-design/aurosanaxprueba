@@ -288,6 +288,7 @@
     return !!origen&&sync()&&origen.generation===generation&&origen.context===context&&origen.epoch===epoch;
   }
   function entregarAvisoFirma(){
+    try{nvEntregarFirma();}catch{}
     const aviso=avisoFirmaPendiente;
     if(!aviso)return;
     if(!contextoFirmaVigente(aviso.origen)||now()-aviso.at>120000){
@@ -456,18 +457,32 @@
     const mod=nvKinds[t.kind],opt=prefs.modules[mod];
     const text=t.kind==='sin_cambios'?'Anamnesis sin cambios. No se realizó un nuevo guardado.':t.kind==='firma_orden'?'Orden médica firmada y archivada.':t.kind==='firma_recomendacion'?'Recomendación firmada y archivada.':t.kind==='firma_certificado'?'Certificado médico firmado y archivado.':nvTexts[t.kind]+(t.action==='edicion'?(['historia','orden'].includes(t.kind)?' actualizada correctamente.':' actualizado correctamente.'):['historia','orden'].includes(t.kind)?' guardada correctamente.':' guardado correctamente.');
     if(prefs.visual&&opt?.visual&&items.length<80&&items.filter(i=>i.nvExtra).length<20){items.unshift({text,mod,at:now(),read:false,nvExtra:true});paint();}
+    /* RC2.5 — igual que IASYN 2: la voz va por la cola principal probada (la misma de Anamnesis/Diagnóstico).
+       Firma: queda guardada hasta 5 min y se dice al volver de Adobe (foco, visibilidad o clic). */
     if(opt?.audio&&enabled()){
-      const q={text,mod,kind:t.kind,ticket:ticket(),at:now(),nvExtra:true};
-      if(t.action==='firma'){
-        nvDeferred=nvDeferred.filter(z=>now()-z.confirmedAt<=120000);if(nvDeferred.length<8){q.nvFirma=true;q.confirmedAt=now();nvDeferred.push(q);w.setTimeout(pump,0);}
-      }else if(armed&&focused()&&!mic.size&&nvPending.length<8){nvPending.push(q);w.setTimeout(pump,0);}
+      if(t.action==='firma'){nvFirmaAviso={text,mod,at:now(),owner};w.setTimeout(nvEntregarFirma,0);}
+      else nvHablar(text,mod);
     }
     return true;
+  }
+  /* RC2.5 — rastro mínimo en consola (sin datos del paciente) para diagnosticar avisos que no suenan. */
+  function nvBeginLog(kind,action,expected,patient){const r=nvBegin(kind,action,expected,patient);try{console.info('[AURO VOZ] inicio',kind,action,r?'aceptado':'rechazado');}catch{}return r;}
+  function nvConfirmLog(k,x){const r=nvConfirm(k,x);try{console.info('[AURO VOZ] confirmación',x?.kind,'éxito:',x?.success===true,'confirmado:',x?.confirmed===true,'aviso:',r?'emitido':'descartado','audio:',!!prefs.modules[nvKinds[x?.kind]]?.audio,'armado:',armed);}catch{}return r;}
+  let nvFirmaAviso=null;
+  function nvHablar(text,mod){
+    if(prefs.mode==='silencio'||!prefs.modules[mod]?.audio||!armed||!focused()||mic.size||queue.length>=8)return false;
+    nvPreempt();blockedVoice=null;preemptDxAudio();queue.push({text,mod,ticket:ticket(),at:now()});w.setTimeout(pump,0);return true;
+  }
+  function nvEntregarFirma(){
+    const a=nvFirmaAviso;if(!a)return;
+    if(!sync()||a.owner!==owner||now()-a.at>300000){nvFirmaAviso=null;return;}
+    if(!focused()||!armed||mic.size)return;
+    if(nvHablar(a.text,a.mod))nvFirmaAviso=null;
   }
   function nvVacate(){if(items.length>=80){const i=items.map(x=>!!x.nvExtra).lastIndexOf(true);if(i>=0)items.splice(i,1);}}
   function nvClearAudio(){nvPending=[];if(nvWake!==null){w.clearTimeout(nvWake);nvWake=null;}}
   function nvClearDeferred(){nvDeferred=[];}
-  function nvReset(){nvOps.clear();nvDone.clear();nvClearAudio();nvClearDeferred();nvInc++;}
+  function nvReset(){nvFirmaAviso=null;nvOps.clear();nvDone.clear();nvClearAudio();nvClearDeferred();nvInc++;}
   function nvPreempt(){
     if(!playing?.nvExtra)return false;
     const q=playing;playing=null;if(timer!==null){w.clearTimeout(timer);timer=null;}
@@ -513,5 +528,5 @@
   w.addEventListener('storage',e=>{if(active&&e.key===PREFIX+owner){nvClearDeferred();stopAudio();prefs=load();if(!enabled())armed=false;else resumeAudio();paint();refreshAudioUI();}});
   // El cierre de sesión conserva su propio procedimiento. Solo apagamos nuestro audio.
   d.addEventListener('click',e=>{if(e.target?.closest?.('#auroBtnCerrarSesion,#auroBtnCerrarSesionMobile,#cfgCerrarSesion'))deactivate();},true);
-  return Object.freeze({nvBegin,nvConfirm,activate,deactivate,micBefore,micEnd,configure,testAudio,inspect:()=>({active,mode:prefs.mode,items:items.map(i=>({text:i.text,mod:i.mod,read:i.read})),queued:queue.length,mic:mic.size,armed,enabled:enabled(),unlocked,manualMute,focused:focused(),version:'RC2.3 voz: recuperación de foco y prioridad acotada',voicePrepared,voiceBlocked})});
+  return Object.freeze({nvBegin:nvBeginLog,nvConfirm:nvConfirmLog,activate,deactivate,micBefore,micEnd,configure,testAudio,inspect:()=>({active,mode:prefs.mode,items:items.map(i=>({text:i.text,mod:i.mod,read:i.read})),queued:queue.length,mic:mic.size,armed,enabled:enabled(),unlocked,manualMute,focused:focused(),version:'RC2.3 voz: recuperación de foco y prioridad acotada',voicePrepared,voiceBlocked})});
 });
