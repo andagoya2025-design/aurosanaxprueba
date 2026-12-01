@@ -302,7 +302,7 @@
   }
   w.addEventListener(E+'firma-receta-aviso',safe(x=>{
     if(role!=='main'||!x||typeof x.operacion!=='object'||!x.operacion||!sync())return;
-    if(!context||x.id_atencion!==context)return;
+    if(context&&x.id_atencion!==context)return; // RC2.6: también sin atención activa (consulta finalizada)
     if(x.fase==='inicio'){
       recetaFirma={...ticket(),operacion:x.operacion};
       return;
@@ -438,7 +438,7 @@
     if((kind.startsWith('firma_')&&action!=='firma')||(kind==='sin_cambios'&&action!=='sin_cambios')||(!kind.startsWith('firma_')&&kind!=='sin_cambios'&&!['alta','edicion'].includes(action)))return null;
     if(!nvId(expected)&&!['alta','sin_cambios'].includes(action))return null;
     if(kind==='historia'){if(!nvId(patient)||patient!==nvPacienteHistoria()||epoch==null)return null;}
-    else if(kind!=='paciente'&&(!context||epoch==null))return null;
+    else if(kind!=='paciente'&&!kind.startsWith('firma_')&&(!context||epoch==null))return null; // RC2.6: firmas también en consultas finalizadas (como IASYN 2)
     for(const [k,t] of nvOps)if(now()-t.at>nvTTL(t))nvOps.delete(k);
     if(nvOps.size>=64||nvDone.size>=1024)return null;
     const k=Object.freeze({});nvOps.set(k,{kind,action,expected,patient,owner,sessionToken,inc:nvInc,context,epoch,generation,at:now()});return k;
@@ -446,7 +446,8 @@
   function nvConfirm(k,x){
     if(!sync())return false;const t=nvOps.get(k);if(!t)return false;nvOps.delete(k);
     if(!x||x.success!==true||x.confirmed!==true||x.kind!==t.kind||x.action!==t.action||!nvId(x.id)||now()-t.at<0||now()-t.at>nvTTL(t)||t.owner!==owner||t.sessionToken!==sessionToken||t.inc!==nvInc||!nvPermission(t.kind))return false;
-    if(t.kind!=='paciente'&&(t.context!==context||t.epoch!==epoch||t.generation!==generation||x.attention!==context))return false;
+    if(t.kind.startsWith('firma_')&&!t.context){if(!nvId(x.attention))return false;}
+    else if(t.kind!=='paciente'&&(t.context!==context||t.epoch!==epoch||t.generation!==generation||x.attention!==context))return false;
     if(t.kind==='historia'&&(x.patient!==t.patient||nvPacienteHistoria()!==t.patient))return false;
     if(t.action==='edicion'&&x.id!==t.expected&&t.kind!=='orden')return false;
     if(t.kind==='orden'&&t.action==='edicion'&&(!nvId(x.previous)||x.previous!==t.expected||x.id===t.expected||x.versionVerified!==true))return false;
