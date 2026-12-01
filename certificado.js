@@ -486,6 +486,7 @@ function instalarCSS(){
 .ac-reposo{margin-top:16px;break-inside:avoid;page-break-inside:avoid}
 .ac-reposo-row{font-size:12.2px;line-height:1.5;margin-top:4px}
 .ac-firma-area{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22mm;align-items:start;margin-top:auto;padding-top:24mm;break-inside:avoid;page-break-inside:avoid}
+.ac-cierre{display:flex;flex-direction:column;flex:1 0 auto;break-inside:avoid;page-break-inside:avoid}
 .ac-centro-contacto{position:relative;top:0;padding-top:8px;font-size:10.5px;color:#475569;line-height:1.45}
 .ac-contact-row{display:flex;align-items:flex-start;gap:7px;margin-bottom:4px}
 .ac-contact-row span{flex:1;min-width:0}
@@ -1493,6 +1494,17 @@ function docHTML(data){
       </div>`
     : '';
 
+  /* CERTIFICADO V2 — CIERRE INTELIGENTE: la firma nunca queda sola en una hoja.
+     El último párrafo de Observaciones (o el bloque de reposo, si no hay observaciones)
+     viaja junto con la firma. En certificados de una hoja el resultado visual es el mismo. */
+  const cierre=(()=>{
+    const obs=String(d.observaciones||'');
+    if(!obs.trim()) return {obsAntes:'',obsFinal:'',reposoAntes:false};
+    const partes=obs.split(/\n[ \t]*\n/);
+    if(partes.length<2) return {obsAntes:'',obsFinal:obs,reposoAntes:true};
+    const fin=partes.pop();
+    return {obsAntes:partes.join('\n\n'),obsFinal:fin.replace(/^\s+/,''),reposoAntes:true};
+  })();
   return `<div class="ac-paper" style="--ac-color:${esc(color)}">
     <div class="ac-doc-head">
       ${logo}
@@ -1530,10 +1542,13 @@ function docHTML(data){
 
     ${d.contingencia?`<div class="ac-cert-line"><b>TIPO DE CONTINGENCIA:</b> ${esc(d.contingencia.toUpperCase())}</div>`:''}
 
-    ${reposo}
+    ${cierre.reposoAntes?reposo:''}
 
-    ${d.observaciones?`<p class="ac-observaciones" style="margin-top:16px"><b>OBSERVACIONES:</b> ${esc(d.observaciones)}</p>`:''}
+    ${cierre.obsAntes?`<p class="ac-observaciones" style="margin-top:16px"><b>OBSERVACIONES:</b> ${esc(cierre.obsAntes)}</p>`:''}
 
+    <div class="ac-cierre">
+    ${cierre.reposoAntes?'':reposo}
+    ${cierre.obsFinal?`<p class="ac-observaciones" style="margin-top:${cierre.obsAntes?'0':'16px'}">${cierre.obsAntes?'':'<b>OBSERVACIONES:</b> '}${esc(cierre.obsFinal)}</p>`:''}
     <div class="ac-firma-area">
       <div class="ac-centro-contacto">
         ${lineaContacto('ubicacion',ubicacion)}
@@ -1553,6 +1568,7 @@ function docHTML(data){
           <br><span>Firma y sello</span>
         </div>
       </div>
+    </div>
     </div>
   </div>`;
 }
@@ -1626,6 +1642,7 @@ p{font-size:12.2px;line-height:1.6;text-align:justify;margin:0 0 12px}
   break-inside:avoid;
   page-break-inside:avoid;
 }
+.ac-cierre{display:flex;flex-direction:column;flex:1 0 auto;break-inside:avoid;page-break-inside:avoid}
 .ac-centro-contacto{position:relative;top:0;padding-top:8px;font-size:10.2px;color:#475569;line-height:1.45;overflow-wrap:anywhere}
 .ac-contact-row{display:flex;align-items:flex-start;gap:7px;margin-bottom:4px}
 .ac-contact-row span{flex:1;min-width:0}
@@ -1670,6 +1687,7 @@ p{font-size:12.2px;line-height:1.6;text-align:justify;margin:0 0 12px}
   }
   .ac-doc-head:has(.ac-logo-wrap){grid-template-columns:auto minmax(0,1fr) auto!important}
   .ac-doc-head:not(:has(.ac-logo-wrap)){grid-template-columns:minmax(0,1fr) auto!important}
+  .ac-cierre{display:flex!important;flex-direction:column!important;flex:1 0 auto!important;break-inside:avoid!important;page-break-inside:avoid!important}
   .ac-firma-area{position:relative!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;break-inside:avoid!important;page-break-inside:avoid!important}
 }`;
 }
