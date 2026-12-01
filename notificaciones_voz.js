@@ -62,7 +62,10 @@
   function current(){try{return {id:clean(w.getIdAtencionActiva?.()),epoch:w.getContextoAtencionEpoch?.()??null};}catch{return {id:'',epoch:null};}}
   function load(){try{return normalized(JSON.parse(w.localStorage.getItem(PREFIX+owner)||'null'));}catch{return defaults();}}
   function save(){try{w.localStorage.setItem(PREFIX+owner,JSON.stringify(prefs));return true;}catch{return false;}}
-  function localVoices(){try{return (w.speechSynthesis?.getVoices?.()||[]).filter(v=>v.localService===true&&/^es(?:[-_]|$)/i.test(v.lang));}catch{return [];}}
+  /* RC2.7: si la computadora no tiene voz española instalada, usar la voz española de Chrome (en línea).
+     Solo se leen frases fijas del sistema (sin datos del paciente). Se prefiere siempre la voz local. */
+  function localVoices(){try{const all=(w.speechSynthesis?.getVoices?.()||[]).filter(v=>/^es(?:[-_]|$)/i.test(v.lang));const loc=all.filter(v=>v.localService===true);return loc.length?loc:all;}catch{return [];}}
+  try{w.speechSynthesis?.getVoices?.();w.speechSynthesis?.addEventListener?.('voiceschanged',()=>{try{voicePrepared=false;}catch{}});}catch{}
   function focused(){return !d.hidden&&(!d.hasFocus||d.hasFocus());}
   function stopAudio(){nvClearAudio();
     cancelDxRetry();blockedVoice=null;stopPrime();
@@ -237,7 +240,7 @@
     for(const [k,title] of Object.entries(modules)){const f=el('fieldset'),legend=el('legend',title);f.append(legend);fields[k]={visual:check('Aviso visual',prefs.modules[k].visual,f,!ready.has(k)),audio:check('Audio',prefs.modules[k].audio,f,!ready.has(k))};if(!ready.has(k))f.append(el('small','Pendiente de validar el origen de la operación. No activo.'));panel.append(f);}
     const status=el('p');status.setAttribute('role','status');const get=()=>({nvIntegralV1:true,nvIntegralV2:true,firmaRecetaV2:true,rc6Diagnosticos:true,rc7Modulos:true,rc8Recetas:true,firmaRecetaV1:true,recomendacionesV1:true,mode:mode.value,volume:Number(vol.value),rate:Number(rate.value),voice:voice.value,visual:visual.checked,modules:Object.fromEntries(Object.entries(fields).map(([k,c])=>[k,{visual:c.visual.checked,audio:c.audio.checked}]))});
     panel.append(button('Guardar preferencias',()=>{status.textContent=configure(get())?'Preferencias guardadas en este navegador.':'No fue posible persistir las preferencias.';}),button('Guardar y probar sonido',()=>{const ok=configure(get()),played=testAudio();status.textContent=(ok?'Preferencias guardadas. ':'Preferencias no persistidas. ')+(played?'Prueba solicitada.':'Audio no disponible o silenciado.');}),status);
-    if(!voices.length)panel.append(el('small','No se detectó una voz local en español. Si está disponible, se utilizará el timbre.'));
+    if(!voices.length)panel.append(el('small','Cargando voces en español… Si no aparece ninguna, se utilizará el timbre.'));
     host.replaceChildren(panel);
   }
   function nvIcon(name){
