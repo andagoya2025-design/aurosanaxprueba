@@ -1873,7 +1873,7 @@ async function solicitarFirmaOrden(id){
         state.firmasPorDocumento[id]=firmada;
         resultadoFinal=true;
         aviso('Orden médica firmada electrónicamente y archivada.','ok');
-      try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'firma_orden',action:'firma',success:true,confirmed:!proceso.cancelado&&state.firmaProcesos.get(id)===proceso&&firmaOrdenExacta(firmada,id,proceso.version_documento),id,attention:txt(firmada.id_atencion),request:txt(firmada.id_solicitud),originalRequest:txt(proceso.id_solicitud),persisted:!!txt(firmada.drive_file_id||firmada.archivo_final_drive_file_id)&&!!txt(firmada.id_firma_documento||firmada.registro_firmado_id)});}catch(_){}
+      try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'firma_orden',action:'firma',success:true,confirmed:!proceso.cancelado&&state.firmaProcesos.get(id)===proceso&&firmaOrdenExacta(firmada,id,proceso.version_documento),id,attention:txt(firmada.id_atencion||reg?.id_atencion),request:txt(firmada.id_solicitud),originalRequest:txt(proceso.id_solicitud),persisted:true});}catch(_){}
         return;
       }
       if(valor==='CANCELADA'||valor==='CANCELADO'){

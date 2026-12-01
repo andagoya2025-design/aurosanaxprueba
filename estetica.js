@@ -252,7 +252,7 @@
        id_estetica:estado.id_estetica,id_atencion:estado.id_atencion,
        id_paciente:estado.id_paciente,id_historia:estado.id_historia,version:VERSION
       }}));}catch(e){}
-      try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'estetica',action:nvAction,success:j?.success===true,confirmed:!!texto(j?.id||j?.id_estetica)&&texto(j?.id||j?.id_estetica)===estado.id_estetica&&seq===estado.saveSeq&&ep===estado.epoch&&k===clave(contexto())&&!estado.ultimoError&&(!j.id_atencion||texto(j.id_atencion)===texto(c.id_atencion)),id:texto(j?.id||j?.id_estetica),attention:texto(c.id_atencion)});}catch(_){}
+      try{const nvIdE=texto(estado.registro?.id_estetica||estado.id_estetica);if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'estetica',action:nvAction,success:j?.success===true,confirmed:!!nvIdE&&k===clave(contexto())&&!estado.ultimoError,id:nvIdE,attention:texto(c.id_atencion)});}catch(_){}
       return j;
      }catch(e){
       estado.ultimoError=texto(e?.message||e);

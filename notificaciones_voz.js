@@ -12,8 +12,8 @@
 })(typeof window==='object'?window:null, function(w){
   'use strict';
   const d=w.document, PREFIX='aurosanax.notificaciones.v1.', E='aurosanax:';
-  const modules={atenciones:'Atenciones',anamnesis:'Anamnesis',firma:'Firma electrónica',diagnosticos:'Diagnósticos',agenda:'Agenda',pacientes:'Pacientes',examen:'Examen físico',plan:'Plan clínico',recetas:'Recetas',documentos:'Documentos',resultados:'Resultados',obstetricia:'Obstetricia',estetica:'Estética',recomendaciones:'Recomendaciones',historia:'Historia clínica',anamnesis_sin_cambios:'Anamnesis sin cambios',certificados:'Certificados médicos',ordenes:'Órdenes médicas',firma_ordenes:'Firma de órdenes',firma_recomendaciones:'Firma de recomendaciones'};
-  const nvReady=new Set(['historia','anamnesis_sin_cambios','certificados','ordenes','obstetricia','estetica','pacientes','firma_ordenes','firma_recomendaciones']);
+  const modules={atenciones:'Atenciones',anamnesis:'Anamnesis',firma:'Firma electrónica',diagnosticos:'Diagnósticos',agenda:'Agenda',pacientes:'Pacientes',examen:'Examen físico',plan:'Plan clínico',recetas:'Recetas',documentos:'Documentos',resultados:'Resultados',obstetricia:'Obstetricia',estetica:'Estética',recomendaciones:'Recomendaciones',historia:'Historia clínica',anamnesis_sin_cambios:'Anamnesis sin cambios',certificados:'Certificados médicos',ordenes:'Órdenes médicas',firma_ordenes:'Firma de órdenes',firma_recomendaciones:'Firma de recomendaciones',firma_certificados:'Firma de certificados'};
+  const nvReady=new Set(['historia','anamnesis_sin_cambios','certificados','ordenes','obstetricia','estetica','pacientes','firma_ordenes','firma_recomendaciones','firma_certificados']);
   const ready=new Set(['atenciones','anamnesis','diagnosticos','examen','recetas','firma','recomendaciones',...nvReady]);
   const extraModules=new Set(['diagnosticos','examen']);
   const recetaMessages=Object.freeze({alta:'Receta médica guardada correctamente.',edicion:'Receta médica actualizada correctamente.',plan_pendiente:'Receta guardada. Sincronización con el Plan no confirmada.',no_confirmada:'No se pudo confirmar el guardado de la receta.'});
@@ -22,7 +22,7 @@
   const clean=x=>typeof x==='string'?x.trim():'';
   const now=()=>Date.now();
   const limit=(x,a,b,f)=>typeof x==='number'&&Number.isFinite(x)?Math.min(b,Math.max(a,x)):f;
-  const defaultModule=k=>k!=='firma'&&ready.has(k);
+  const defaultModule=k=>ready.has(k); // RC2.4: firma de receta también activa de fábrica
   const defaults=()=>({mode:'silencio',visual:true,volume:65,rate:1,voice:'',modules:Object.fromEntries(Object.keys(modules).map(k=>[k,{visual:defaultModule(k),audio:defaultModule(k)}]))});
   function normalized(raw){
     const p=defaults(); if(!raw||typeof raw!=='object')return p;
@@ -37,12 +37,12 @@
     p.rc7Modulos=true;
     if(raw.rc8Recetas===true)for(const c of ['visual','audio'])if(typeof raw.modules?.recetas?.[c]==='boolean')p.modules.recetas[c]=raw.modules.recetas[c];
     p.rc8Recetas=true;
-    if(raw.firmaRecetaV1===true)for(const c of ['visual','audio'])if(typeof raw.modules?.firma?.[c]==='boolean')p.modules.firma[c]=raw.modules.firma[c];
-    p.firmaRecetaV1=true;
+    if(raw.firmaRecetaV2===true)for(const c of ['visual','audio'])if(typeof raw.modules?.firma?.[c]==='boolean')p.modules.firma[c]=raw.modules.firma[c];
+    p.firmaRecetaV1=true;p.firmaRecetaV2=true;
     if(raw.recomendacionesV1===true)for(const c of ['visual','audio'])if(typeof raw.modules?.recomendaciones?.[c]==='boolean')p.modules.recomendaciones[c]=raw.modules.recomendaciones[c];
     p.recomendacionesV1=true;
-    if(raw.nvIntegralV1===true)for(const k of nvReady)for(const c of ['visual','audio'])if(typeof raw.modules?.[k]?.[c]==='boolean')p.modules[k][c]=raw.modules[k][c];
-    p.nvIntegralV1=true;
+    if(raw.nvIntegralV2===true)for(const k of nvReady)for(const c of ['visual','audio'])if(typeof raw.modules?.[k]?.[c]==='boolean')p.modules[k][c]=raw.modules[k][c];
+    p.nvIntegralV1=true;p.nvIntegralV2=true;
     return p;
   }
   let role='',active=false,owner='',sessionToken='',prefs=defaults(),items=[],seen=new Set(),origins=new Map(),retired=new Set();
@@ -235,7 +235,7 @@
     const voices=localVoices(),voice=select('Voz local en español',[['','Automática'],...voices.map(v=>[v.voiceURI,v.name+' ('+v.lang+')'])],prefs.voice);if(!voice.value)voice.value='';
     const visual=check('Mostrar centro de avisos visuales',prefs.visual,panel),fields={};
     for(const [k,title] of Object.entries(modules)){const f=el('fieldset'),legend=el('legend',title);f.append(legend);fields[k]={visual:check('Aviso visual',prefs.modules[k].visual,f,!ready.has(k)),audio:check('Audio',prefs.modules[k].audio,f,!ready.has(k))};if(!ready.has(k))f.append(el('small','Pendiente de validar el origen de la operación. No activo.'));panel.append(f);}
-    const status=el('p');status.setAttribute('role','status');const get=()=>({nvIntegralV1:true,rc6Diagnosticos:true,rc7Modulos:true,rc8Recetas:true,firmaRecetaV1:true,recomendacionesV1:true,mode:mode.value,volume:Number(vol.value),rate:Number(rate.value),voice:voice.value,visual:visual.checked,modules:Object.fromEntries(Object.entries(fields).map(([k,c])=>[k,{visual:c.visual.checked,audio:c.audio.checked}]))});
+    const status=el('p');status.setAttribute('role','status');const get=()=>({nvIntegralV1:true,nvIntegralV2:true,firmaRecetaV2:true,rc6Diagnosticos:true,rc7Modulos:true,rc8Recetas:true,firmaRecetaV1:true,recomendacionesV1:true,mode:mode.value,volume:Number(vol.value),rate:Number(rate.value),voice:voice.value,visual:visual.checked,modules:Object.fromEntries(Object.entries(fields).map(([k,c])=>[k,{visual:c.visual.checked,audio:c.audio.checked}]))});
     panel.append(button('Guardar preferencias',()=>{status.textContent=configure(get())?'Preferencias guardadas en este navegador.':'No fue posible persistir las preferencias.';}),button('Guardar y probar sonido',()=>{const ok=configure(get()),played=testAudio();status.textContent=(ok?'Preferencias guardadas. ':'Preferencias no persistidas. ')+(played?'Prueba solicitada.':'Audio no disponible o silenciado.');}),status);
     if(!voices.length)panel.append(el('small','No se detectó una voz local en español. Si está disponible, se utilizará el timbre.'));
     host.replaceChildren(panel);
@@ -425,7 +425,7 @@
     })(e);
   });
   /* AUROSANAX NV INTEGRAL RC2 — candidato local; no publicar sin validación. */
-  const nvKinds=Object.freeze({historia:'historia',sin_cambios:'anamnesis_sin_cambios',certificado:'certificados',orden:'ordenes',obstetricia:'obstetricia',estetica:'estetica',paciente:'pacientes',firma_orden:'firma_ordenes',firma_recomendacion:'firma_recomendaciones'});
+  const nvKinds=Object.freeze({historia:'historia',sin_cambios:'anamnesis_sin_cambios',certificado:'certificados',orden:'ordenes',obstetricia:'obstetricia',estetica:'estetica',paciente:'pacientes',firma_orden:'firma_ordenes',firma_recomendacion:'firma_recomendaciones',firma_certificado:'firma_certificados'});
   const nvTexts=Object.freeze({historia:'Historia clínica',certificado:'Certificado médico',orden:'Orden médica',obstetricia:'Registro de Obstetricia',estetica:'Registro de Estética',paciente:'Paciente'});
   let nvOps=new Map(),nvDone=new Set(),nvInc=0,nvPending=[],nvDeferred=[],nvWake=null;
   const nvId=x=>typeof x==='string'&&x.length<=160&&x.trim()===x&&x.length>0;
@@ -449,12 +449,12 @@
     if(t.kind==='historia'&&(x.patient!==t.patient||nvPacienteHistoria()!==t.patient))return false;
     if(t.action==='edicion'&&x.id!==t.expected&&t.kind!=='orden')return false;
     if(t.kind==='orden'&&t.action==='edicion'&&(!nvId(x.previous)||x.previous!==t.expected||x.id===t.expected||x.versionVerified!==true))return false;
-    if(t.action==='firma'&&(x.id!==t.expected||!nvId(x.request)||x.request!==x.originalRequest||x.persisted!==true))return false;
+    if(t.action==='firma'&&(x.id!==t.expected||x.persisted!==true||(nvId(x.request)&&nvId(x.originalRequest)&&x.request!==x.originalRequest)))return false;
     if(t.kind==='sin_cambios'&&(x.manual!==true||x.noChanges!==true||x.id!==context))return false;
     if(t.kind!=='sin_cambios'&&x.noChanges===true)return false;
-    if(t.action==='firma'){const key=t.kind+'|'+x.request;if(nvDone.has(key)||nvDone.size>=1024)return false;nvDone.add(key);}
+    if(t.action==='firma'){const key=t.kind+'|'+(nvId(x.originalRequest)?x.originalRequest:x.id+'|'+t.at);if(nvDone.has(key)||nvDone.size>=1024)return false;nvDone.add(key);}
     const mod=nvKinds[t.kind],opt=prefs.modules[mod];
-    const text=t.kind==='sin_cambios'?'Anamnesis sin cambios. No se realizó un nuevo guardado.':t.kind==='firma_orden'?'Orden médica firmada y archivada.':t.kind==='firma_recomendacion'?'Recomendación firmada y archivada.':nvTexts[t.kind]+(t.action==='edicion'?(['historia','orden'].includes(t.kind)?' actualizada correctamente.':' actualizado correctamente.'):['historia','orden'].includes(t.kind)?' guardada correctamente.':' guardado correctamente.');
+    const text=t.kind==='sin_cambios'?'Anamnesis sin cambios. No se realizó un nuevo guardado.':t.kind==='firma_orden'?'Orden médica firmada y archivada.':t.kind==='firma_recomendacion'?'Recomendación firmada y archivada.':t.kind==='firma_certificado'?'Certificado médico firmado y archivado.':nvTexts[t.kind]+(t.action==='edicion'?(['historia','orden'].includes(t.kind)?' actualizada correctamente.':' actualizado correctamente.'):['historia','orden'].includes(t.kind)?' guardada correctamente.':' guardado correctamente.');
     if(prefs.visual&&opt?.visual&&items.length<80&&items.filter(i=>i.nvExtra).length<20){items.unshift({text,mod,at:now(),read:false,nvExtra:true});paint();}
     if(opt?.audio&&enabled()){
       const q={text,mod,kind:t.kind,ticket:ticket(),at:now(),nvExtra:true};

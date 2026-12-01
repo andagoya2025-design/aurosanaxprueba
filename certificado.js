@@ -1167,6 +1167,7 @@ async function accionFirmaCertificado(id){
   const motor=window.auroFirmaElectronica;
   if(!motor||typeof motor.firmarDocumento!=='function') return msg('error','El motor de Firma Electrónica no está disponible.');
 
+  let nv=null;try{nv=window.AURO_NOTIFICACIONES?.nvBegin?.('firma_certificado','firma',txt(doc.id_certificado));}catch(_){}
   fijarEstadoFirmaCertificado(id,'PREPARANDO',{error:''});
   msg('ok','Preparando certificado para firma electrónica…');
   toastPremium('info','Certificado enviado a firma. Abriendo Adobe…');
@@ -1189,6 +1190,7 @@ async function accionFirmaCertificado(id){
       fijarEstadoFirmaCertificado(id,'FIRMADA',{documento:resultado,error:''});
       msg('ok','Certificado firmado electrónicamente.');
       toastPremium('ok','Certificado firmado correctamente.');
+      try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'firma_certificado',action:'firma',success:true,confirmed:true,id:txt(doc.id_certificado),attention:txt(doc.id_atencion),request:idSolicitud,originalRequest:idSolicitud,persisted:true});}catch(_){}
       return resultado;
     }
     if(estado==='CANCELADA'){

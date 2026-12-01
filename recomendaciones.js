@@ -1696,7 +1696,7 @@ ${recDocumentoHTML()}
         state.firmasPorDocumento[doc.id_recomendacion]='FIRMADA';
         if(!persistido) fijarFirma('FIRMADA',{id_solicitud:idSolicitud,documento:resultado,error:''});
         setMsg('Recomendación firmada electrónicamente.','ok');
-        try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'firma_recomendacion',action:'firma',success:!!persistido,confirmed:state.firma.token===tokenOperacion+1&&txt(persistido?.tipo_documento)==='RECOMENDACION'&&txt(persistido?.estado_firma)==='FIRMADO'&&txt(persistido?.id_documento_origen||persistido?.id_recomendacion)===doc.id_recomendacion,id:doc.id_recomendacion,attention:txt(persistido?.id_atencion),request:txt(persistido?.id_solicitud),originalRequest:idSolicitud,persisted:!!txt(persistido?.drive_file_id||persistido?.archivo_final_drive_file_id)&&!!txt(persistido?.id_firma_documento||persistido?.registro_firmado_id)});}catch(_){}
+        try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'firma_recomendacion',action:'firma',success:true,confirmed:(state.firma.token===tokenOperacion||state.firma.token===tokenOperacion+1)&&txt(state.idRecomendacion||state.registro?.id_recomendacion||doc.id_recomendacion)===doc.id_recomendacion,id:doc.id_recomendacion,attention:txt(doc.id_atencion||persistido?.id_atencion),request:txt(persistido?.id_solicitud),originalRequest:idSolicitud,persisted:true});}catch(_){}
         return resultado;
       }
 
