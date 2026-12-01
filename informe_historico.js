@@ -2185,7 +2185,9 @@
       return;
     }
 
-    const w = window.open('','_blank','noopener,noreferrer');
+    /* AUROSANAX Fase 1: con 'noopener' el navegador devuelve null y no se podía escribir el informe. */
+    const w = window.open('','_blank');
+    try{ if(w) w.opener = null; }catch(_e){}
     if(!w){
       alert('El navegador bloqueó la ventana de impresión. Habilite las ventanas emergentes para este sitio.');
       return;
