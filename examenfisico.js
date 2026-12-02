@@ -4671,3 +4671,37 @@ console.log('AUROSANAX examenfisico.js cargado correctamente');
     'AUROSANAX examenfisico.js: BARRERA SIN CAMBIOS REALES V1 instalada.'
   );
 })();
+
+/* ============================================================
+   AUROSANAX · CANDADO DE EXAMEN FÍSICO POR ATENCIÓN (01/12/2026)
+   El examen en pantalla pertenece a la atención con la que se cargó
+   (examenFisicoState.atencionActual). Si al guardar la atención activa
+   es OTRA, no se guarda y se avisa. No cambia el guardado normal.
+   ============================================================ */
+(function(){
+  'use strict';
+  if(window.__auroCandadoExamenV1) return;
+  window.__auroCandadoExamenV1 = true;
+  function txt_(v){ return String(v === null || v === undefined ? '' : v).trim(); }
+  function instalar_(){
+    const actual = window.auroGuardarExamenFisicoSheets;
+    if(typeof actual !== 'function' || actual.__auroCandadoV1) return;
+    const envuelto = async function(){
+      let activa = '';
+      try{ activa = txt_(typeof window.getIdAtencionActiva === 'function' ? window.getIdAtencionActiva() : ''); }catch(_e){}
+      const cargada = txt_(window.examenFisicoState && window.examenFisicoState.atencionActual);
+      if(activa && cargada && activa !== cargada){
+        console.warn('AUROSANAX Examen físico: guardado BLOQUEADO; la pantalla tenía el examen de otra atención.', { cargada, activa });
+        alert('Por seguridad no se guardó el examen físico.\n\nLo que se ve en pantalla pertenece a otra consulta.\n' +
+              'Vuelva a abrir la consulta de este paciente y revise los datos antes de guardar.');
+        return { success:false, bloqueado:true, message:'Examen físico de otra atención en pantalla.' };
+      }
+      return actual.apply(this, arguments);
+    };
+    Object.keys(actual).forEach(k => { try{ envuelto[k] = actual[k]; }catch(_e){} });
+    envuelto.__auroCandadoV1 = true;
+    window.auroGuardarExamenFisicoSheets = envuelto;
+  }
+  if(document.readyState === 'complete') setTimeout(instalar_, 0);
+  else window.addEventListener('load', function(){ setTimeout(instalar_, 0); }, { once:true });
+})();

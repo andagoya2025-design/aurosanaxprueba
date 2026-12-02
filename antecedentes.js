@@ -6895,3 +6895,86 @@ function recopilarAntecedentesPersonalesCompletos(){
   alertaFiltrada.__auroAntAvisosV1 = true;
   window.alert = alertaFiltrada;
 })();
+
+/* ============================================================
+   AUROSANAX · CANDADO DE ANTECEDENTES POR PACIENTE (01/12/2026)
+   Cada vez que la pantalla de Antecedentes se pinta o se limpia,
+   queda «sellada» con el paciente al que pertenece.
+   Al guardar la historia, si el sello es de OTRO paciente, NO se
+   guarda y se avisa. Así los antecedentes de un paciente nunca se
+   pueden grabar en otro. No cambia cómo se guarda ni la base de datos.
+   ============================================================ */
+(function(){
+  'use strict';
+  if(window.__auroCandadoAntecedentesV1) return;
+  window.__auroCandadoAntecedentesV1 = true;
+
+  const PANEL_ID = 'hc_antecedentes';
+  function txt_(v){ return String(v === null || v === undefined ? '' : v).trim(); }
+  function pacienteSeleccionado_(){ return txt_(document.getElementById('hcPacienteSelect')?.value); }
+  function sellar_(id){
+    const panel = document.getElementById(PANEL_ID);
+    if(!panel) return;
+    const v = txt_(id);
+    if(panel.dataset.auroAntPaciente !== v) panel.dataset.auroAntPaciente = v;
+  }
+  window.auroSelloAntecedentesPaciente = function(){
+    return txt_(document.getElementById(PANEL_ID)?.dataset.auroAntPaciente);
+  };
+
+  /* 1) Al pintar una historia: el sello es el paciente de esa historia. */
+  function envolverCargador_(){
+    const actual = window.auroCargarAntecedentesDesdeHistoria;
+    if(typeof actual !== 'function' || actual.__auroCandadoV1) return;
+    const envuelto = function(h){
+      const r = actual.apply(this, arguments);
+      try{ if(h && h.id_paciente) sellar_(h.id_paciente); }catch(_e){}
+      return r;
+    };
+    envuelto.__auroCandadoV1 = true;
+    Object.keys(actual).forEach(k => { try{ envuelto[k] = actual[k]; }catch(_e){} });
+    envuelto.__auroCandadoV1 = true;
+    window.auroCargarAntecedentesDesdeHistoria = envuelto;
+  }
+
+  /* 2) Al limpiar: la pantalla vacía pertenece al paciente seleccionado. */
+  function envolverLimpieza_(){
+    const actual = window.auroLimpiarAntecedentesVisualesPaciente;
+    if(typeof actual !== 'function' || actual.__auroCandadoV1) return;
+    const envuelto = function(){
+      const r = actual.apply(this, arguments);
+      try{ sellar_(pacienteSeleccionado_()); }catch(_e){}
+      return r;
+    };
+    envuelto.__auroCandadoV1 = true;
+    window.auroLimpiarAntecedentesVisualesPaciente = envuelto;
+  }
+
+  /* 3) Al guardar: si el sello es de otro paciente, se bloquea. */
+  function envolverGuardado_(){
+    const actual = window.guardarHistoriaClinicaERP;
+    if(typeof actual !== 'function' || actual.__auroCandadoV1) return;
+    const envuelto = async function(){
+      const sello = window.auroSelloAntecedentesPaciente();
+      const paciente = pacienteSeleccionado_();
+      if(sello && paciente && sello !== paciente){
+        console.warn('AUROSANAX Antecedentes: guardado BLOQUEADO; la pantalla tenía antecedentes de otro paciente.', { sello, paciente });
+        alert('Por seguridad no se guardó.\n\nLos antecedentes que se ven en pantalla pertenecen a otro paciente.\n' +
+              'Vuelva a abrir la historia de este paciente (o recargue la página) y revise los datos antes de guardar.');
+        return { success:false, bloqueado:true, message:'Antecedentes de otro paciente en pantalla.' };
+      }
+      return actual.apply(this, arguments);
+    };
+    Object.keys(actual).forEach(k => { try{ envuelto[k] = actual[k]; }catch(_e){} });
+    envuelto.__auroCandadoV1 = true;
+    window.guardarHistoriaClinicaERP = envuelto;
+  }
+
+  function instalar_(){
+    envolverCargador_();
+    envolverLimpieza_();
+    envolverGuardado_();   /* va por fuera de todos los demás: revisa antes que nada */
+  }
+  if(document.readyState === 'complete') setTimeout(instalar_, 0);
+  else window.addEventListener('load', function(){ setTimeout(instalar_, 0); }, { once:true });
+})();
