@@ -417,6 +417,21 @@
     }
     return base;
   }
+  /* AUROSANAX · dominio del portal de resultados (02/12/2026).
+     Vacío o mal escrito en aurosanax-config.js → 'iasyn.fyi', igual que siempre.
+     Solo otra clínica escribe su dominio en RESULTADOS_DOMINIO. */
+  function dominioResultados() {
+    try {
+      const d = txt(window.AUROSANAX_CONFIG && window.AUROSANAX_CONFIG.RESULTADOS_DOMINIO).toLowerCase();
+      if (/^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d)) return d;
+    } catch (_) {}
+    return 'iasyn.fyi';
+  }
+  function patronDominioResultados() {
+    const d = dominioResultados();
+    const lista = d === 'iasyn.fyi' ? ['iasyn.fyi'] : ['iasyn.fyi', d];
+    return '(?:' + lista.map(x => x.replace(/[.]/g, '\\.')).join('|') + ')';
+  }
   // Presentación del enlace: no cambia el token ni los permisos del servidor.
   function enlacePublicoResultados(enlaceServidor) {
     let url;
@@ -424,11 +439,11 @@
     catch (_) { throw new Error('El servidor devolvió un enlace inválido.'); }
 
     if (url.protocol !== 'https:') throw new Error('El enlace no es HTTPS.');
-    if (url.hostname === 'iasyn.fyi' && url.pathname === '/resultados.html') {
+    if ((url.hostname === 'iasyn.fyi' || url.hostname === dominioResultados()) && url.pathname === '/resultados.html') {
       const token = url.searchParams.get('token') || '';
       if (!/^[A-Za-z0-9_-]{40,64}$/.test(token))
         throw new Error('El enlace público no contiene un token válido.');
-      return 'https://iasyn.fyi/resultados.html?token=' + encodeURIComponent(token);
+      return 'https://' + dominioResultados() + '/resultados.html?token=' + encodeURIComponent(token);
     }
     if (url.hostname === 'script.google.com' &&
         /^\/macros\/s\/[^/]+\/(exec|dev)$/.test(url.pathname) &&
@@ -436,7 +451,7 @@
       const token = url.searchParams.get('token') || '';
       if (!/^[A-Za-z0-9_-]{40,64}$/.test(token))
         throw new Error('No se encontró un token compatible para el portal público.');
-      return 'https://iasyn.fyi/resultados.html?token=' + encodeURIComponent(token);
+      return 'https://' + dominioResultados() + '/resultados.html?token=' + encodeURIComponent(token);
     }
     throw new Error('El servidor no devolvió un enlace compatible con el portal público.');
   }
@@ -482,7 +497,7 @@
       });
       if (!respuesta.ok) throw new Error('El servidor respondió HTTP ' + respuesta.status);
       const r = await respuesta.json();
-      if (!r || r.success !== true || !/^https:\/\/(?:script\.google\.com\/|iasyn\.fyi\/resultados\.html\?token=)/.test(txt(r.enlace))) {
+      if (!r || r.success !== true || !new RegExp('^https://(?:script\\.google\\.com/|' + patronDominioResultados() + '/resultados\\.html\\?token=)').test(txt(r.enlace))) {
         throw new Error(txt(r?.message) || 'El servidor no confirmó un enlace válido.');
       }
       const actual = comprobarCambio();
@@ -497,7 +512,7 @@
       // Reemplaza el enlace anterior al emitir de nuevo, sin dejar un token obsoleto.
       let mensaje = state.mensajePersonalizado === null ? mensajePredeterminado() : state.mensajePersonalizado;
       if (!mensaje.includes('[PENDIENTE DE GENERACIÓN]')) {
-        mensaje = mensaje.replace(/https:\/\/(?:iasyn\.fyi\/resultados\.html\?token=[A-Za-z0-9_-]+|script\.google\.com\/macros\/s\/[^\s]+?\?[^\s]*portal=resultados[^\s]*)/g,
+        mensaje = mensaje.replace(new RegExp('https://(?:' + patronDominioResultados() + '/resultados\\.html\\?token=[A-Za-z0-9_-]+|script\\.google\\.com/macros/s/[^\\s]+?\\?[^\\s]*portal=resultados[^\\s]*)', 'g'),
           '[PENDIENTE DE GENERACIÓN]');
       }
       if (!mensaje.includes('[PENDIENTE DE GENERACIÓN]')) mensaje = mensajePredeterminado();
