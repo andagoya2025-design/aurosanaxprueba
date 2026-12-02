@@ -48,14 +48,13 @@ h1,h2,h3,h4,h5,.section-head h4,.screen-title,#screenTitle,.brand-name{font-fami
 /* ---------- Menú lateral y encabezados con el degradado del logo ---------- */
 .sidebar .menu button.active,.sidebar .menu button:hover{background:rgba(var(--iasyn-c1-rgb),.08);}
 .sidebar .menu button.active{box-shadow:inset 3px 0 0 var(--iasyn-c1);}
-.brand-logo{background:var(--iasyn-degradado);}
+/* AUROSANAX: el cuadro del logo conserva su fondo blanco original (el logo se ve como siempre). */
 .table thead th{background:var(--iasyn-suave);color:var(--iasyn-texto);border-bottom-color:rgba(var(--iasyn-c1-rgb),.15);}
 .badge.bg-primary{background:var(--iasyn-c1) !important;}
 
 /* Con la marca de la clínica cargada: menú lateral y portada con SUS colores. */
 html.iasyn-con-marca .sidebar{background:linear-gradient(180deg,var(--iasyn-texto),var(--iasyn-c1)) !important;}
 html.iasyn-con-marca .hero{background:var(--iasyn-degradado) !important;}
-html.iasyn-con-marca .brand-logo{color:#fff;}
 
 /* ---------- Celular y tableta ---------- */
 @media (max-width: 992px){

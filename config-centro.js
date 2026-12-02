@@ -327,7 +327,15 @@
      No toca el script: editarConfiguracion ya crea claves nuevas.
      ========================================================== */
   const CLAVES_PALETA = ['color_principal','color_secundario','color_suave','color_fondo','color_texto'];
-  const TEMA_PREDETERMINADO = {nombre:'Predeterminado AUROSANAX', color_principal:'#8b1e5a', color_secundario:'#c23b83', color_suave:'#fdf2f8', color_fondo:'#f8fafc', color_texto:'#1f2937', paleta_origen:'predeterminado'};
+  /* AUROSANAX: «Colores originales» = sin paleta guardada → la página se ve exactamente
+     como siempre (sus colores y su logo). Las muestras son solo para verlos en el panel. */
+  const TEMA_PREDETERMINADO = {nombre:'Colores originales de AUROSANAX (oficial)', original:true, color_principal:'#8b1e5a', color_secundario:'#c23b83', color_suave:'', color_fondo:'', color_texto:'', paleta_origen:''};
+  const MUESTRA_ORIGINAL = {color_principal:'#8b1e5a', color_secundario:'#c23b83', color_suave:'#fdf2f8', color_fondo:'#f8fafc', color_texto:'#1f2937'};
+  function esOriginal(p){ return !hexTema(p && p.color_suave) && !String((p && p.paleta_origen) || '').trim(); }
+  function aplicarOQuitar(p){
+    if(esOriginal(p)){ if(typeof window.iasynQuitarMarca === 'function') window.iasynQuitarMarca(); return; }
+    if(typeof window.iasynAplicarMarca === 'function') window.iasynAplicarMarca(p);
+  }
   let vistaPreviaTema = null;
 
   function hexTema(v){ v = String(v || '').trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : ''; }
@@ -354,7 +362,7 @@
     /* 1) La paleta que se usaba hasta ahora pasa a «temas anteriores» (máx. 3). */
     const actual = paletaActualCentro();
     let temas = temasGuardadosCentro();
-    if(actual.color_principal && !mismaPaleta(actual, paleta) && !mismaPaleta(actual, TEMA_PREDETERMINADO)){
+    if(actual.color_principal && !esOriginal(actual) && !mismaPaleta(actual, paleta)){
       temas = [Object.assign({nombre:'Usado hasta ' + fechaTema()}, actual)].concat(temas.filter(t => !mismaPaleta(t, actual))).slice(0, 3);
       const rt = await apiPost('editarConfiguracion', {clave:'temas_marca', valor:JSON.stringify(temas), descripcion:'Temas de color anteriores (AUROSANAX)', modulo:'centro_medico', tipo_dato:'json'});
       if(!rt || !rt.success) throw new Error((rt && rt.message) || 'No se pudo guardar el tema anterior.');
@@ -372,15 +380,13 @@
     if(p1) p1.value = paleta.color_principal;
     if(p2) p2.value = paleta.color_secundario;
     vistaPreviaTema = null;
-    if(typeof window.iasynAplicarMarca === 'function'){
-      window.iasynAplicarMarca(Object.assign({nombre_clinica: document.getElementById('cfgNombreClinica').value.trim()}, paleta));
-    }
+    aplicarOQuitar(Object.assign({nombre_clinica: document.getElementById('cfgNombreClinica').value.trim()}, paleta));
     pintarTemasMarca();
   }
 
   function muestrasTema(t){
     return '<span class="iasyn-tema-muestras">' + CLAVES_PALETA.map(k =>
-      '<i style="background:' + (hexTema(t[k]) || '#e2e8f0') + '"></i>').join('') + '</span>';
+      '<i style="background:' + (hexTema((t.original ? MUESTRA_ORIGINAL : t)[k]) || '#e2e8f0') + '"></i>').join('') + '</span>';
   }
   function pintarTemasMarca(){
     const panel = document.getElementById('iasynPanelColores');
@@ -409,7 +415,7 @@
     caja.innerHTML = '<div class="iasyn-temas"><h6><i class="bi bi-palette"></i> Temas de color</h6>' +
       '<div class="text-muted small mb-2">Vuelva a cualquiera con un clic. Al cambiar los colores, los actuales se guardan aquí (los 3 últimos).</div>' +
       '<div class="iasyn-temas-lista">' + lista.map(t => {
-        const esActual = !t.logo && mismaPaleta(t, actual);
+        const esActual = !t.logo && (t.original ? esOriginal(actual) : (!esOriginal(actual) && mismaPaleta(t, actual)));
         return '<div class="iasyn-tema' + (esActual ? ' es-actual' : '') + '" data-tema="' + t.id + '"><b>' + textoSeguroCentro(t.nombre) + '</b>' +
           (t.logo ? '<small>Detecta los colores de su logo actual.</small>' : muestrasTema(t)) +
           (esActual ? '<small>En uso ahora</small>' : '') +
@@ -432,19 +438,19 @@
         if(accion === 'logo'){ const bd = document.getElementById('iasynDetectarColores'); if(bd) bd.click(); return; }
         if(accion === 'ver'){
           vistaPreviaTema = tema;
-          if(typeof window.iasynAplicarMarca === 'function') window.iasynAplicarMarca(Object.assign({nombre_clinica:nombre}, tema));
+          aplicarOQuitar(Object.assign({nombre_clinica:nombre}, tema));
           pintarTemasMarca(); return;
         }
         if(accion === 'volver'){
           vistaPreviaTema = null;
-          if(typeof window.iasynAplicarMarca === 'function') window.iasynAplicarMarca(Object.assign({nombre_clinica:nombre}, paletaActualCentro()));
+          aplicarOQuitar(Object.assign({nombre_clinica:nombre}, paletaActualCentro()));
           pintarTemasMarca(); return;
         }
         if(accion === 'usar' || accion === 'usar-vista'){
           const elegido = accion === 'usar-vista' ? vistaPreviaTema : tema;
           if(!elegido) return;
           const paleta = {}; CLAVES_PALETA.forEach(k => { paleta[k] = hexTema(elegido[k]); });
-          paleta.paleta_origen = elegido.paleta_origen || 'tema';
+          paleta.paleta_origen = elegido.original ? '' : (elegido.paleta_origen || 'tema');
           this.disabled = true;
           try{ await guardarPaletaCentro(paleta); alert('Colores guardados: «' + elegido.nombre + '».'); }
           catch(e){ this.disabled = false; alert('No se pudieron guardar los colores: ' + (e.message || e)); }

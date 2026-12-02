@@ -20,7 +20,7 @@
 (function (w, d) {
   'use strict';
   if (w.__iasynCapa) return;
-  w.__iasynCapa = 'auro-1.1.0';
+  w.__iasynCapa = 'auro-1.1.1';
 
   var PAGINA = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   var PUBLICA = /formulariocitas|resultados|login|asistente_comercial/.test(PAGINA);
@@ -476,6 +476,15 @@
     guardarMarca(cfg);
     return true;
   };
+  /* «Colores originales de AUROSANAX»: quita todo lo que puso la paleta y la página
+     vuelve a verse exactamente como siempre (sus propios colores y su logo). */
+  w.iasynQuitarMarca = function () {
+    var r = d.documentElement.style;
+    ['--iasyn-c1', '--iasyn-c2', '--iasyn-suave', '--iasyn-fondo', '--iasyn-texto', '--iasyn-c1-rgb', '--primary', '--primary-2', '--primary2',
+     '--primary-3', '--soft', '--au-primary', '--au-primary-dark', '--au-primary-soft', '--au-secondary'].forEach(function (k) { r.removeProperty(k); });
+    d.documentElement.classList.remove('iasyn-con-marca');
+    try { localStorage.removeItem(CLAVE_MARCA); } catch (_e) {}
+  };
   try { var guardada = JSON.parse(localStorage.getItem(CLAVE_MARCA) || 'null'); if (tienePaleta(guardada)) aplicarMarca(guardada); } catch (_eM) {}
   function esperarConfiguracion() {
     var intentos = 0;
@@ -485,7 +494,7 @@
       if (cfg && typeof cfg === 'object') {
         var datos = cfg.datos && typeof cfg.datos === 'object' ? cfg.datos : cfg;
         clearInterval(t);
-        if (!w.iasynAplicarMarca(datos)) { try { localStorage.removeItem(CLAVE_MARCA); } catch (_e) {} }
+        if (!w.iasynAplicarMarca(datos)) w.iasynQuitarMarca();
         return;
       }
       if (intentos > 40) clearInterval(t);
