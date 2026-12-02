@@ -949,6 +949,17 @@ function auroCargarAntecedentesDesdeHistoria(h, modo){
   if(typeof auroV21LimpiarEstadoBotonesManuales_==='function')auroV21LimpiarEstadoBotonesManuales_();
   if(!h) return;
 
+  /* AUROSANAX 01/12/2026 · Antes de pintar la historia se limpia la pantalla de Antecedentes.
+     Motivo: si un campo de la nueva paciente venía vacío (p. ej. gineco-obstétricos),
+     quedaban a la vista los datos de la paciente anterior. Solo pantalla: no guarda nada. */
+  try{
+    if(typeof window.auroLimpiarAntecedentesVisualesPaciente==='function'){
+      window.auroLimpiarAntecedentesVisualesPaciente();
+    }
+  }catch(errorLimpieza){
+    console.warn('AUROSANAX Antecedentes: no se pudo limpiar antes de cargar.', errorLimpieza);
+  }
+
   setValueIfExists('hcAntecedentesPersonales', h.antecedentes_personales || '');
   cargarAntecedentesPersonalesCompletos(h.antecedentes_personales || '');
 
@@ -973,6 +984,12 @@ function auroCargarAntecedentesPreviosPaciente(idPaciente){
   if(editingHistoryId) return;
   const h = auroUltimaHistoriaConAntecedentes(idPaciente);
   if(!h){
+    /* AUROSANAX 01/12/2026 · Paciente sin antecedentes: no dejar a la vista los de la anterior. */
+    try{
+      if(typeof window.auroLimpiarAntecedentesVisualesPaciente==='function'){
+        window.auroLimpiarAntecedentesVisualesPaciente();
+      }
+    }catch(_e){}
     auroMostrarAntecedentesPrevios(null);
     return;
   }
@@ -1845,7 +1862,7 @@ function auroV21WrapTiempoInput(input, unidades, unidadInicial){
     const op = document.createElement('option');
     op.value = u;
     op.textContent = u;
-    if(u === unidadInicial) op.selected = true;
+    if(u === unidadInicial){ op.selected = true; op.defaultSelected = true; }   /* AUROSANAX 01/12/2026: unidad de fábrica para la limpieza */
     select.appendChild(op);
   });
   wrap.appendChild(select);
@@ -5456,7 +5473,10 @@ function recopilarAntecedentesPersonalesCompletos(){
       if(opcionVacia){
         control.value = '';
       }else{
-        control.selectedIndex = -1;
+        /* AUROSANAX 01/12/2026: volver a la unidad de fábrica (años, días…) en vez de dejarla en blanco. */
+        const opcionFabrica = [...control.options].find(opt => opt.defaultSelected);
+        if(opcionFabrica) control.value = opcionFabrica.value;
+        else control.selectedIndex = control.options.length ? 0 : -1;   /* igual que al abrir la página */
       }
       return;
     }
