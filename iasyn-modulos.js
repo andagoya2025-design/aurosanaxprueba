@@ -7,14 +7,14 @@
  *  - Vista integral: sellos «Firmado ✓ / Pendiente de firma», el firmado se ve como
  *    el PDF real, barra «Documentos firmados» con Ver y Descargar.
  * AUROSANAX: la marca, los nombres de pestañas y la firma NO cambian.
- * La IMPRESIÓN oficial de la vista (resumen oficial / con firmados) queda para el
- * final: sus funciones están aquí pero sus botones no se muestran todavía.
+ * auro-1.1.0: impresión oficial de la vista activada, con el arreglo 2.6.3 de IASYN
+ * (no se traba en «1 de N» cuando la pestaña queda detrás).
  * Para desactivar: quitar su <script>.
  * ============================================================ */
 (function (w, d) {
   'use strict';
   if (w.__iasynModulos) return;
-  w.__iasynModulos = 'auro-1.0.1';
+  w.__iasynModulos = 'auro-1.1.0';
 
   function txt(v) { return String(v == null ? '' : v).trim(); }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -943,7 +943,9 @@
       var vp = pag.getViewport({ scale: anchoPx / v1.width });
       var cv = d.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
       var ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
-      await pag.render({ canvasContext: ctx, canvas: cv, viewport: vp, background: '#ffffff' }).promise;
+      /* 2.6.3: intent «print» = no espera al ritmo de la pantalla. Con la ventana de
+         impresión al frente, la pestaña de la vista queda oculta y Chrome pausaba el dibujo. */
+      await pag.render({ canvasContext: ctx, canvas: cv, viewport: vp, background: '#ffffff', intent: 'print' }).promise;
       salida.push({ src: cv.toDataURL('image/jpeg', 0.85), horizontal: v1.width > v1.height });
     }
     try { doc.destroy(); } catch (_e) {}
@@ -957,6 +959,10 @@
   async function firmadosComoPaginas(copia, lista, idAtGeneral, opciones) {
     opciones = opciones || {};
     var limite = Number(opciones.limiteMs) > 0 ? Number(opciones.limiteMs) : 20000;
+    /* 2.6.3: los relojes los lleva la ventana de impresión (visible); los de la pestaña
+       oculta Chrome los frena. */
+    var rel = (opciones.reloj && !opciones.reloj.closed && typeof opciones.reloj.setTimeout === 'function') ? opciones.reloj : w;
+    function enRato(fn, ms) { try { return rel.setTimeout(fn, ms); } catch (_e) { return setTimeout(fn, ms); } }
     var arts = Array.prototype.slice.call(copia.querySelectorAll('article[data-iasyn-doc]')).filter(function (art) {
       var x = firmadoPara(lista || [], art.getAttribute('data-iasyn-doc'));
       return x && txt(x.drive_file_id);
@@ -966,16 +972,17 @@
     avanzar();
     var corte = new Promise(function (res) {
       var t0 = Date.now();
-      var reloj = setInterval(function () {
+      (function vigilar() {
         var parar = false;
         try { parar = typeof opciones.sinEsperar === 'function' && opciones.sinEsperar(); } catch (_e) {}
-        if (parar || Date.now() - t0 > limite + 2000 * total || listos >= total) { clearInterval(reloj); res(); }
-      }, 250);
+        if (parar || Date.now() - t0 > limite + 2000 * total || listos >= total) { res(); return; }
+        enRato(vigilar, 250);
+      })();
     });
     var trabajo = Promise.all(arts.map(async function (art) {
       var x = firmadoPara(lista || [], art.getAttribute('data-iasyn-doc'));
       var hecho = false;
-      var tope = new Promise(function (res) { setTimeout(res, limite); });
+      var tope = new Promise(function (res) { enRato(res, limite); });
       await Promise.race([tope, (async function () { await convertirFirmado(art, x, idAtGeneral); hecho = true; })().catch(function () {})]);
       listos++; avanzar();
       return hecho;
@@ -996,7 +1003,7 @@
         caja.innerHTML = '<div class="ip-pdf-sello">' + esc(nombreDoc(x.tipo_documento)) + ' · Firmado electrónicamente ✓ · ' + esc(fechaFirma(x)) + '</div>' +
           pags.map(function (p) { return '<img class="ip-pdf-pagina' + (p.horizontal ? ' es-horizontal' : '') + '" src="' + p.src + '" alt="Documento firmado">'; }).join('');
         if (art.parentNode) art.replaceWith(caja);
-      } catch (e) { console.warn('IASYN: se imprime el texto del documento firmado.', e); }
+      } catch (e) { console.warn('AUROSANAX: se imprime el texto del documento firmado.', e); }
   }
   /* 2.6.1 · Un título nunca queda solo al final de la hoja: si una sección tiene un
      solo documento, la sección completa (título + documento) va junta. */
@@ -1017,7 +1024,8 @@
     } catch (_e) {}
     return {
       alAvanzar: function (n, t) { try { var el = v.document.getElementById('ipAvance'); if (el) el.textContent = t ? ('Preparando documento firmado ' + Math.min(n + 1, t) + ' de ' + t + '…') : 'Preparando la hoja…'; } catch (_e) {} },
-      sinEsperar: function () { try { return v.closed || v.__iasynSinEsperar === true; } catch (_e) { return true; } }
+      sinEsperar: function () { try { return v.closed || v.__iasynSinEsperar === true; } catch (_e) { return true; } },
+      reloj: v
     };
   }
   w.iasynPantallaEsperaImpresion = pantallaEspera;
@@ -1083,7 +1091,7 @@
             marcoBlanco.appendChild(hojasPdf);
             visor.innerHTML = ''; visor.appendChild(marcoBlanco);
             return;
-          } catch (ePdf) { console.warn('IASYN: pdf.js no disponible, se usa el visor del navegador.', ePdf); }
+          } catch (ePdf) { console.warn('AUROSANAX: pdf.js no disponible, se usa el visor del navegador.', ePdf); }
         }
         var med = PDF_MEDIDAS.get(txt(x.drive_file_id));
         if (!med) {
@@ -1170,7 +1178,7 @@
     imp.innerHTML = '<i class="bi bi-printer me-1"></i> Imprimir resumen oficial';
     /* 2.6.2: un solo botón: imprime los firmados REALES (ya precargados), con avance y límite. */
     imp.onclick = function () { imprimirMembrete(overlay, barra.__firmados || [], (barra.__firmados || []).length > 0); };
-    if (w.__iasynImpresionOficial === true) barra.appendChild(imp);   /* AUROSANAX: la impresión oficial va al final */
+    barra.appendChild(imp);   /* AUROSANAX: impresión oficial activada (IASYN 2.6.2–2.6.4) */
     try {
       /* 2.4.0 · Si la vista integral ya pidió todo en 1 solo pedido, se reutiliza. */
       var r = null;
@@ -1214,7 +1222,7 @@
       impF.onclick = function () { imprimirMembrete(overlay, lista, true); };
       /* 2.6.2: botón único; «Resumen + firmados» ya no se muestra (no se borra, por compatibilidad). */
       impF.style.display = 'none';
-      if (w.__iasynImpresionOficial === true) barra.insertBefore(impF, imp.nextSibling);   /* AUROSANAX: al final */
+      barra.insertBefore(impF, imp.nextSibling);
       lista.forEach(function (x) {
         var fila = d.createElement('div'); fila.className = 'iasyn-firmados-fila';
         fila.innerHTML = '<span><b>' + esc(nombreDoc(x.tipo_documento)) + '</b> <small class="text-muted">' + esc(fechaFirma(x)) + '</small></span>';
@@ -1295,7 +1303,7 @@
     var estilosIds = (Array.isArray(o.estilosIds) ? o.estilosIds : []).map(function (id) {
       var st = d.getElementById(id); return st && st.tagName === 'STYLE' ? '<style>' + st.textContent.replace(/<\/style/gi, '<\\/style') + '</style>' : '';
     }).join('');
-    var pie = o.pie === false ? '' : '<footer class="ip-pie">' + esc([c.nombre].concat(c.lineas).filter(Boolean).join(' · ')) + ' · Impreso: ' + esc(fechaHoraQuito()) + ' · Con tecnología IASYN ERP</footer>';
+    var pie = o.pie === false ? '' : '<footer class="ip-pie">' + esc([c.nombre].concat(c.lineas).filter(Boolean).join(' · ')) + ' · Impreso: ' + esc(fechaHoraQuito()) + ' · Con tecnología AUROSANAX</footer>';
     var css =
       '@page{size:A4;margin:11mm 11mm 15mm}' +
       'html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important}' +
@@ -1352,7 +1360,7 @@
     copia.querySelectorAll('.iasyn-con-firmado').forEach(function (x) { x.classList.remove('iasyn-con-firmado'); });
     /* 2.6.1: los firmados se imprimen como el PDF real (hoja con QR y firma). */
     if (conPdfReal) {
-      try { await firmadosComoPaginas(copia, firmados || [], idAtencionActiva(), { limiteMs: 20000, alAvanzar: espera.alAvanzar, sinEsperar: espera.sinEsperar }); } catch (_eF) {}
+      try { await firmadosComoPaginas(copia, firmados || [], idAtencionActiva(), { limiteMs: 20000, alAvanzar: espera.alAvanzar, sinEsperar: espera.sinEsperar, reloj: espera.reloj }); } catch (_eF) {}
     } else marcarSeccionesJuntas(copia);
     if (v.closed) return;
     var cab = raiz.querySelector('.avi-head-copy');
@@ -1403,7 +1411,7 @@
       ventana: v,
       titulo: 'Resumen oficial de la atención',
       subtitulo: 'Registro clínico de la consulta',
-      codigo: 'Resumen oficial · IASYN 2.6.0',
+      codigo: 'Resumen oficial · AUROSANAX',
       firma: (medicoV || espV) ? { nombre: medicoV, especialidad: espV } : null,
       tituloVentana: 'Atención ' + num + ' · ' + titulo,
       paciente: [['Paciente', titulo], ['Atención', sub], ['Consulta', num], ['Impreso', fechaHoraQuito()]],
