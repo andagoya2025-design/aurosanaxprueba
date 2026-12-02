@@ -3,6 +3,7 @@
 <!-- AUROSANAX FAMILIARES V1: contraste visual y recopilación obligatoria al guardar historia; sin cambios de backend, botones ni columnas. -->
 <html lang="es">
 <head>
+<script src="aurosanax-config.js?v=1"></script> <!-- AUROSANAX: centro de configuración (dirección del script de esta instalación) -->
   <meta charset="UTF-8" />
   <meta name="robots" content="noindex,nofollow,noarchive">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -5344,7 +5345,7 @@ const MODO_LAB = true;
    - No exponer en formularios de usuario.
    - Para una instalación nueva, sustituir únicamente la URL entre comillas.
 */
-const AUROSANAX_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec';
+const AUROSANAX_APPS_SCRIPT_URL = ((window.AUROSANAX_CONFIG && window.AUROSANAX_CONFIG.API_URL) || 'https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec');
 const API_URL = AUROSANAX_APPS_SCRIPT_URL;
 window.API_URL = AUROSANAX_APPS_SCRIPT_URL;
 window.APP_SCRIPT_URL = AUROSANAX_APPS_SCRIPT_URL;
@@ -13900,7 +13901,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
 
 <!-- AUROSANAX FASE 4: protección de acceso del ERP -->
-<script src="seguridad.js?v=20261202_u1"></script>
+<script src="seguridad.js?v=20261202_k1"></script>
 <script src="iasyn-modulos.js?v=1.1.0"></script> <!-- AUROSANAX Fase 2: módulos completos y documentos firmados en la vista integral. Para deshacer: quitar esta línea. -->
 <script src="notificaciones_voz.js?v=20261201_nv_rc2_7"></script>
 <script id="auro-seguridad-index-guard">

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <!-- AUROSANAX · Instalación de una clínica nueva · v1.0.0
+       - No depende de aurosanax-config.js para arrancar (sirve en un sitio nuevo).
+       - Instalar exige el código temporal creado en Apps Script (SCRIB 88).
+       - Genera aurosanax-config.js cambiando SOLO la línea API_URL.
+       - No guarda contraseñas ni códigos en este navegador. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#7a174f">
+  <title>AUROSANAX · Instalación</title>
+  <style>
+    :root{--p:#7a174f;--p2:#a3256c;--p3:#c23b83;--t:#172033;--m:#64748b;--l:#ead9e4;
+      --ok:#166534;--okb:#f0fdf4;--w:#92400e;--wb:#fffbeb;--bad:#b42318;--badb:#fff1f2}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;color:var(--t);
+      font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      background:radial-gradient(circle at 10% 0%,rgba(194,59,131,.12),transparent 40%),linear-gradient(160deg,#fff,#fff8fc 50%,#f8fafc)}
+    .wrap{width:min(640px,calc(100% - 24px));margin:18px auto 48px}
+    .hero{padding:24px 22px;border-radius:26px;color:#fff;position:relative;overflow:hidden;
+      background:linear-gradient(135deg,var(--p),var(--p2) 60%,var(--p3));box-shadow:0 20px 50px rgba(122,23,79,.25)}
+    .hero:after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;right:-80px;top:-100px;background:rgba(255,255,255,.12)}
+    .hero small{font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.85;font-size:11px}
+    .hero h1{margin:6px 0 8px;font-size:30px;letter-spacing:-.03em;line-height:1.05}
+    .hero p{margin:0;line-height:1.5;color:rgba(255,255,255,.9);font-size:15px}
+    .card{margin-top:14px;background:#fff;border:1px solid var(--l);border-radius:22px;padding:20px;box-shadow:0 10px 30px rgba(15,23,42,.05)}
+    .card.off{opacity:.45;pointer-events:none}
+    .head{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+    .num{flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--p),var(--p3))}
+    .num.ok{background:var(--ok)}
+    .head h2{margin:0;font-size:18px}
+    .head p{margin:2px 0 0;color:var(--m);font-size:13px}
+    label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+    input[type=text],input[type=password],input[type=url]{width:100%;min-height:50px;border:1px solid #dcc6d4;border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;background:#fff;color:#111827;outline:none}
+    input:focus{border-color:var(--p3);box-shadow:0 0 0 4px rgba(194,59,131,.12)}
+    .help{color:var(--m);font-size:12.5px;line-height:1.45;margin-top:6px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media(max-width:520px){.row{grid-template-columns:1fr}}
+    button{min-height:50px;border:0;border-radius:14px;padding:12px 18px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;width:100%;margin-top:14px}
+    .pri{color:#fff;background:linear-gradient(135deg,var(--p),var(--p3))}
+    .sec{color:var(--p);background:#fff7fb;border:1px solid #edcade}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .msg{display:none;margin-top:12px;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;border:1px solid}
+    .msg.show{display:block}
+    .msg.ok{color:var(--ok);background:var(--okb);border-color:#bbf7d0}
+    .msg.w{color:var(--w);background:var(--wb);border-color:#fde68a}
+    .msg.bad{color:var(--bad);background:var(--badb);border-color:#fecdd3}
+    .pasos{margin:8px 0 0;padding-left:20px;color:var(--t);font-size:13.5px;line-height:1.6}
+    code,.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+    .code:empty{display:none}
+    .code{display:block;white-space:pre-wrap;word-break:break-all;background:#1d1020;color:#ffe3f1;border-radius:12px;padding:12px;margin-top:10px}
+    .lista{margin:10px 0 0;padding:0;list-style:none;font-size:14px}
+    .lista li{padding:6px 0;border-bottom:1px dashed #eee}
+    .lista li:before{content:"✓ ";color:var(--ok);font-weight:800}
+    .pie{margin-top:18px;text-align:center;color:var(--m);font-size:12px}
+    dialog{border:0;border-radius:22px;padding:22px;width:min(420px,calc(100% - 28px));box-shadow:0 30px 80px rgba(0,0,0,.25)}
+    dialog::backdrop{background:rgba(23,32,51,.5)}
+    dialog h3{margin:0 0 8px}
+    dialog p{margin:0;color:var(--m);line-height:1.5;font-size:14px}
+    .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    input[type=file]{display:none}
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <small>AUROSANAX · Instalación</small>
+    <h1>Instalar una clínica nueva</h1>
+    <p>Tres pasos. Al final se descarga el archivo <b>aurosanax-config.js</b> listo para subir.</p>
+  </header>
+
+  <!-- PASO 1 -->
+  <section class="card" id="c1">
+    <div class="head"><div class="num" id="n1">1</div><div><h2>Dirección del script</h2><p>La que termina en <code>/exec</code></p></div></div>
+    <label for="exec">Dirección de la implementación</label>
+    <input type="url" id="exec" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+    <div class="help">En Apps Script: <b>Implementar → Gestionar implementaciones</b> → copiar «URL de la aplicación web».</div>
+    <button class="pri" id="bVerificar">Revisar conexión</button>
+    <div class="msg" id="m1"></div>
+  </section>
+
+  <!-- PASO 2 -->
+  <section class="card off" id="c2">
+    <div class="head"><div class="num" id="n2">2</div><div><h2>Datos de la clínica</h2><p>Crea las pestañas, carpetas y el administrador</p></div></div>
+    <label for="clinica">Nombre de la clínica</label>
+    <input type="text" id="clinica" placeholder="Ej.: Clínica Santa María" autocomplete="off">
+    <label for="ciudad">Ciudad</label>
+    <input type="text" id="ciudad" placeholder="Ej.: Quito" autocomplete="off">
+    <div class="row">
+      <div><label for="usuario">Usuario administrador</label>
+        <input type="text" id="usuario" value="admin" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+      <div><label for="nombreAdmin">Nombre de la persona</label>
+        <input type="text" id="nombreAdmin" placeholder="Opcional" autocomplete="off"></div>
+    </div>
+    <div class="row">
+      <div><label for="clave">Contraseña</label>
+        <input type="password" id="clave" autocomplete="new-password"></div>
+      <div><label for="clave2">Repetir contraseña</label>
+        <input type="password" id="clave2" autocomplete="new-password"></div>
+    </div>
+    <div class="help">Mínimo 8 caracteres. La escoge la clínica; no se guarda en este navegador.</div>
+    <label for="codigo">Código para instalar</label>
+    <input type="text" id="codigo" placeholder="AURO-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <ol class="pasos">
+      <li>En Apps Script, arriba, elija la función <b>auroCrearCodigoInstalacion</b>.</li>
+      <li>Apriete <b>Ejecutar</b>.</li>
+      <li>Abajo, en «Registro de ejecución», copie el código. Vale 30 minutos y una sola vez.</li>
+    </ol>
+    <button class="pri" id="bInstalar">Instalar</button>
+    <div class="msg" id="m2"></div>
+    <ul class="lista" id="hecho" hidden></ul>
+  </section>
+
+  <!-- PASO 3 -->
+  <section class="card off" id="c3">
+    <div class="head"><div class="num" id="n3">3</div><div><h2>Archivo de configuración</h2><p>Solo cambia la línea de la dirección</p></div></div>
+    <div class="dos">
+      <button class="pri" id="bDescargar">Descargar config</button>
+      <button class="sec" id="bMiArchivo">Usar mi archivo</button>
+    </div>
+    <input type="file" id="archivo" accept=".js,text/javascript,text/plain">
+    <div class="msg" id="m3"></div>
+    <span class="code" id="linea"></span>
+    <ol class="pasos">
+      <li>En GitHub, abra el repositorio de la clínica.</li>
+      <li><b>Add file → Upload files</b> y suba <b>aurosanax-config.js</b> (reemplaza al anterior).</li>
+      <li><b>Commit changes</b>. Espere 1 a 2 minutos.</li>
+      <li>Entre a <b>login.html</b> con el usuario administrador.</li>
+    </ol>
+    <button class="sec" id="bLogin">Ir al inicio de sesión</button>
+  </section>
+
+  <p class="pie">AUROSANAX · Instalador 1.0.0</p>
+</main>
+
+<dialog id="dlg">
+  <h3 id="dlgT"></h3>
+  <p id="dlgP"></p>
+  <div class="dos"><button class="sec" id="dlgNo">Cancelar</button><button class="pri" id="dlgSi">Sí, instalar</button></div>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var GUARDA = 'aurosanax_instalador_exec_v1';
+  var ESPERA_MS = 90000;
+  var ocupado = false;
+  var listo = { exec: '', estado: null };
+
+  /* Plantilla de respaldo si el sitio no tiene aurosanax-config.js. */
+  var PLANTILLA =
+    '/* ============================================================\n' +
+    '   AUROSANAX · CENTRO DE CONFIGURACIÓN DE ESTA INSTALACIÓN\n' +
+    '   ------------------------------------------------------------\n' +
+    '   Aquí van SOLO los datos que cambian de una clínica a otra.\n' +
+    '   Todas las páginas leen de aquí la dirección de su script.\n' +
+    '   El instalador cambia ÚNICAMENTE la línea API_URL.\n' +
+    '   No cambie el nombre «API_URL».\n' +
+    '   ============================================================ */\n' +
+    'window.AUROSANAX_CONFIG = Object.freeze(Object.assign({\n' +
+    '  API_URL: ""\n' +
+    '}, (typeof window.AUROSANAX_CONFIG === \'object\' && window.AUROSANAX_CONFIG) || {}));\n';
+  var RE_LINEA = /(API_URL\s*:\s*)(["'])[^"'\n]*\2/g;
+
+  function txt(v) { return String(v == null ? '' : v).trim(); }
+  function execValida(u) {
+    try { var x = new URL(txt(u)); return x.protocol === 'https:' && x.hostname === 'script.google.com' && /\/macros\/s\/[^/]+\/exec$/.test(x.pathname); }
+    catch (_e) { return false; }
+  }
+  function msg(id, texto, tipo) { var el = $(id); el.textContent = texto || ''; el.className = 'msg' + (texto ? ' show ' + (tipo || 'w') : ''); }
+  function paso(n, activo, hecho) { $('c' + n).classList.toggle('off', !activo); $('n' + n).classList.toggle('ok', !!hecho); $('n' + n).textContent = hecho ? '✓' : String(n); }
+  function guardar(k, v) { try { localStorage.setItem(k, v); } catch (_e) {} }
+  function leer(k) { try { return localStorage.getItem(k) || ''; } catch (_e) { return ''; } }
+
+  function pedir(url, op) {
+    var c = new AbortController(); var t = setTimeout(function () { c.abort(); }, ESPERA_MS);
+    return fetch(url, Object.assign({ signal: c.signal, cache: 'no-store' }, op || {}))
+      .then(function (r) { return r.text(); })
+      .then(function (s) { try { return JSON.parse(s); } catch (_e) { throw new Error('El script respondió, pero no como AUROSANAX. Revise que la implementación sea «Cualquier usuario».'); } })
+      .catch(function (e) { if (e && e.name === 'AbortError') throw new Error('Tardó demasiado. Intente de nuevo.'); if (e instanceof TypeError) throw new Error('No se pudo conectar. Revise la dirección y que la implementación sea «Cualquier usuario».'); throw e; })
+      .finally(function () { clearTimeout(t); });
+  }
+  function estado(exec) { return pedir(exec + '?accion=auroEstadoInstalacion&t=' + Date.now()); }
+  function instalar(exec, data) {
+    return pedir(exec, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ accion: 'auroInstalarSistema', data: data }) });
+  }
+
+  function preguntar(titulo, texto) {
+    var d = $('dlg');
+    $('dlgT').textContent = titulo; $('dlgP').textContent = texto;
+    return new Promise(function (ok) {
+      function fin(v) { $('dlgSi').onclick = $('dlgNo').onclick = null; d.close(); ok(v); }
+      $('dlgSi').onclick = function () { fin(true); }; $('dlgNo').onclick = function () { fin(false); };
+      d.oncancel = function () { fin(false); };
+      if (d.showModal) d.showModal(); else ok(window.confirm(texto));
+    });
+  }
+
+  /* ---------- PASO 1 ---------- */
+  function verificar() {
+    if (ocupado) return;
+    var exec = txt($('exec').value);
+    if (!execValida(exec)) { msg('m1', 'Pegue la dirección completa que termina en /exec.', 'bad'); return; }
+    ocupado = true; $('bVerificar').disabled = true; $('bVerificar').textContent = 'Revisando…'; msg('m1', '');
+    estado(exec).then(function (r) {
+      if (!r || r.success !== true || typeof r.instalado !== 'boolean') throw new Error((r && r.message) || 'Este script no tiene el instalador. Pegue el script completo (SCRIB 88 o más) y publique una nueva versión.');
+      listo.exec = exec; listo.estado = r; guardar(GUARDA, exec);
+      paso(1, true, true);
+      if (r.instalado) {
+        msg('m1', 'Conectado. Este sistema ya está instalado' + (r.nombre_clinica ? ' («' + r.nombre_clinica + '»)' : '') + '. No se cambiará nada. Puede generar el archivo de configuración.', 'ok');
+        paso(2, false, false); paso(3, true, false); mostrarLinea();
+      } else {
+        msg('m1', 'Conectado a una hoja vacía. Siga con el paso 2.', 'ok');
+        paso(2, true, false); paso(3, false, false);
+      }
+    }).catch(function (e) {
+      listo.exec = ''; paso(2, false, false); paso(3, false, false);
+      msg('m1', e.message || String(e), 'bad');
+    }).finally(function () { ocupado = false; $('bVerificar').disabled = false; $('bVerificar').textContent = 'Revisar conexión'; });
+  }
+
+  /* ---------- PASO 2 ---------- */
+  function clickInstalar() {
+    if (ocupado || !listo.exec) return;
+    var d = {
+      nombre_clinica: txt($('clinica').value), ciudad: txt($('ciudad').value),
+      usuario: txt($('usuario').value).toLowerCase(), nombre_completo: txt($('nombreAdmin').value),
+      clave: $('clave').value, codigo_instalacion: txt($('codigo').value)
+    };
+    if (!d.nombre_clinica) return msg('m2', 'Escriba el nombre de la clínica.', 'bad');
+    if (!/^[a-z0-9._-]{3,40}$/.test(d.usuario)) return msg('m2', 'El usuario debe tener de 3 a 40 letras o números, sin espacios.', 'bad');
+    if (d.clave.length < 8) return msg('m2', 'La contraseña debe tener al menos 8 caracteres.', 'bad');
+    if (d.clave !== $('clave2').value) return msg('m2', 'Las dos contraseñas no son iguales.', 'bad');
+    if (!d.codigo_instalacion) return msg('m2', 'Escriba el código para instalar (pasos de abajo).', 'bad');
+    preguntar('¿Instalar AUROSANAX?', 'Se crearán las pestañas, las carpetas y el usuario «' + d.usuario + '» para «' + d.nombre_clinica + '». Esto se hace una sola vez.')
+      .then(function (si) {
+        if (!si) return;
+        ocupado = true; $('bInstalar').disabled = true; $('bInstalar').textContent = 'Instalando… no cierre la página';
+        msg('m2', 'Revisando que no esté instalado…', 'w');
+        return estado(listo.exec).then(function (r) {
+          if (r && r.instalado) { msg('m2', 'Este sistema ya estaba instalado. No se envió nada.', 'ok'); paso(2, false, true); paso(3, true, false); mostrarLinea(); return; }
+          msg('m2', 'Instalando. Puede tardar hasta un minuto…', 'w');
+          return instalar(listo.exec, d).then(function (s) {
+            if (!s || s.success !== true) throw new Error((s && s.message) || 'No se pudo instalar.');
+            $('clave').value = ''; $('clave2').value = ''; $('codigo').value = '';
+            var ul = $('hecho'); ul.innerHTML = '';
+            (s.hecho || []).forEach(function (h) { var li = document.createElement('li'); li.textContent = h; ul.appendChild(li); });
+            ul.hidden = !(s.hecho || []).length;
+            msg('m2', s.sin_cambios ? 'Ya estaba instalado. No se cambió nada.' : 'Listo. AUROSANAX quedó instalado. Usuario: ' + (s.usuario || d.usuario) + '.', 'ok');
+            paso(2, true, true); $('c2').classList.add('off'); paso(3, true, false); mostrarLinea();
+            $('c3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        });
+      })
+      .catch(function (e) { msg('m2', (e && e.message) || String(e), 'bad'); })
+      .finally(function () { ocupado = false; $('bInstalar').disabled = false; $('bInstalar').textContent = 'Instalar'; });
+  }
+
+  /* ---------- PASO 3 ---------- */
+  function cambiarSoloLinea(fuente, exec) {
+    var n = (String(fuente).match(RE_LINEA) || []).length;
+    if (n !== 1) return { ok: false, n: n };
+    return { ok: true, texto: String(fuente).replace(RE_LINEA, function (_m, a, q) { return a + q + exec + q; }) };
+  }
+  function lineaTexto() { return 'API_URL: "' + listo.exec + '"'; }
+  function mostrarLinea() { $('linea').textContent = lineaTexto(); }
+  function descargar(contenido) {
+    var b = new Blob([contenido], { type: 'text/javascript;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'aurosanax-config.js';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  function entregar(fuente, origen) {
+    var r = cambiarSoloLinea(fuente, listo.exec);
+    if (!r.ok) {
+      msg('m3', r.n === 0 ? 'En ' + origen + ' no encontré la línea API_URL. No se generó ningún archivo.' : 'En ' + origen + ' hay ' + r.n + ' líneas API_URL. Deje solo una. No se generó ningún archivo.', 'bad');
+      return;
+    }
+    descargar(r.texto); paso(3, true, true);
+    msg('m3', 'Descargado aurosanax-config.js (' + origen + '). Solo cambió la línea de la dirección.', 'ok');
+  }
+  function clickDescargar() {
+    if (!listo.exec) return;
+    fetch('aurosanax-config.js?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .catch(function () { return ''; })
+      .then(function (s) { var tiene = /API_URL\s*:\s*["']/.test(s || ''); entregar(tiene ? s : PLANTILLA, tiene ? 'el archivo de este sitio' : 'la plantilla'); });
+  }
+  function clickMiArchivo() { if (listo.exec) $('archivo').click(); }
+  function elegido() {
+    var f = $('archivo').files && $('archivo').files[0]; $('archivo').value = '';
+    if (!f) return;
+    if (f.size > 200000) return msg('m3', 'Ese archivo es muy grande para ser aurosanax-config.js.', 'bad');
+    f.text().then(function (s) { entregar(s, 'su archivo «' + f.name + '»'); });
+  }
+
+  $('bVerificar').addEventListener('click', verificar);
+  $('bInstalar').addEventListener('click', clickInstalar);
+  $('bDescargar').addEventListener('click', clickDescargar);
+  $('bMiArchivo').addEventListener('click', clickMiArchivo);
+  $('archivo').addEventListener('change', elegido);
+  $('bLogin').addEventListener('click', function () { location.href = 'login.html'; });
+  $('exec').addEventListener('input', function () { if (listo.exec && txt($('exec').value) !== listo.exec) { listo.exec = ''; paso(1, true, false); paso(2, false, false); paso(3, false, false); msg('m1', 'Cambió la dirección. Vuelva a revisar.', 'w'); } });
+  $('exec').addEventListener('keydown', function (e) { if (e.key === 'Enter') verificar(); });
+
+  /* Al abrir: usa la dirección guardada o la de aurosanax-config.js (solo lectura). */
+  var previa = leer(GUARDA);
+  if (execValida(previa)) { $('exec').value = previa; }
+  else {
+    fetch('aurosanax-config.js?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (s) { var m = /API_URL\s*:\s*["']([^"'\n]*)["']/.exec(s || ''); if (m && execValida(m[1]) && !txt($('exec').value)) $('exec').value = m[1]; })
+      .catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>

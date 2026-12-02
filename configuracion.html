@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script src="aurosanax-config.js?v=1"></script> <!-- AUROSANAX: centro de configuración (dirección del script de esta instalación) -->
   <meta charset="UTF-8" />
   <meta name="robots" content="noindex,nofollow,noarchive">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -1374,7 +1375,7 @@
 <div class="modalx" id="modalConfig" onclick="cerrarModal(event)"><div class="modal-panel" onclick="event.stopPropagation()"><div class="modal-head"><h5 id="modalTitle">Nuevo registro</h5><button class="modal-close" onclick="cerrarModal()"><i class="bi bi-x-lg"></i></button></div><div class="modal-bodyx" id="modalBody"></div></div></div>
 
 <script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec';
+  const API_URL = ((window.AUROSANAX_CONFIG && window.AUROSANAX_CONFIG.API_URL) || 'https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec');
 
   let medicos = [];
   let servicios = [];
@@ -2663,7 +2664,7 @@ function showSecurityPanel(id,btn){
 </script>
 <script src="config-centro.js?v=20261201_f2c"></script>
 <script src="config-finanzas.js?v=20261201_f2"></script>
-<script src="seguridad.js?v=20261202_u1"></script>
+<script src="seguridad.js?v=20261202_k1"></script>
 <script src="iasyn-modulos.js?v=1.1.0"></script> <!-- AUROSANAX Fase 2: panel de Respaldo (solo administrador). Para deshacer: quitar esta línea y la pestaña «Respaldo». -->
 <script src="firma_motor_config.js?v=20261201_motor48762"></script> <!-- AUROSANAX: pestaña «Motor de firma» (solo administrador; SCRIB 85). Para deshacer: quitar esta línea. -->
 <script>

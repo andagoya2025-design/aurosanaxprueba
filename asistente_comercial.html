@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script src="aurosanax-config.js?v=1"></script> <!-- AUROSANAX: centro de configuración (dirección del script de esta instalación) -->
   <meta charset="UTF-8">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -1630,7 +1631,7 @@ article[aria-labelledby="acOperacionTitulo"] .ac-card-help{
     <div id="acToast" role="status" aria-live="polite" aria-atomic="true"></div>
   </main>
 
-  <script>window.AC_API_URL=window.AC_API_URL||"https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec";</script>
+  <script>window.AC_API_URL=window.AC_API_URL||((window.AUROSANAX_CONFIG && window.AUROSANAX_CONFIG.API_URL) || 'https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec');</script>
   <script src="asistente_comercial_config.js?v=1.0.0"></script>
   <script src="asistente_comercial.js?v=1.7.6"></script>
   <script>

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script src="aurosanax-config.js?v=1"></script> <!-- AUROSANAX: centro de configuración (dirección del script de esta instalación) -->
   <meta charset="UTF-8" />
   <meta name="robots" content="noindex,nofollow,noarchive">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -420,7 +421,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec';
+    const API_URL = ((window.AUROSANAX_CONFIG && window.AUROSANAX_CONFIG.API_URL) || 'https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec');
     let WHATSAPP_SECRETARIA = '593984567660';
 
     let disponibilidad = [];

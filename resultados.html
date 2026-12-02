@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script src="aurosanax-config.js?v=1"></script> <!-- AUROSANAX: centro de configuración (dirección del script de esta instalación) -->
 <meta charset="UTF-8">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://script.google.com">
@@ -94,7 +95,7 @@
    frame.title='Documentos médicos autorizados '+nombre;
    msg.textContent='Consulta y descarga tus documentos en el panel de '+nombre+'.';
  }
- var apiBase='https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec';
+ var apiBase=((window.AUROSANAX_CONFIG && window.AUROSANAX_CONFIG.API_URL) || 'https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec');
  // Misma lectura utilizada por index.html. Solo se utiliza el nombre público.
  // Si el navegador bloquea CORS, se conserva la recepción del iframe.
  fetch(apiBase+'?accion=obtenerConfiguracion&t='+Date.now(),{method:'GET',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
@@ -111,7 +112,7 @@
    if(!data||data.type!=='auro-clinic-name-v1')return;
    aplicarNombreClinica(data.name);
  });
- frame.src='https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec?portal=resultados&token='+encodeURIComponent(token);
+ frame.src=apiBase+'?portal=resultados&token='+encodeURIComponent(token);
  host.appendChild(frame);
  msg.closest('.state').insertAdjacentElement('afterend',host);
 })();

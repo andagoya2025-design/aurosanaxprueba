@@ -31,7 +31,7 @@
      ======================================================== */
 
   const AUROSANAX_SEGURIDAD_ENDPOINT_PROTEGIDO =
-    'https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec';
+    ((window.AUROSANAX_CONFIG && window.AUROSANAX_CONFIG.API_URL) || 'https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec');
 
   const SEGURIDAD_CONFIG = Object.freeze({
     apiUrl: AUROSANAX_SEGURIDAD_ENDPOINT_PROTEGIDO,
