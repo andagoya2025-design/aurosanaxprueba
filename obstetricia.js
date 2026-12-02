@@ -728,6 +728,14 @@ function limpiar(){registroActual=null;['obsFum','obsFpp','obsEgSemanas','obsEgD
 function cargarRegistro(x){const r=normalizar(x);registroActual=r;setValue('obsTipoAtencion',r.tipo_atencion);setValue('obsFum',r.fum);setValue('obsFpp',r.fpp);setValue('obsEgSemanas',r.edad_gestacional_semanas);setValue('obsEgDias',r.edad_gestacional_dias);setValue('obsAlturaUterina',r.altura_uterina);setValue('obsFcf',r.frecuencia_cardiaca_fetal);setValue('obsRiesgoObstetrico',r.riesgo_obstetrico);setValue('obsProximoControl',r.proximo_control);const e=r.embarazo_actual_json||{};setValue('obsTipoEmbarazo',e.tipo_embarazo||(e.embarazo_multiple?'Múltiple':''));setValue('obsNumeroFetos',e.numero_fetos);setValue('obsSituacionFetal',e.situacion_fetal);setValue('obsPresentacionFetal',e.presentacion_fetal);setValue('obsPosicionFetal',e.posicion_fetal);const s=r.sintomas_obstetricos_json||{};for(const [id,k] of [['obsSintSangrado','sangrado_vaginal'],['obsSintPerdidaLiquido','perdida_liquido'],['obsSintDolorPelvico','dolor_pelvico'],['obsSintContracciones','contracciones'],['obsSintCefalea','cefalea'],['obsSintFosfenos','fosfenos'],['obsSintTinnitus','tinnitus'],['obsSintEpigastralgia','epigastralgia'],['obsSintDisuria','disuria']])obsSetValue(id,s[k]);obsSetValue('obsSintOtros',s.otros);obsSetValue('obsSintDescripcion',s.descripcion);const v=r.evaluacion_obstetrica_json||{};setValue('obsMovimientosFetales',v.movimientos_fetales);setValue('obsActividadUterina',v.actividad_uterina);setValue('obsEdema',v.edema);setValue('obsEstadoMembranas',v.estado_membranas);setValue('obsHallazgos',v.hallazgos_relevantes);setValue('obsObservaciones',r.observaciones);auroFijarBaseObstetricia();actualizarEstado()}
 async function guardar(){
   if(guardando)return;
+  /* Candado por atención (02/12/2026): lo que está en pantalla debe ser de la atención activa.
+     Si se cambió de consulta y la pantalla aún no se actualizó, no se guarda (nada se envía). */
+  {const cA=contextoActual(),idP=txt(registroActual?.id_atencion)||ultimoIdAtencion;
+   if(cA.id_atencion&&idP&&idP!==cA.id_atencion){
+     notificar('Por seguridad no se guardó: lo que está en pantalla es de otra consulta. Se está cargando la consulta correcta; revise y guarde otra vez.','error');
+     ultimoIdAtencion='';setTimeout(()=>cargar(true),60);
+     return{success:false,bloqueado:true,message:'Obstetricia de otra atención en pantalla.'};
+   }}
 
   const c=contextoActual(),err=[];
   if(!c.id_atencion)err.push('No existe atención activa.');

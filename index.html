@@ -4428,10 +4428,11 @@
       </div>
 
       <div class="row g-3 mb-4">
-        <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-people"></i></div><div><small>Pacientes registrados</small><h3 id="stPacientes">0</h3></div></div></div>
-        <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-calendar2-check"></i></div><div><small>Citas de hoy</small><h3 id="stCitasHoy">0</h3></div></div></div>
-        <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-file-medical"></i></div><div><small>Historias clínicas</small><h3 id="stHistorias">0</h3></div></div></div>
-        <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-check2-circle"></i></div><div><small>Citas atendidas</small><h3 id="stAtendidas">0</h3></div></div></div>
+        <div class="col-md"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-people"></i></div><div><small>Pacientes registrados</small><h3 id="stPacientes">0</h3></div></div></div>
+        <div class="col-md"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-calendar2-check"></i></div><div><small>Citas de hoy</small><h3 id="stCitasHoy">0</h3></div></div></div>
+        <div class="col-md"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-file-medical"></i></div><div><small>Historias clínicas</small><h3 id="stHistorias">0</h3></div></div></div>
+        <div class="col-md"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-check2-circle"></i></div><div><small>Citas atendidas</small><h3 id="stAtendidas">0</h3></div></div></div>
+        <div class="col-md"><div class="cardx stat" id="stAbiertasCard" role="button" tabindex="0" title="Ver atenciones abiertas de días anteriores" onclick="auroAbrirListaAtencionesAbiertas()" onkeydown="if(event.key==='Enter')auroAbrirListaAtencionesAbiertas()" style="cursor:pointer"><div class="stat-icon"><i class="bi bi-hourglass-split"></i></div><div><small>Atenciones abiertas</small><h3 id="stAbiertas">0</h3></div></div></div>
       </div>
 
       <div class="row g-3 mb-4">
@@ -5547,6 +5548,79 @@ function fechaHoyISO(){
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
 
+/* AUROSANAX DASHBOARD - Atenciones abiertas de días anteriores (02/12/2026)
+   Solo lectura: usa la lista de atenciones que el ERP ya guardó al cargar
+   (aurosanax_atenciones_local_v1). No hace pedidos al servidor ni cambia datos.
+   «Abrir» lleva a la historia y a esa consulta; se finaliza allí con el botón de siempre. */
+function auroAtencionesAbiertasAnteriores(){
+  let lista = [];
+  try{ lista = JSON.parse(localStorage.getItem('aurosanax_atenciones_local_v1') || '[]') || []; }catch(_e){ lista = []; }
+  const hoy = fechaHoyISO();
+  return (Array.isArray(lista) ? lista : []).filter(a => {
+    const estado = String(a && a.estado_atencion || '').trim().toLowerCase();
+    const fecha = String(a && a.fecha_atencion || '').slice(0,10);
+    return a && a.id_atencion && a.id_paciente && /^(abierta|en curso|iniciada|en proceso)$/.test(estado) && fecha && fecha < hoy;
+  }).sort((x, y) => String(y.fecha_atencion).localeCompare(String(x.fecha_atencion)));
+}
+function auroDashAtencionesAbiertas(){
+  const n = auroAtencionesAbiertasAnteriores().length;
+  setTextIfExists('stAbiertas', n);
+  const card = document.getElementById('stAbiertasCard');
+  if(card){
+    const t = n ? '#b45309' : '';
+    const h = document.getElementById('stAbiertas');
+    if(h && h.style.color !== t) h.style.color = t;
+  }
+}
+function auroCerrarListaAtencionesAbiertas(){
+  const v = document.getElementById('auroAbiertasVentana');
+  if(v) v.remove();
+}
+function auroAbrirAtencionAbierta(idPaciente, idAtencion){
+  auroCerrarListaAtencionesAbiertas();
+  if(typeof abrirHistoriaPaciente !== 'function') return;
+  abrirHistoriaPaciente(idPaciente, 'existente');
+  let intentos = 0;
+  const reloj = setInterval(() => {
+    intentos++;
+    const sel = document.getElementById('hcPacienteSelect');
+    const listo = sel && sel.value === idPaciente && typeof window.seleccionarAtencion === 'function';
+    if(listo){ clearInterval(reloj); try{ window.seleccionarAtencion(idAtencion); }catch(_e){} }
+    else if(intentos > 20){ clearInterval(reloj); }
+  }, 250);
+}
+function auroAbrirListaAtencionesAbiertas(){
+  auroCerrarListaAtencionesAbiertas();
+  const esc = window.iasynEsc || (v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+  const lista = auroAtencionesAbiertasAnteriores();
+  const pacientesERP = (typeof patients !== 'undefined' && Array.isArray(patients)) ? patients : [];
+  const nombreDe = a => {
+    const p = pacientesERP.find(x => String(x.id_paciente || '') === String(a.id_paciente || ''));
+    return (p && (p.nombre || p.nombre_completo || [p.nombres, p.apellidos].filter(Boolean).join(' '))) || a.nombre_paciente || 'Paciente';
+  };
+  const filas = lista.length ? lista.map(a => {
+    const f = String(a.fecha_atencion || '').slice(0,10).split('-');
+    const fecha = f.length === 3 ? f[2] + '/' + f[1] + '/' + f[0] : esc(a.fecha_atencion);
+    return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eee">' +
+      '<div style="flex:1;min-width:0"><div style="font-weight:600">' + esc(nombreDe(a)) + '</div>' +
+      '<small class="text-muted">Consulta ' + esc(a.numero_consulta || '') + ' · ' + fecha + '</small></div>' +
+      '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="auroAbrirAtencionAbierta(' + esc(JSON.stringify(String(a.id_paciente))) + ',' + esc(JSON.stringify(String(a.id_atencion))) + ')">Abrir</button></div>';
+  }).join('') : '<p class="text-muted my-3">No hay atenciones abiertas de días anteriores.</p>';
+  const v = document.createElement('div');
+  v.id = 'auroAbiertasVentana';
+  v.setAttribute('role', 'dialog');
+  v.setAttribute('aria-label', 'Atenciones abiertas');
+  v.style.cssText = 'position:fixed;inset:0;z-index:2147480000;background:rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;padding:16px';
+  v.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:460px;width:100%;max-height:80vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.2)">' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px"><strong><i class="bi bi-hourglass-split me-1"></i> Atenciones abiertas</strong>' +
+    '<button type="button" class="btn btn-sm" aria-label="Cerrar" onclick="auroCerrarListaAtencionesAbiertas()"><i class="bi bi-x-lg"></i></button></div>' +
+    '<small class="text-muted">De días anteriores. Ábrala para revisarla y finalizarla con el botón de siempre.</small>' + filas + '</div>';
+  v.addEventListener('click', e => { if(e.target === v) auroCerrarListaAtencionesAbiertas(); });
+  document.body.appendChild(v);
+}
+window.auroAbrirListaAtencionesAbiertas = auroAbrirListaAtencionesAbiertas;
+window.addEventListener('load', () => { [2500, 8000].forEach(ms => setTimeout(() => { try{ auroDashAtencionesAbiertas(); }catch(_e){} }, ms)); });
+
 function actualizarDashboard(){
   const hoy = fechaHoyISO();
   const citasHoy = citasAgendaWeb.filter(c => c.fecha_deseada === hoy);
@@ -5559,6 +5633,7 @@ function actualizarDashboard(){
   setTextIfExists('stCitasHoy', citasHoy.length);
   setTextIfExists('stHistorias', historiasClinicas.length);
   setTextIfExists('stAtendidas', atendidas.length);
+  try{ auroDashAtencionesAbiertas(); }catch(_e){}
 
   /* AUROSANAX DASHBOARD - Agenda rápida segura
      Muestra únicamente las próximas citas vigentes,
@@ -13480,7 +13555,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
 
 <!-- AUROSANAX - Módulo Obstetricia por atención -->
-<script src="obstetricia.js?v=20261201_f2"></script>
+<script src="obstetricia.js?v=20261202_cand1"></script>
 
 <!-- AUROSANAX - Centro de integración clínica Diagnósticos
      Carga al final, después de Plan, Atenciones, Ginecología y Obstetricia. -->
