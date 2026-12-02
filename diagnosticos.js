@@ -1228,8 +1228,16 @@
         el.textContent = 'Resumen diagnóstico de la consulta';
       }else if(/^Información leída desde Google Sheets/i.test(t)){
         el.textContent = 'Información diagnóstica registrada para esta atención.';
-      }else if(t === 'LISTADO CIE-10 ESTRUCTURADO' || t === 'Listado CIE-10 estructurado'){
-        el.textContent = 'Detalle diagnóstico registrado';
+      }else if(t === 'LISTADO CIE-10 ESTRUCTURADO' || t === 'Listado CIE-10 estructurado' || t === 'Registros CIE-10' || t === 'Detalle diagnóstico registrado'){
+        /* 2.5.2: cambiar el texto SOLO si es distinto. Antes se reescribía siempre y el
+           vigilante de este panel volvía a llamar sin fin → «La página no responde». */
+        if(t !== 'Detalle diagnóstico registrado') el.textContent = 'Detalle diagnóstico registrado';
+        /* IASYN 2.5.0 (decisión del usuario): esta nota es el texto viejo de la historia
+           («Principal … || Secundario …»). Si la atención ya tiene diagnósticos, se oculta.
+           No se borra ningún dato. */
+        const linea = el.closest('.auro-previos-line');
+        const verNota = (state.diagnosticos && state.diagnosticos.length) ? 'none' : '';
+        if(linea && linea.style.display !== verNota) linea.style.display = verNota;
       }else if(t === 'Ocultar'){
         el.textContent = 'Ocultar resumen';
         el.setAttribute('aria-label','Ocultar resumen diagnóstico');
@@ -3457,7 +3465,7 @@
   function pareceFechaTecnica(valor){
     const v = texto(valor);
     if(!v) return false;
-    if(/^1899-12-3[01]t/i.test(v)) return true;
+    if(/^1899-12-3[01][t ]/i.test(v)) return true;
     return /^\d{4}-\d{2}-\d{2}t\d{2}:\d{2}:\d{2}(\.\d+)?z?$/i.test(v);
   }
 
@@ -4941,7 +4949,7 @@
     }
   }
 
-  function generarIntegracion(){
+  async function generarIntegracion(){
     if(!state.atencionActual){
       mensaje('error','No existe una atención activa.');
       return;
@@ -4953,7 +4961,7 @@
 
     const hayContenido = campos.some(campo => texto(campo.value));
     if(hayContenido){
-      const continuar = window.confirm(
+      const continuar = await (window.iasynSiNo||window.confirm)(
         'Ya existe contenido en la integración clínica.\n\n' +
         'Al generar nuevamente se reemplazarán los textos actuales.\n\n' +
         '¿Desea continuar?'
@@ -5770,7 +5778,7 @@
     }
 
     if(state.cambiosPendientes){
-      const continuarPendiente = window.confirm(
+      const continuarPendiente = await (window.iasynSiNo||window.confirm)(
         'La integración clínica tiene cambios pendientes de confirmación temporal.\n\n' +
         'Puede continuar al Plan para revisar las sugerencias; este paso no guardará ni aplicará automáticamente medicamentos u órdenes.\n\n' +
         '¿Desea continuar?'

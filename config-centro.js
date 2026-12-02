@@ -1,5 +1,5 @@
 /* ==========================================================
-   AUROSANAX ERP DEMO - CONFIG CENTRO JS
+   AUROSANAX ERP - CONFIG CENTRO JS
    Versión: 2026-07-06
    Objetivo:
    - Mantener carga y guardado actual de datos del centro.
@@ -266,6 +266,190 @@
       const kb = Math.round((file.size || 0) / 1024);
       setEstadoArchivoLogoCentro('<i class="bi bi-image me-1"></i> Archivo listo: <b>' + textoSeguroCentro(file.name || 'logo') + '</b> (' + kb + ' KB). Se subirá al guardar.');
       previsualizarArchivoLogoCentro(file);
+      /* IASYN 2.3.0: colores automáticos desde el logo (lista 3). */
+      mostrarPanelColoresLogo(file);
+    });
+    const btnDetectar = document.getElementById('iasynDetectarColores');
+    if(btnDetectar && !btnDetectar.dataset.iasynInit){
+      btnDetectar.dataset.iasynInit = '1';
+      btnDetectar.addEventListener('click', function(){
+        const img = document.getElementById('cfgLogoPreview');
+        const fuente = logoCentroArchivoSeleccionado || (img && img.src) || document.getElementById('cfgLogoUrl').value.trim();
+        if(!fuente){ alert('Primero suba o pegue el logo del centro.'); return; }
+        mostrarPanelColoresLogo(fuente);
+      });
+    }
+  }
+
+  /* IASYN 2.3.0 · Paleta desde el logo: «Usar estos colores» guarda en la hoja
+     configuracion (color_principal, color_secundario, color_suave, color_fondo,
+     color_texto, paleta_origen) y se aplica al momento en todas las pantallas. */
+  /* IASYN 2.5.0: un logo guardado en Google Drive no se puede leer desde el navegador
+     (Google lo impide). Se pide al servidor como imagen (la misma ruta que usa la
+     firma: obtenerLogoInstitucionalFirma) y así sí se detectan sus colores. */
+  async function fuenteLegibleLogo(fuente){
+    if(typeof fuente !== 'string') return fuente;
+    if(/^(data:|blob:)/i.test(fuente)) return fuente;
+    if(!/drive\.google\.com|docs\.google\.com|googleusercontent\.com/i.test(fuente)) return fuente;
+    try{
+      /* 2.5.3: esta ruta del servidor exige la sesión DENTRO de los datos (como en la firma). */
+      let token = '';
+      try{ token = String(sessionStorage.getItem('iasyn_seguridad_token') || sessionStorage.getItem('aurosanax_seguridad_token') || '').trim(); }catch(_e){}
+      const r = await apiPost('obtenerLogoInstitucionalFirma', token ? {token} : {});
+      if(r && r.success !== false && r.disponible && r.data_url) return r.data_url;
+    }catch(_e){}
+    return fuente;
+  }
+  async function mostrarPanelColoresLogo(fuente){
+    const caja = document.getElementById('iasynPanelColores');
+    if(!caja || typeof window.iasynPanelColores !== 'function') return;
+    if(typeof fuente === 'string' && !/^(data:|blob:)/i.test(fuente)){
+      caja.innerHTML = '<div class="iasyn-colores-panel"><span class="iasyn-giro"></span> Leyendo el logo guardado…</div>';
+      fuente = await fuenteLegibleLogo(fuente);
+    }
+    window.iasynPanelColores(caja, fuente, async function(paleta){
+      try{
+        await guardarPaletaCentro(paleta);   /* 2.6.0: antes guarda la paleta actual como tema anterior */
+        alert('Colores guardados. Se verán en todas las pantallas e informes.');
+      }catch(e){
+        alert('No se pudieron guardar los colores: ' + (e.message || e));
+      }
+    });
+  }
+
+  /* ==========================================================
+     IASYN 2.6.0 · TEMAS DE COLOR
+     - Antes de cambiar los colores, la paleta ACTUAL se guarda como tema
+       (hasta 3 anteriores) en la hoja configuracion, clave «temas_marca» (JSON),
+       para que sirvan en todas las computadoras.
+     - Siempre disponibles: «Predeterminado AUROSANAX» y «Colores del logo».
+     - Cada tema: «Vista previa» (solo en esta pantalla) y «Usar».
+     No toca el script: editarConfiguracion ya crea claves nuevas.
+     ========================================================== */
+  const CLAVES_PALETA = ['color_principal','color_secundario','color_suave','color_fondo','color_texto'];
+  const TEMA_PREDETERMINADO = {nombre:'Predeterminado AUROSANAX', color_principal:'#8b1e5a', color_secundario:'#c23b83', color_suave:'#fdf2f8', color_fondo:'#f8fafc', color_texto:'#1f2937', paleta_origen:'predeterminado'};
+  let vistaPreviaTema = null;
+
+  function hexTema(v){ v = String(v || '').trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : ''; }
+  function paletaActualCentro(){
+    const p = {};
+    CLAVES_PALETA.forEach(k => { p[k] = hexTema(valorConfigCentro(k, '')); });
+    p.paleta_origen = String(valorConfigCentro('paleta_origen', '') || '');
+    return p;
+  }
+  function temasGuardadosCentro(){
+    try{
+      const v = valorConfigCentro('temas_marca', '');
+      const lista = typeof v === 'string' ? JSON.parse(v || '[]') : v;
+      return (Array.isArray(lista) ? lista : []).filter(t => t && hexTema(t.color_principal)).slice(0, 3);
+    }catch(_e){ return []; }
+  }
+  function mismaPaleta(a, b){ return CLAVES_PALETA.every(k => hexTema(a && a[k]) === hexTema(b && b[k])); }
+  function fechaTema(){
+    try{ return new Intl.DateTimeFormat('es-EC',{timeZone:'America/Guayaquil',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()); }
+    catch(_e){ return new Date().toLocaleString(); }
+  }
+
+  async function guardarPaletaCentro(paleta){
+    /* 1) La paleta que se usaba hasta ahora pasa a «temas anteriores» (máx. 3). */
+    const actual = paletaActualCentro();
+    let temas = temasGuardadosCentro();
+    if(actual.color_principal && !mismaPaleta(actual, paleta) && !mismaPaleta(actual, TEMA_PREDETERMINADO)){
+      temas = [Object.assign({nombre:'Usado hasta ' + fechaTema()}, actual)].concat(temas.filter(t => !mismaPaleta(t, actual))).slice(0, 3);
+      const rt = await apiPost('editarConfiguracion', {clave:'temas_marca', valor:JSON.stringify(temas), descripcion:'Temas de color anteriores (AUROSANAX)', modulo:'centro_medico', tipo_dato:'json'});
+      if(!rt || !rt.success) throw new Error((rt && rt.message) || 'No se pudo guardar el tema anterior.');
+      configuracionCentro.temas_marca = JSON.stringify(temas);
+    }
+    /* 2) Los colores nuevos (igual que antes). */
+    for(const clave of ['color_principal','color_secundario','color_suave','color_fondo','color_texto','paleta_origen']){
+      if(paleta[clave] === undefined) continue;
+      const r = await apiPost('editarConfiguracion', {clave: clave, valor: paleta[clave]});
+      if(!r || !r.success) throw new Error((r && r.message) || ('No se pudo guardar ' + clave));
+      if(configuracionCentro && typeof configuracionCentro === 'object') configuracionCentro[clave] = paleta[clave];
+    }
+    const p1 = document.getElementById('cfgColorPrincipal');
+    const p2 = document.getElementById('cfgColorSecundario');
+    if(p1) p1.value = paleta.color_principal;
+    if(p2) p2.value = paleta.color_secundario;
+    vistaPreviaTema = null;
+    if(typeof window.iasynAplicarMarca === 'function'){
+      window.iasynAplicarMarca(Object.assign({nombre_clinica: document.getElementById('cfgNombreClinica').value.trim()}, paleta));
+    }
+    pintarTemasMarca();
+  }
+
+  function muestrasTema(t){
+    return '<span class="iasyn-tema-muestras">' + CLAVES_PALETA.map(k =>
+      '<i style="background:' + (hexTema(t[k]) || '#e2e8f0') + '"></i>').join('') + '</span>';
+  }
+  function pintarTemasMarca(){
+    const panel = document.getElementById('iasynPanelColores');
+    if(!panel || !panel.parentNode) return;
+    let caja = document.getElementById('iasynTemasMarca');
+    if(!caja){
+      caja = document.createElement('div'); caja.id = 'iasynTemasMarca';
+      panel.parentNode.insertBefore(caja, panel.nextSibling);
+    }
+    if(!document.getElementById('iasynTemasMarcaCSS')){
+      const st = document.createElement('style'); st.id = 'iasynTemasMarcaCSS';
+      st.textContent = '#iasynTemasMarca{margin-top:12px}.iasyn-temas{border:1px solid #e2e8f0;border-radius:14px;padding:12px;background:#fff}' +
+        '.iasyn-temas h6{margin:0 0 8px;font-weight:800;font-size:14px;color:var(--iasyn-c1,#8b1e5a)}' +
+        '.iasyn-temas-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}' +
+        '.iasyn-tema{border:1px solid #e2e8f0;border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:7px}' +
+        '.iasyn-tema.es-actual{border-color:var(--iasyn-c1,#8b1e5a);box-shadow:0 0 0 2px rgba(var(--iasyn-c1-rgb,139,30,90),.15)}' +
+        '.iasyn-tema b{font-size:13px}.iasyn-tema small{color:#64748b;font-size:11.5px}' +
+        '.iasyn-tema-muestras{display:flex;border-radius:8px;overflow:hidden;height:22px;border:1px solid #e2e8f0}.iasyn-tema-muestras i{flex:1}' +
+        '.iasyn-tema-botones{display:flex;gap:6px;flex-wrap:wrap}.iasyn-tema-botones button{min-height:34px}' +
+        '.iasyn-tema-aviso{margin-top:9px;padding:9px 11px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}';
+      document.head.appendChild(st);
+    }
+    const actual = paletaActualCentro();
+    const lista = [Object.assign({id:'pred'}, TEMA_PREDETERMINADO), {id:'logo', nombre:'Colores del logo', logo:true}]
+      .concat(temasGuardadosCentro().map((t, i) => Object.assign({id:'ant' + i}, t, {nombre:t.nombre || ('Tema anterior ' + (i + 1))})));
+    caja.innerHTML = '<div class="iasyn-temas"><h6><i class="bi bi-palette"></i> Temas de color</h6>' +
+      '<div class="text-muted small mb-2">Vuelva a cualquiera con un clic. Al cambiar los colores, los actuales se guardan aquí (los 3 últimos).</div>' +
+      '<div class="iasyn-temas-lista">' + lista.map(t => {
+        const esActual = !t.logo && mismaPaleta(t, actual);
+        return '<div class="iasyn-tema' + (esActual ? ' es-actual' : '') + '" data-tema="' + t.id + '"><b>' + textoSeguroCentro(t.nombre) + '</b>' +
+          (t.logo ? '<small>Detecta los colores de su logo actual.</small>' : muestrasTema(t)) +
+          (esActual ? '<small>En uso ahora</small>' : '') +
+          '<div class="iasyn-tema-botones">' + (t.logo
+            ? '<button type="button" class="btn-line btn-sm" data-tema-accion="logo"><i class="bi bi-magic"></i> Detectar</button>'
+            : '<button type="button" class="btn-line btn-sm" data-tema-accion="ver">Vista previa</button>' +
+              (esActual ? '' : '<button type="button" class="btn-auro btn-sm" data-tema-accion="usar">Usar</button>')) +
+          '</div></div>';
+      }).join('') + '</div>' +
+      (vistaPreviaTema ? '<div class="iasyn-tema-aviso"><i class="bi bi-eye"></i> Viendo «' + textoSeguroCentro(vistaPreviaTema.nombre) + '» (todavía no se guarda).' +
+        ' <button type="button" class="btn-auro btn-sm" data-tema-accion="usar-vista">Usar este</button>' +
+        ' <button type="button" class="btn-line btn-sm" data-tema-accion="volver">Volver a mis colores</button></div>' : '') +
+      '</div>';
+    caja.querySelectorAll('[data-tema-accion]').forEach(b => {
+      b.addEventListener('click', async function(){
+        const accion = this.getAttribute('data-tema-accion');
+        const id = this.closest('[data-tema]') ? this.closest('[data-tema]').getAttribute('data-tema') : '';
+        const tema = lista.find(t => t.id === id) || vistaPreviaTema;
+        const nombre = document.getElementById('cfgNombreClinica') ? document.getElementById('cfgNombreClinica').value.trim() : '';
+        if(accion === 'logo'){ const bd = document.getElementById('iasynDetectarColores'); if(bd) bd.click(); return; }
+        if(accion === 'ver'){
+          vistaPreviaTema = tema;
+          if(typeof window.iasynAplicarMarca === 'function') window.iasynAplicarMarca(Object.assign({nombre_clinica:nombre}, tema));
+          pintarTemasMarca(); return;
+        }
+        if(accion === 'volver'){
+          vistaPreviaTema = null;
+          if(typeof window.iasynAplicarMarca === 'function') window.iasynAplicarMarca(Object.assign({nombre_clinica:nombre}, paletaActualCentro()));
+          pintarTemasMarca(); return;
+        }
+        if(accion === 'usar' || accion === 'usar-vista'){
+          const elegido = accion === 'usar-vista' ? vistaPreviaTema : tema;
+          if(!elegido) return;
+          const paleta = {}; CLAVES_PALETA.forEach(k => { paleta[k] = hexTema(elegido[k]); });
+          paleta.paleta_origen = elegido.paleta_origen || 'tema';
+          this.disabled = true;
+          try{ await guardarPaletaCentro(paleta); alert('Colores guardados: «' + elegido.nombre + '».'); }
+          catch(e){ this.disabled = false; alert('No se pudieron guardar los colores: ' + (e.message || e)); }
+        }
+      });
     });
   }
 
@@ -296,7 +480,7 @@
       banner.innerHTML =
         '<div><b>CONFIGURACIÓN INSTITUCIONAL</b> — Administración segura del centro médico.</div>' +
         '<small>Centro: ' + textoSeguroCentro(nombre) +
-        (modo ? ' · Modo ' + textoSeguroCentro(modo) : '') +
+        (modo && !/^demo$/i.test(modo) ? ' · Modo ' + textoSeguroCentro(modo) : '') +
         '</small>';
     }
 
@@ -329,9 +513,11 @@
     const msg = document.getElementById('centroMsg');
     try{
       configuracionCentro = await apiGet('obtenerConfiguracion');
+      /* IASYN 2.3.0: marca blanca también en Configuración. */
+      try{ if(typeof window.iasynAplicarMarca === 'function') window.iasynAplicarMarca(configuracionCentro || {}); }catch(_e){}
       if(!configuracionCentro || typeof configuracionCentro !== 'object' || Array.isArray(configuracionCentro)) configuracionCentro = {};
 
-      document.getElementById('cfgNombreClinica').value = valorConfigCentro('nombre_clinica', 'AUROSANAX DEMO');
+      document.getElementById('cfgNombreClinica').value = valorConfigCentro('nombre_clinica', 'AUROSANAX');
       document.getElementById('cfgWhatsappClinica').value = valorConfigCentro('whatsapp_clinica', '');
       document.getElementById('cfgEmailClinica').value = valorConfigCentro('email_clinica', '');
       document.getElementById('cfgDireccionClinica').value = valorConfigCentro('direccion_clinica', '');
@@ -351,10 +537,11 @@
       document.getElementById('cfgLogoUrl').value = logoUrlGuardado || (logoFileIdGuardado ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(logoFileIdGuardado) + '&sz=w400' : '');
       document.getElementById('cfgColorPrincipal').value = valorConfigCentro('color_principal', '#8b1e5a');
       document.getElementById('cfgColorSecundario').value = valorConfigCentro('color_secundario', '#c23b83');
-      document.getElementById('cfgModoSistema').value = valorConfigCentro('modo_sistema', 'DEMO');
+      document.getElementById('cfgModoSistema').value = valorConfigCentro('modo_sistema', 'PRODUCCION');
       actualizarPreviewLogoCentro();
       inicializarLogoUploaderCentro();
       aplicarIdentidadVisualConfiguracionCentro();
+      try{ pintarTemasMarca(); }catch(_eT){ console.warn('IASYN temas de color:', _eT); }   /* 2.6.0 */
 
       if(msg) msg.innerHTML = '<i class="bi bi-check2-circle me-1"></i> Datos institucionales cargados desde la hoja <b>configuracion</b>. Colores y modo sistema están bloqueados por seguridad.';
     }catch(e){

@@ -7,6 +7,11 @@
    - No modifica Google Sheets, Apps Script, localStorage ni módulos clínicos.
    - No altera botones Guardar, Ver, iniciar/finalizar atención ni sincronizaciones.
    - No escribe datos de regreso.
+   IASYN 2.4.0 (01/12/2026):
+   - Todas las lecturas de la vista salen en 1 SOLO pedido (iasynLoteLecturas,
+     SCRIB 24), con la misma respuesta de siempre. Si el script aún no tiene
+     SCRIB 24, cada lectura se hace como antes.
+   - (AUROSANAX: los nombres de pestañas y títulos NO se cambian.)
 ============================================================ */
 (function(){
   'use strict';
@@ -16,6 +21,42 @@
   const STORAGE_RECETAS = 'aurosanax_recetas_emitidas_v1';
 
   function texto(v){ return String(v == null ? '' : v).trim(); }
+
+  /* IASYN 2.4.0 · 1 SOLO PEDIDO: al abrir (o «Actualizar vista») se piden juntas
+     todas las lecturas de la vista. Cada lector toma su respuesta de aquí; si no
+     está (servidor sin SCRIB 24, error o más de 60 s), lee por separado como antes. */
+  let loteVista = null;
+  function iniciarLoteVista(idAtencion){
+    const id = texto(idAtencion);
+    loteVista = null;
+    try{ window.__iasynVistaLote = null; }catch(_e){}
+    if(!id || typeof window.iasynLeerEnLote !== 'function') return null;
+    const pedidos = [
+      {accion:'listarAtenciones'},
+      {accion:'listarPacientes'},
+      {accion:'obtenerConfiguracion'},
+      {accion:'buscarPlanPorAtencion',params:{id_atencion:id}},
+      {accion:'listarOrdenesMedicasPorAtencion',params:{id_atencion:id}},
+      {accion:'listarRecomendacionesPorAtencion',params:{id_atencion:id}},
+      {accion:'listarCertificadosPorAtencion',params:{id_atencion:id}},
+      {accion:'iasynDetalleAtencion',params:{id_atencion:id}}
+    ];
+    loteVista = { id, creado:Date.now(), promesa:window.iasynLeerEnLote(pedidos).catch(function(){ return null; }) };
+    try{ window.__iasynVistaLote = loteVista; }catch(_e){}
+    return loteVista;
+  }
+  async function leerDeLoteVista(accion,parametros){
+    const l = loteVista;
+    if(!l || Date.now()-l.creado > 60000) return null;
+    const idPedido = texto(parametros && parametros.id_atencion);
+    if(idPedido && idPedido !== l.id) return null;
+    try{
+      const mapa = await l.promesa;
+      const clave = typeof window.iasynClaveLote === 'function' ? window.iasynClaveLote(accion,parametros||{}) : '';
+      if(!mapa || !clave || !mapa.has(clave)) return null;
+      return { data: mapa.get(clave) };
+    }catch(_e){ return null; }
+  }
 
   function esc(v){
     return texto(v)
@@ -98,12 +139,33 @@
     return s;
   }
 
+  /* 2.5.3: no repetir datos que la dirección ya trae (p. ej. «…, Guayaquil, Ecuador · Guayaquil»). */
+  function sinRepetirEnDireccion(direccion, extras){
+    const base=norm(direccion);
+    return [texto(direccion)].concat((extras||[]).map(texto).filter(x=>x && !base.includes(norm(x)))).filter(Boolean);
+  }
+
+  /* 2.5.3: datos del centro al pie de cada documento, igual que en el PDF firmado:
+     un dato por renglón con su ícono (dirección, correo, teléfono, web). */
+  function datosCentroIconosHTML(direccion, correo, telefono, web){
+    return [['bi-geo-alt',direccion],['bi-envelope',correo],['bi-telephone',telefono],['bi-globe',web]]
+      .filter(x=>texto(x[1]))
+      .map(x=>'<div class="avi-orden-dato"><i class="bi '+x[0]+'"></i><span>'+esc(x[1])+'</span></div>').join('');
+  }
+
+  /* 2.5.0: CIE-10 con punto (N760 → N76.0). Solo cambia cómo se ve. */
+  function cieConPunto(v){
+    const s=texto(v);
+    const m=s.toUpperCase().match(/^([A-Z]\d{2})(\d{1,2}|X)$/);
+    return m ? m[1]+'.'+m[2] : s;
+  }
+
   function horaVisual(v){
     const s = texto(v);
     if(!s) return '';
     if(/^\d{1,2}:\d{2}/.test(s)) return s.slice(0,5);
-    if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return s.slice(11,16);
-    if(/^1899-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return s.slice(11,16);
+    if(/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(s)) return s.slice(11,16);
+    if(/^1899-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(s)) return s.slice(11,16);
     return s;
   }
 
@@ -175,6 +237,8 @@
       window.AUROSANAX_SEGURIDAD?.configuracion?.apiUrl ||
       window.AUROSANAX_SEGURIDAD?.config?.apiUrl);
     if(!base) throw new Error('URL de Apps Script no disponible');
+    const delLote = await leerDeLoteVista(accion,{});
+    if(delLote) return registrosOficiales(delLote.data);
     const q = new URLSearchParams({accion,_:String(Date.now())});
     const res = await fetch(base+'?'+q.toString(),{method:'GET',cache:'no-store',redirect:'follow'});
     if(!res.ok) throw new Error('Error HTTP '+res.status);
@@ -1687,7 +1751,7 @@
           orden:limpiarTextoClinico(x.orden||x.nombre||x.examen||x.procedimiento||x.descripcion||x.texto||x.nombre_examen),
           cat:limpiarTextoClinico(x.cat||x.categoria),
           obs:limpiarTextoClinico(x.obs||x.observacion||x.observaciones),
-          cie:limpiarTextoClinico(x.codigo_cie10),
+          cie:cieConPunto(limpiarTextoClinico(x.codigo_cie10)),
           diagnostico:limpiarTextoClinico(x.diagnostico)
         };
       }).filter(x=>x&&x.orden);
@@ -1700,7 +1764,7 @@
       const nombreCentro=primero(centro,['nombre','nombre_clinica','nombre_centro','nombre_comercial','razon_social'])||'AUROSANAX';
       const especialidad=primero(medico,['especialidad'])||texto(reg.especialidad||atencion?.especialidad_atencion||atencion?.especialidad);
       const nombreMedico=primero(medico,['nombre'])||texto(reg.nombre_medico||atencion?.nombre_medico);
-      const direccion=[primero(centro,['direccion','direccion_clinica']),primero(centro,['ciudad','ciudad_clinica']),primero(centro,['provincia','provincia_clinica']),primero(centro,['pais','pais_clinica'])].filter(Boolean).join(' · ');
+      const direccion=sinRepetirEnDireccion(primero(centro,['direccion','direccion_clinica']),[primero(centro,['ciudad','ciudad_clinica']),primero(centro,['provincia','provincia_clinica']),primero(centro,['pais','pais_clinica'])]).join(' · ');
       const contacto=[primero(centro,['telefono','telefono_clinica']),primero(centro,['email','correo']),primero(centro,['web','sitio_web'])].filter(Boolean).join(' · ');
       const datos=[
         ['Paciente',texto(reg.nombre_paciente||paciente.nombre)],
@@ -1710,17 +1774,19 @@
         ['ID orden',clave],['Versión',texto(reg.version||'1')]
       ];
       const dx=(Array.isArray(d.diagnosticos)?d.diagnosticos:[]).filter(x=>x&&(x.codigo_cie10||x.descripcion));
-      tarjetas.push('<article class="avi-orden-formal avi-orden-documento" data-avi-orden-documento="'+esc(clave)+'">'+
+      tarjetas.push('<article class="avi-orden-formal avi-orden-documento" data-avi-orden-documento="'+esc(clave)+'" data-iasyn-doc="'+esc('ORDEN_MEDICA|'+clave+'|'+texto(reg.version||'1'))+'">'+
         '<header class="avi-orden-head"><strong>'+esc(nombreCentro)+'</strong><span>'+esc(fechaVisual(reg.fecha_emision||d.fecha_emision))+'</span></header>'+
         '<h4 class="avi-orden-title">ORDEN MÉDICA</h4>'+
         '<div class="avi-orden-acciones"><button type="button" class="avi-btn avi-btn-primary" data-avi-orden-oficial="'+esc(clave)+'"><i class="bi bi-file-earmark-medical"></i> Ver documento oficial / Imprimir</button></div>'+
         '<div class="avi-orden-datos">'+datos.filter(x=>x[1]).map(function(x){return '<div><b>'+esc(x[0])+':</b> '+esc(x[1])+'</div>';}).join('')+'</div>'+
-        (dx.length?'<div class="avi-orden-dx"><b>DIAGNÓSTICOS DE LA ATENCIÓN</b>'+dx.map(x=>'<div>'+esc([x.codigo_cie10,x.descripcion].filter(Boolean).join(' — '))+'</div>').join('')+'</div>':'')+
+        (dx.length?'<div class="avi-orden-dx"><b>DIAGNÓSTICOS DE LA ATENCIÓN</b>'+dx.map(x=>'<div>'+esc([cieConPunto(x.codigo_cie10),x.descripcion].filter(Boolean).join(' — '))+'</div>').join('')+'</div>':'')+
         '<div class="avi-orden-tabla-wrap"><table class="avi-orden-tabla"><thead><tr><th>N.º</th><th>Examen / procedimiento</th><th>Categoría</th><th>Observación</th></tr></thead><tbody>'+
         items.map(function(x,i){return '<tr><td>'+esc(i+1)+'</td><td><b>'+esc(x.orden)+'</b>'+(x.cie?'<div>CIE-10: '+esc(x.cie)+(x.diagnostico?' · '+esc(x.diagnostico):'')+'</div>':'')+'</td><td>'+esc(x.cat)+'</td><td>'+esc(x.obs)+'</td></tr>';}).join('')+'</tbody></table></div>'+
         (texto(d.observaciones_generales)?'<p class="avi-orden-observaciones"><b>Observaciones:</b> '+esc(d.observaciones_generales)+'</p>':'')+
         '<footer class="avi-orden-pie"><div class="avi-orden-centro">'+
-        (direccion?'<div>'+esc(direccion)+'</div>':'')+(contacto?'<div>'+esc(contacto)+'</div>':'')+
+        /* 2.5.3: igual que la orden firmada: un dato por renglón con su ícono (dirección, correo, teléfono). */
+        datosCentroIconosHTML(direccion,primero(centro,['email','correo','email_clinica','correo_clinica']),
+          primero(centro,['telefono','telefono_clinica','whatsapp_clinica']),primero(centro,['web','sitio_web']))+
         (centro.razon_social?'<div>'+esc(centro.razon_social)+(centro.ruc?' · RUC '+esc(centro.ruc):'')+'</div>':'')+
         '<div>Estado documental: '+esc(reg.estado||'Emitida')+' · Versión '+esc(reg.version||1)+'</div></div>'+
         '<div class="avi-orden-firma"><div class="avi-orden-firma-line"></div><b>'+esc(nombreMedico||'Profesional tratante')+'</b>'+
@@ -1824,7 +1890,10 @@
     let plan = null;
 
     try{
-      if(typeof window.buscarPlanClinicoPorAtencionDesdeSheets === 'function'){
+      const planLote = await leerDeLoteVista('buscarPlanPorAtencion',{id_atencion:id});
+      if(planLote){
+        plan = planLote.data || null;   /* misma respuesta que buscarPlanClinicoPorAtencionDesdeSheets */
+      }else if(typeof window.buscarPlanClinicoPorAtencionDesdeSheets === 'function'){
         plan = await window.buscarPlanClinicoPorAtencionDesdeSheets(id);
       }else{
         plan = await getSoloLecturaVistaIntegral(
@@ -1983,7 +2052,7 @@
       const estado = norm(dx.estado || 'Activo');
       if(['inactivo','inactiva','anulado','anulada','eliminado','eliminada'].includes(estado)) return;
 
-      const codigo = texto(
+      const codigo = cieConPunto(
         dx.codigo || dx.codigo_cie10 || dx.diagnostico_cie10 || dx.cie10 || ''
       );
       const nombre = texto(
@@ -2121,7 +2190,7 @@
     }
 
     if(!diagnosticos.length){
-      const codigo = texto(
+      const codigo = cieConPunto(
         receta.diagnostico_cie10 || receta.cie10 || receta.codigo_cie10 || ''
       );
       const nombre = texto(
@@ -2160,8 +2229,11 @@
 
   function recetasHTML(idAtencion,opciones){
     opciones = opciones || {};
-    const recetas = recetasPorAtencion(idAtencion);
+    /* 2.6.0: el informe histórico pasa sus propias recetas (opciones.recetas) y no
+       usa el panel abierto (opciones.sinPanel). Sin opciones, todo igual que antes. */
+    const recetas = Array.isArray(opciones.recetas) ? opciones.recetas : recetasPorAtencion(idAtencion);
     if(!recetas.length) return '';
+    const atencionRx = opciones.atencion || atencionPorId(idAtencion);
 
     /*
       La receta dentro de Vista Integral representa el documento farmacológico.
@@ -2172,7 +2244,7 @@
       No se borra ni modifica ningún dato.
     */
     const indicacionesPlan = new Set(
-      capturarPanel('hc_plan')
+      (opciones.sinPanel ? [] : capturarPanel('hc_plan'))
         .filter(p=>norm(p.etiqueta).includes('indicacion'))
         .map(p=>norm(limpiarTextoClinico(p.valor)))
         .filter(Boolean)
@@ -2188,27 +2260,26 @@
 
       const pacienteRx=r.paciente&&typeof r.paciente==='object'?r.paciente:{};
       const medicoRx=r.medico&&typeof r.medico==='object'?r.medico:{};
-      const nombrePaciente=texto(r.nombre_paciente||pacienteRx.nombre||atencionPorId(idAtencion)?.nombre_paciente);
+      const nombrePaciente=texto(r.nombre_paciente||pacienteRx.nombre||atencionRx?.nombre_paciente);
       const nombreMedico=texto(r.nombre_medico||medicoRx.nombre);
       const cedula=texto(r.numero_documento||pacienteRx.numero_documento||r.cedula);
       const fechaRx=fechaVisual(r.fecha_receta||r.fecha);
       const cfg=window.auroConfiguracionCentro||window.configuracionCentro||window.configCentro||window.CONFIG_CENTRO||{};
       const centro=cfg.datos&&typeof cfg.datos==='object'?cfg.datos:cfg;
       const nombreCentro=texto(centro.nombre_clinica||centro.nombre_comercial||centro.nombre||'AUROSANAX');
-      const contacto=[centro.direccion_clinica||centro.direccion,centro.ciudad_clinica||centro.ciudad,centro.telefono_clinica||centro.telefono,centro.email_clinica||centro.email].map(texto).filter(Boolean);
-      return '<article class="avi-rx-card avi-rx-documento">'+
+      const contacto=sinRepetirEnDireccion(centro.direccion_clinica||centro.direccion,[centro.ciudad_clinica||centro.ciudad]).concat([centro.telefono_clinica||centro.telefono,centro.email_clinica||centro.email].map(texto).filter(Boolean));
+      return '<article class="avi-rx-card avi-rx-documento" data-iasyn-doc="'+esc('RECETA|'+texto(r.id_receta||r.id||''))+'">'+
         '<div class="avi-rx-institucional"><strong>'+esc(nombreCentro)+'</strong><span>'+esc(fechaRx)+'</span></div>'+
         '<h3 class="avi-rx-doc-titulo">RECETA MÉDICA</h3>'+
         '<div class="avi-rx-identificacion">'+
           (nombrePaciente?'<div><b>Paciente:</b> '+esc(nombrePaciente)+'</div>':'')+
           (cedula?'<div><b>Identificación:</b> '+esc(cedula)+'</div>':'')+
-          '<div><b>Consulta:</b> '+esc(atencionPorId(idAtencion)?.numero_consulta||r.numero_consulta||'—')+'</div>'+
+          '<div><b>Consulta:</b> '+esc(atencionRx?.numero_consulta||r.numero_consulta||'—')+'</div>'+
           '<div><b>ID receta:</b> '+esc(r.id_receta||r.id||'—')+'</div>'+
         '</div>'+
         '<div class="avi-rx-head">'+
-          '<div class="avi-rx-heading">'+
-            '<h4><i class="bi bi-prescription2"></i> Receta médica</h4>'+
-          '</div>'+
+          /* 2.6.1: sin el título «Receta médica» repetido (ya está arriba). */
+          '<div class="avi-rx-heading"></div>'+
           '<button type="button" class="avi-btn avi-btn-primary" data-avi-rx="'+esc(r.id_receta || r.id || '')+'">'+
             '<i class="bi bi-eye"></i> Ver receta completa'+
           '</button>'+
@@ -2216,16 +2287,19 @@
         '<div class="avi-rx-meta avi-rx-meta-compact">'+
           dato('Fecha',fechaVisual(r.fecha_receta || r.fecha))+
           dato('Estado',r.estado || 'Emitida')+
-          dato('ID receta',r.id_receta || r.id || '')+
+          /* 2.6.1: el ID de la receta ya sale arriba, junto al paciente. */
         '</div>'+
         '<div class="avi-rx-treatment-title">Tratamiento prescrito</div>'+
         tablaMedicamentosRecetaHTML(r.medicamento || r.medicamentos)+
         diagnosticosRecetaHTML(r,idAtencion)+
         indicaciones+
-        '<footer class="avi-rx-documento-pie"><div class="avi-rx-doc-centro">'+contacto.map(function(v){return '<div>'+esc(v)+'</div>';}).join('')+'</div>'+
+        '<footer class="avi-rx-documento-pie"><div class="avi-rx-doc-centro">'+
+          datosCentroIconosHTML(sinRepetirEnDireccion(centro.direccion_clinica||centro.direccion,[centro.ciudad_clinica||centro.ciudad]).join(' · '),
+            centro.email_clinica||centro.email,centro.telefono_clinica||centro.telefono)+'</div>'+
           '<div class="avi-rx-doc-firma"><div class="avi-rx-doc-firma-line"></div>'+
             (nombreMedico?'<strong>'+esc(nombreMedico)+'</strong>':'')+
             (texto(medicoRx.especialidad||r.especialidad)?'<span>'+esc(medicoRx.especialidad||r.especialidad)+'</span>':'')+
+            (texto(medicoRx.registro_msp||medicoRx.msp)?'<span>Registro MSP/ACESS: '+esc(medicoRx.registro_msp||medicoRx.msp)+'</span>':'')+
             '<small>Firma y sello</small></div></footer>'+
       '</article>';
     }).join('')+'</div>';
@@ -2246,6 +2320,9 @@
   async function getSoloLecturaVistaIntegral(accion,parametros){
     try{
       if(typeof API_URL === 'undefined' || !API_URL) return null;
+
+      const delLote = await leerDeLoteVista(accion,parametros);
+      if(delLote) return delLote.data;
 
       const qs = new URLSearchParams();
       qs.set('accion',accion);
@@ -2422,7 +2499,7 @@
     if(texto(d.dieta_cuidados)) bloques.push('<section class="avi-rec-section"><h5>DIETA Y CUIDADOS</h5>'+parrafosRecomendacionVistaIntegral(d.dieta_cuidados)+'</section>');
     if(texto(d.recomendaciones_generales)) bloques.push('<section class="avi-rec-section"><h5>RECOMENDACIONES GENERALES</h5>'+parrafosRecomendacionVistaIntegral(d.recomendaciones_generales)+'</section>');
     if(!bloques.some(Boolean)) return '';
-    return '<article class="avi-rec-page">'+
+    return '<article class="avi-rec-page" data-iasyn-doc="'+esc('RECOMENDACION|'+texto(registro.id_recomendacion))+'">'+
       '<header class="avi-rec-head"><strong>'+esc(institucion)+'</strong>'+
       '<span>'+esc(fecha?fechaDocumentoVistaIntegral(fecha):'')+'</span></header>'+
       '<h4 class="avi-rec-title">RECOMENDACIONES MÉDICAS</h4>'+
@@ -2431,13 +2508,17 @@
       bloques.filter(Boolean).join('')+
       '<footer class="avi-rec-footer">'+
         '<div class="avi-rec-centro">'+
-          contacto.map(function(v){return '<div>'+esc(v)+'</div>';}).join('')+
+          datosCentroIconosHTML(
+            sinRepetirEnDireccion(campoConfig('direccion_clinica','direccion'),[campoConfig('ciudad_clinica','ciudad'),campoConfig('provincia_clinica','provincia'),campoConfig('pais_clinica','pais')]).join(' · '),
+            campoConfig('email_clinica','correo_clinica','email','correo'),
+            campoConfig('telefono_clinica','whatsapp_clinica','telefono','whatsapp'),
+            campoConfig('sitio_web_clinica','web_clinica','web'))+
           (cfg.razon_social?'<div>'+esc(cfg.razon_social)+(cfg.ruc?' · RUC '+esc(cfg.ruc):'')+'</div>':'')+
         '</div>'+
         '<div class="avi-rec-firma"><div class="avi-rec-firma-line"></div>'+
           (nombreMedico?'<b>'+esc(nombreMedico)+'</b>':'')+
           (especialidad?'<span>'+esc(especialidad)+'</span>':'')+
-          (registroMsp?'<span>MSP: '+esc(registroMsp)+'</span>':'')+
+          (registroMsp?'<span>Registro MSP/ACESS: '+esc(registroMsp)+'</span>':'')+
           (registroSenescyt?'<span>SENESCYT: '+esc(registroSenescyt)+'</span>':'')+
           '<small>Firma y sello</small>'+
         '</div>'+
@@ -2476,10 +2557,10 @@
     const raw = texto(valor);
     if(!raw) return '';
 
-    let m = raw.match(/^(?:1899-\d{2}-\d{2}T)?(\d{2}):(\d{2})/);
+    let m = raw.match(/^(?:1899-\d{2}-\d{2}[T ])?(\d{2}):(\d{2})/);
     if(m) return m[1]+':'+m[2];
 
-    m = raw.match(/^\d{4}-\d{2}-\d{2}T(\d{2}):(\d{2})/);
+    m = raw.match(/^\d{4}-\d{2}-\d{2}[T ](\d{2}):(\d{2})/);
     if(m) return m[1]+':'+m[2];
 
     return raw;
@@ -2531,7 +2612,7 @@
       centro.nombre_comercial, centro.razon_social, 'AUROSANAX'
     );
     const ciudad = primerDatoCertificado(
-      centro.ciudad, centro.ciudad_clinica, 'Guayaquil'
+      centro.ciudad, centro.ciudad_clinica, ''
     );
     const ubicacion = [
       primerDatoCertificado(centro.direccion,centro.direccion_clinica),
@@ -2554,7 +2635,7 @@
 
     const dxHtml = dx.length
       ? dx.map(function(x){
-          const codigo = primerDatoCertificado(x.codigo_cie10,x.codigo);
+          const codigo = cieConPunto(primerDatoCertificado(x.codigo_cie10,x.codigo));
           const desc = primerDatoCertificado(x.descripcion,x.diagnostico);
           return '<div class="avi-cert-dx-row"><b>'+esc(codigo || 'S/C')+'</b>'+
             (desc ? ' · '+esc(desc) : '')+'</div>';
@@ -2574,13 +2655,13 @@
       registroSenescyt ? 'Registro SENESCYT: '+registroSenescyt : ''
     ].filter(Boolean);
 
-    return '<article class="avi-cert-page">'+
+    return '<article class="avi-cert-page" data-iasyn-doc="'+esc('CERTIFICADO|'+texto(registro.id_certificado))+'">'+
       '<div class="avi-cert-official-head">'+
         '<div>'+
           '<strong>'+esc(nombreCentro)+'</strong>'+
           (especialidad ? '<small>'+esc(especialidad)+'</small>' : '')+
         '</div>'+
-        '<div>'+esc(ciudad)+(fecha ? ' · '+esc(fecha) : '')+'</div>'+
+        '<div>'+(ciudad?esc(ciudad)+(fecha?' · ':''):'')+(fecha ? esc(fecha) : '')+'</div>'+
       '</div>'+
       '<h4 class="avi-cert-official-title">'+esc(tipo.toUpperCase())+'</h4>'+
       '<div class="avi-cert-official-body">'+
@@ -2604,8 +2685,11 @@
       '</div>'+
       '<div class="avi-cert-footer">'+
         '<div class="avi-cert-center">'+
-          (ubicacion ? '<div>'+esc(ubicacion)+'</div>' : '')+
-          (contactoCentro ? '<div>'+esc(contactoCentro)+'</div>' : '')+
+          datosCentroIconosHTML(
+            sinRepetirEnDireccion(primerDatoCertificado(centro.direccion,centro.direccion_clinica),[primerDatoCertificado(centro.ciudad,centro.ciudad_clinica),primerDatoCertificado(centro.provincia,centro.provincia_clinica),primerDatoCertificado(centro.pais,centro.pais_clinica)]).join(' · '),
+            primerDatoCertificado(centro.email,centro.correo,centro.email_clinica,centro.correo_clinica),
+            primerDatoCertificado(centro.telefono,centro.whatsapp,centro.telefono_clinica,centro.whatsapp_clinica),
+            primerDatoCertificado(centro.web,centro.sitio_web))+
         '</div>'+
         '<div class="avi-cert-sign">'+
           '<div class="avi-cert-sign-line"></div>'+
@@ -2710,7 +2794,7 @@
   }
 
   function instalarEstilos(){
-    const CSS_VERSION = '1.24.7';
+    const CSS_VERSION = '1.24.9';   /* 2.6.0: botón Cerrar élite y robot oculto · 2.6.1: ✕ dibujada */
     const existente = document.getElementById('auroVistaIntegralCSS');
 
     /*
@@ -2827,8 +2911,14 @@
       .avi-body{
         overflow:auto;padding:18px;
         -webkit-overflow-scrolling:touch;
-        scrollbar-width:thin;
       }
+      /* 2.5.3: barra de desplazamiento más gruesa y fácil de tomar (antes «thin», delgadita). */
+      .avi-body::-webkit-scrollbar{width:16px;height:16px}
+      .avi-body::-webkit-scrollbar-track{background:#eef1f5;border-radius:10px}
+      .avi-body::-webkit-scrollbar-thumb{background:#8a94a6;border:3px solid #eef1f5;border-radius:10px;min-height:60px}
+      .avi-body::-webkit-scrollbar-thumb:hover{background:#526174}
+      @supports (-moz-appearance:none){.avi-body{scrollbar-width:auto}}
+      @media(max-width:760px){.avi-body::-webkit-scrollbar{width:10px}}
 
       .avi-overview-block{
         border:1px solid #e5e7eb;border-radius:19px;
@@ -3352,6 +3442,7 @@
       .avi-orden-pie{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:22mm;
         margin-top:auto;padding-top:24mm;break-inside:avoid;page-break-inside:avoid}
       .avi-orden-centro{font-size:10px;line-height:1.5;color:#475569;overflow-wrap:anywhere}
+      .avi-orden-dato{display:flex;align-items:center;gap:6px;margin:2px 0}.avi-orden-dato i{color:var(--iasyn-c1,#8b1e5a);font-size:11px;flex:0 0 auto}
       .avi-orden-firma{display:flex;flex-direction:column;text-align:center;justify-content:flex-end;font-size:11px}
       .avi-orden-firma-line{border-top:1px solid #111;margin-bottom:7px}
       .avi-orden-firma span,.avi-orden-firma small{margin-top:3px}
@@ -3981,6 +4072,46 @@
           padding-top:80px;
         }
       }
+
+      /* ===== 2.6.0 · BOTÓN «CERRAR» ÉLITE (solo presentación) ===== */
+      .avi-overlay .avi-close{
+        display:inline-flex;align-items:center;gap:9px;position:relative;z-index:5;
+        min-height:44px;padding:5px 17px 5px 5px;border-radius:999px;
+        border:1.5px solid var(--iasyn-c1,#7a174f);background:#fff;color:var(--iasyn-c1,#7a174f);
+        font-size:13.5px;font-weight:800;letter-spacing:.01em;line-height:1;
+        box-shadow:0 6px 18px rgba(15,23,42,.13);
+      }
+      .avi-overlay .avi-close i{
+        display:inline-grid;place-items:center;width:33px;height:33px;border-radius:50%;
+        background:var(--iasyn-c1,#7a174f);color:#fff;font-size:14px;transition:transform .2s ease;
+      }
+      .avi-overlay .avi-close:hover{background:var(--iasyn-c1,#7a174f);color:#fff;transform:translateY(-1px);box-shadow:0 10px 24px rgba(15,23,42,.2)}
+      .avi-overlay .avi-close:hover i{background:#fff;color:var(--iasyn-c1,#7a174f);transform:rotate(90deg)}
+      .avi-overlay .avi-close:focus-visible{outline:3px solid rgba(122,23,79,.35);outline-offset:2px}
+      /* 2.6.1 · ✕ dibujada con dos líneas finas (la letra del ícono se veía tosca). */
+      .avi-overlay .avi-close i{position:relative;font-size:0!important}
+      .avi-overlay .avi-close i::before,.avi-overlay .avi-close i::after{
+        content:""!important;position:absolute;left:50%;top:50%;width:14px;height:2px;border-radius:2px;
+        background:currentColor;font-family:inherit!important;
+      }
+      .avi-overlay .avi-close i::before{transform:translate(-50%,-50%) rotate(45deg)}
+      .avi-overlay .avi-close i::after{transform:translate(-50%,-50%) rotate(-45deg)}
+      .avi-overlay .avi-toolbar .avi-btn{
+        border-radius:999px;border:1.5px solid #e4d6df;background:#fff;color:var(--iasyn-c1,#6c1d52);
+        min-height:38px;padding:7px 15px;font-weight:800;box-shadow:0 2px 8px rgba(15,23,42,.05);
+      }
+      .avi-overlay .avi-toolbar .avi-btn:hover{border-color:var(--iasyn-c1,#7a174f);background:#fdf6fa}
+      @media(max-width:760px){
+        .avi-overlay .avi-close{min-height:46px;min-width:46px;padding:5px;justify-content:center}
+        .avi-overlay .avi-close i{width:36px;height:36px;font-size:0!important}
+        .avi-overlay .avi-close i::before,.avi-overlay .avi-close i::after{width:16px}
+        .avi-overlay .avi-toolbar .avi-btn{min-height:40px;padding:7px 12px}
+      }
+      /* El robot asistente (guía) no tapa la vista integral ni el informe mientras están abiertos. */
+      body:has(#auroVistaIntegralOverlay) .iasyn-guia-launcher,
+      body:has(#auroVistaIntegralOverlay) .iasyn-guia-card,
+      body:has(#auroInformeHistoricoOverlay[style*="flex"]) .iasyn-guia-launcher,
+      body:has(#auroInformeHistoricoOverlay[style*="flex"]) .iasyn-guia-card{display:none!important}
     `;
     document.head.appendChild(s);
   }
@@ -4168,6 +4299,12 @@
     const pacienteBox = overlay.querySelector('[data-avi-paciente]');
     if(pacienteBox) pacienteBox.textContent = nombreCabecera;
 
+    /* 2.6.0: médico y especialidad para la firma del resumen oficial impreso. */
+    try{
+      if(overlay.getAttribute('data-avi-medico') !== medicoCabecera) overlay.setAttribute('data-avi-medico',medicoCabecera);
+      if(overlay.getAttribute('data-avi-especialidad') !== especialidadCabecera) overlay.setAttribute('data-avi-especialidad',especialidadCabecera);
+    }catch(_e){}
+
     const subcontextoBox = overlay.querySelector('[data-avi-subcontexto]');
     if(subcontextoBox){
       subcontextoBox.textContent = [
@@ -4227,6 +4364,9 @@
     }
 
     cerrar();
+    /* 2.6.0: si el pedido ya empezó al pasar el mouse por «Vista integral» (hace menos
+       de 20 s), se aprovecha; si no, se pide como siempre. */
+    if(!(loteVista && loteVista.id === id && Date.now()-loteVista.creado < 20000)) iniciarLoteVista(id);   /* IASYN 2.4.0: todas las lecturas en 1 pedido, en paralelo con la apertura */
 
     const o = document.createElement('div');
     o.id = 'auroVistaIntegralOverlay';
@@ -4283,6 +4423,7 @@
       btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Actualizando…';
 
       try{
+        iniciarLoteVista(id);   /* IASYN 2.4.0: datos frescos en 1 pedido */
         renderizar(id);
         await new Promise(r=>setTimeout(r,180));
         btn.innerHTML = '<i class="bi bi-check2"></i> Actualizada';
@@ -4338,12 +4479,106 @@
     }
   }
 
+  /* 2.6.0 · DOCUMENTOS DE UNA ATENCIÓN SIN ABRIR LA VISTA (para el informe histórico).
+     Usa los MISMOS dibujos de la vista integral (receta, orden, recomendación,
+     certificado) con los datos que se le pasan. Solo lectura: no cambia la atención
+     activa, no lee el panel abierto y no guarda nada. */
+  function documentosAtencionHTML(datos){
+    datos = datos || {};
+    const atencion = datos.atencion || {};
+    const id = texto(atencion.id_atencion);
+    if(!id) return '';
+    try{ instalarEstilos(); }catch(_e){}
+    const partes = [];
+    try{
+      const rx = recetasHTML(id,{recetas:Array.isArray(datos.recetas)?datos.recetas:[],sinPanel:true,atencion});
+      if(rx) partes.push(seccion('Receta médica','bi-prescription2',rx,true));
+    }catch(e){ console.warn(MODULO,'Informe: receta en formato de la vista no disponible.',e); }
+    try{
+      const ord = ordenesFormalesHTML(Array.isArray(datos.ordenes)?datos.ordenes:[],atencion,id);
+      if(ord) partes.push(seccion('Órdenes médicas','bi-clipboard2-pulse',ord,true));
+    }catch(e){ console.warn(MODULO,'Informe: órdenes en formato de la vista no disponibles.',e); }
+    try{
+      const vistos = new Set();
+      const recs = (Array.isArray(datos.recomendaciones)?datos.recomendaciones:[]).filter(function(r){
+        const clave = texto(r?.id_recomendacion);
+        if(!clave || texto(r?.id_atencion) !== id || vistos.has(clave)) return false;
+        if(['anulado','anulada','eliminado','eliminada','inactivo','inactiva'].includes(norm(r.estado || 'Activo'))) return false;
+        vistos.add(clave); return true;
+      }).sort(function(a,b){
+        return texto(a.creado_en || a.fecha_atencion || '').localeCompare(texto(b.creado_en || b.fecha_atencion || ''));
+      });
+      const html = recs.map(function(r){ return recomendacionRegistroHTML(r,atencion,datos.configuracion); }).filter(Boolean).join('');
+      if(html) partes.push(seccion('Recomendaciones','bi-heart-pulse',html,true));
+    }catch(e){ console.warn(MODULO,'Informe: recomendaciones en formato de la vista no disponibles.',e); }
+    try{
+      const certs = (Array.isArray(datos.certificados)?datos.certificados:[]).filter(function(r){
+        return texto(r?.id_atencion) === id && texto(r?.id_certificado);
+      });
+      const html = certificadosRegistrosHTML(certs);
+      if(html) partes.push(seccion('Certificados emitidos','bi-file-earmark-medical',html,true));
+    }catch(e){ console.warn(MODULO,'Informe: certificados en formato de la vista no disponibles.',e); }
+    return partes.join('');
+  }
+  /* Cambia la tarjeta de cada orden por el documento oficial del módulo de Órdenes
+     (igual que en la vista integral). Si no se puede, queda la tarjeta. */
+  function embeberOrdenesOficiales(raiz, registros){
+    const api = window.IASYN_ORDENES_MEDICAS;
+    if(!raiz || !api || typeof api.construirDocumento !== 'function') return;
+    (Array.isArray(registros)?registros:[]).forEach(function(reg){
+      const destino = Array.from(raiz.querySelectorAll('[data-avi-orden-documento]')).find(function(e){
+        return e.getAttribute('data-avi-orden-documento') === texto(reg.id_orden) &&
+          (!e.closest('[data-iasyn-atencion]') || e.closest('[data-iasyn-atencion]').getAttribute('data-iasyn-atencion') === texto(reg.id_atencion));
+      });
+      if(!destino || destino.classList.contains('avi-orden-oficial-embebida')) return;
+      try{
+        const detalle = parseJSON(reg.detalle_json,{}) || {};
+        const documento = api.construirDocumento(Object.assign({},reg,{detalle_json:detalle}));
+        if(typeof documento === 'string' && documento.includes('aom-paper')){
+          destino.innerHTML = documento;
+          destino.classList.add('avi-orden-oficial-embebida');
+        }
+      }catch(error){ console.warn(MODULO,'Informe: se conserva la tarjeta de la orden.',error); }
+    });
+  }
+
+  /* 2.6.0 · PRECARGA: al apoyar el mouse (o el dedo) sobre «Vista integral», la
+     lectura de esa atención empieza ya; al hacer clic, los datos llegan antes.
+     Solo lectura; espera 250 ms para no pedir nada si el mouse solo pasa. */
+  (function instalarPrecargaVista(){
+    let temporizador = null;
+    function boton(e){
+      const t = e && e.target;
+      return t && t.closest ? t.closest('[data-atencion-integral-id]') : null;
+    }
+    function precargar(id){
+      id = texto(id);
+      if(!id || (loteVista && loteVista.id === id && Date.now()-loteVista.creado < 20000)) return;
+      if(document.getElementById('auroVistaIntegralOverlay')) return;
+      try{ iniciarLoteVista(id); }catch(_e){}
+    }
+    document.addEventListener('mouseover',function(e){
+      const b = boton(e);
+      if(!b) return;
+      clearTimeout(temporizador);
+      temporizador = setTimeout(function(){ precargar(b.getAttribute('data-atencion-integral-id')); },250);
+    },{passive:true});
+    document.addEventListener('mouseout',function(e){ if(boton(e)) clearTimeout(temporizador); },{passive:true});
+    document.addEventListener('touchstart',function(e){
+      const b = boton(e);
+      if(b) precargar(b.getAttribute('data-atencion-integral-id'));
+    },{passive:true});
+  })();
+
   window.AurosanaxVistaIntegral = {
-    version:'1.23.0-documentos-oficiales',
+    version:'1.23.0-documentos-oficiales + AUROSANAX Fase 2 (IASYN 2.6.1)',
     abrir,
     cerrar,
     abrirReceta,
-    cerrarReceta
+    cerrarReceta,
+    documentosAtencionHTML,
+    embeberOrdenesOficiales,
+    instalarEstilos
   };
 
   console.info(MODULO+' cargado.');

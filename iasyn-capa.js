@@ -1,5 +1,5 @@
 /* ============================================================
- * AUROSANAX · iasyn-capa.js · 1.0.0 (01/12/2026) — FASE 1
+ * AUROSANAX · iasyn-capa.js · 1.1.0 (01/12/2026) — FASE 1 + colores de la Fase 2
  * Capa común traída de IASYN 2 (2.5.3) y ADAPTADA a AUROSANAX.
  * No cambia la lógica clínica ni los guardados: solo los rodea.
  *
@@ -8,8 +8,8 @@
  *  3) «Guardando… / Guardado», sin doble clic
  *  4) Pantalla protegida por inactividad (no cierra la sesión)
  *  5) Datos de pacientes fuera del navegador permanente
- *  6) Colores desde el logo: solo las herramientas (el panel llega en la Fase 2).
- *     La marca AUROSANAX NO se reemplaza y los colores actuales NO cambian.
+ *  6) Colores de la marca (Fase 2): se aplican solo si el centro eligió una paleta
+ *     (logo, a mano o tema). El nombre AUROSANAX NO se reemplaza.
  *  7) Casilla LOPDP al registrar paciente
  *  8) Teléfono, cédula, duplicados y edad al escribir (solo avisos)
  *  9) Preguntas elegantes (iasynSiNo / iasynTextoSN) para la Fase 2
@@ -20,7 +20,7 @@
 (function (w, d) {
   'use strict';
   if (w.__iasynCapa) return;
-  w.__iasynCapa = 'auro-1.0.0';
+  w.__iasynCapa = 'auro-1.1.0';
 
   var PAGINA = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   var PUBLICA = /formulariocitas|resultados|login|asistente_comercial/.test(PAGINA);
@@ -458,9 +458,39 @@
       meta.content = pal.color_principal;
     }
       }
-  /* AUROSANAX: la marca NO se reemplaza y no se aplica sola. iasynAplicarMarca
-     queda lista para el panel de colores de la Fase 2 (solo se usa si se llama). */
-  w.iasynAplicarMarca = function (cfg) { aplicarMarca(cfg || {}); };
+  /* AUROSANAX Fase 2 · COLORES DE LA MARCA (versión final de IASYN 2.6, adaptada).
+     El NOMBRE AUROSANAX nunca se reemplaza. Los colores solo cambian cuando el centro
+     eligió una paleta (colores del logo, a mano o un tema): se reconoce porque la
+     configuración trae color_suave o paleta_origen. Sin eso, AUROSANAX se ve como hoy. */
+  var CLAVE_MARCA = 'aurosanax_marca_v1';      /* solo colores: no hay datos de pacientes */
+  function tienePaleta(m) { return !!m && (hexValido(m.color_suave) || !!txt(m.paleta_origen)); }
+  function guardarMarca(m) {
+    var x = {};
+    ['color_principal', 'color_secundario', 'color_suave', 'color_fondo', 'color_texto', 'paleta_origen'].forEach(function (k) { x[k] = txt(m[k]); });
+    try { localStorage.setItem(CLAVE_MARCA, JSON.stringify(x)); } catch (_e) {}
+  }
+  w.iasynAplicarMarca = function (cfg) {
+    cfg = cfg || {};
+    if (!tienePaleta(cfg) || !hexValido(cfg.color_principal)) return false;
+    aplicarMarca(cfg);
+    guardarMarca(cfg);
+    return true;
+  };
+  try { var guardada = JSON.parse(localStorage.getItem(CLAVE_MARCA) || 'null'); if (tienePaleta(guardada)) aplicarMarca(guardada); } catch (_eM) {}
+  function esperarConfiguracion() {
+    var intentos = 0;
+    var t = setInterval(function () {
+      intentos++;
+      var cfg = w.auroConfiguracionCentro || w.auroConfiguracionCentroSecretaria;
+      if (cfg && typeof cfg === 'object') {
+        var datos = cfg.datos && typeof cfg.datos === 'object' ? cfg.datos : cfg;
+        clearInterval(t);
+        if (!w.iasynAplicarMarca(datos)) { try { localStorage.removeItem(CLAVE_MARCA); } catch (_e) {} }
+        return;
+      }
+      if (intentos > 40) clearInterval(t);
+    }, 500);
+  }
 
   /* ============ 7) COLORES AUTOMÁTICOS DESDE EL LOGO ============ */
   /* Devuelve los colores más representativos (ignora blanco, negro y grises). */
@@ -674,6 +704,7 @@
   /* ============ INICIO ============ */
   listo(function () {
     asegurarCapaMensajes();
+    esperarConfiguracion();
     iniciarInactividad();
     var engancharTodos = function () {
       engancharPaciente({ doc: 'pCedula', tel: 'pTelefono', telEm: 'pTelefonoEmergencia', nom: 'pNombres', ape: 'pApellidos', nac: 'pNacimiento', id: '' }, 'iasynLopdp_pModal', 'pNotas');

@@ -22,6 +22,13 @@
    - Se agrega de forma aditiva:
        window.auroInformeHistorico.actualizar()
 
+   IASYN 2.4.0 (01/12/2026) · INFORME EN 1 SOLO PEDIDO
+   - Antes de leer, se piden TODAS las lecturas del informe juntas
+     (iasynLoteLecturas, SCRIB 24). Es un pedido de SOLO LECTURA: por dentro
+     el servidor llama a las mismas lecturas GET de siempre y devuelve la misma
+     respuesta. Cada lector toma su respuesta de ahí; lo que falte se lee por
+     separado como antes. Sin SCRIB 24 el informe funciona igual que antes.
+
    PRINCIPIOS GOLD STANDARD / ANTIRREGRESIÓN
    1. SOLO LECTURA: exclusivamente GET. Nunca POST/PUT/PATCH/DELETE.
    2. BACKEND PERSISTENTE COMO AUTORIDAD. RAM solo como respaldo marcado.
@@ -510,6 +517,61 @@
     });
   }
 
+  /* IASYN 2.4.0 · Respuestas del pedido único (Map clave → respuesta). */
+  let loteInforme = null;
+  const ACCIONES_POR_ATENCION_LOTE = [
+    'buscarAnamnesisPorAtencion','buscarExamenFisicoPorAtencion','listarDiagnosticosPorAtencion',
+    'buscarPlanPorAtencion','buscarRecomendacionPorAtencion','listarCertificadosPorAtencion','listarDocumentosPorAtencion',
+    /* 2.6.0: para dibujar los documentos igual que la vista integral (todas las recomendaciones y las órdenes). */
+    'listarRecomendacionesPorAtencion','listarOrdenesMedicasPorAtencion'
+  ];
+  /* 2.6.0: configuración del centro de esta generación (para el formato de las recomendaciones). */
+  let configuracionInforme = null;
+  /* 2.5.0: documentos firmados del paciente (SCRIB 25). null = no se sabe (no se marca nada). */
+  let firmadosInforme = null;
+  function selloFirma(tipo, id, version){
+    if(!Array.isArray(firmadosInforme) || !txt(id)) return '';
+    const T = txt(tipo).toUpperCase(), I = txt(id);
+    const hallado = firmadosInforme.filter(x=>
+      txt(x.tipo_documento).toUpperCase() === T &&
+      [x.id_documento_origen,x.id_receta,x.id_certificado,x.id_recomendacion].map(txt).includes(I) &&
+      (T !== 'ORDEN_MEDICA' || !version || !txt(x.version_documento) || txt(x.version_documento) === txt(version))
+    ).pop();
+    if(!hallado) return '<span class="aih-sello aih-sello-pend">Pendiente de firma</span>';
+    const f = fechaVista(hallado.firmado_en || hallado.fecha_firma);
+    return `<span class="aih-sello aih-sello-ok">Firmado electrónicamente ✓${f?` · ${esc(f)}`:''}</span>`;
+  }
+  async function prepararLoteInforme(idPaciente){
+    loteInforme = null;
+    firmadosInforme = null;
+    if(typeof window.iasynLeerEnLote !== 'function' || typeof window.iasynClaveLote !== 'function') return;
+    const generales = [
+      'listarPacientes','listarHistoriasClinicas','listarAtenciones','listarMedicosActivos','obtenerConfiguracion',
+      'listarRecetas','listarObstetricia','listarGinecologia','listarEstetica','listarPreatenciones',
+      'listarBioimpedancia','listarProcedimientos','listarConsentimientos','listarSeguimientos'
+    ].map(accion=>({accion}));
+    generales.push({accion:'iasynFirmadosPaciente',params:{id_paciente:txt(idPaciente)}});
+    const inicio = relojMs();
+    const mapa = await window.iasynLeerEnLote(generales,{
+      por_atencion:{id_paciente:txt(idPaciente),acciones:ACCIONES_POR_ATENCION_LOTE}
+    });
+    loteInforme = mapa && mapa.size ? mapa : null;
+    try{
+      const rf = loteInforme ? loteInforme.get(window.iasynClaveLote('iasynFirmadosPaciente',{id_paciente:txt(idPaciente)})) : null;
+      firmadosInforme = rf && rf.success !== false && Array.isArray(rf.firmados) ? rf.firmados : null;
+    }catch(_e){ firmadosInforme = null; }
+    try{
+      if(state.rendimiento) state.rendimiento.lote = {
+        usado:!!loteInforme, respuestas:loteInforme ? loteInforme.size : 0, ms:Math.round(relojMs()-inicio)
+      };
+    }catch(_e){}
+  }
+  function respuestaDeLote(accion, params){
+    if(!loteInforme || typeof window.iasynClaveLote !== 'function') return null;
+    const clave = window.iasynClaveLote(accion, params || {});
+    return loteInforme.has(clave) ? {payload:loteInforme.get(clave)} : null;
+  }
+
   async function get(accion, params={}, opciones={}){
     const base = apiUrl();
     const clave = txt(opciones.clave || accion);
@@ -531,7 +593,14 @@
     let inicioRed = programadoEn;
 
     try{
-      const data = await ejecutarGetControlado(async()=>{
+      const delLote = respuestaDeLote(accion, params);
+      const data = delLote ? (function(payload){
+        /* Misma validación que la lectura por separado. */
+        if(payload && typeof payload === 'object' && !Array.isArray(payload) && payload.success === false){
+          throw new Error(txt(payload.message || payload.error || `Apps Script reportó error en ${accion}`));
+        }
+        return payload;
+      })(delLote.payload) : await ejecutarGetControlado(async()=>{
         inicioRed = relojMs();
         const r = await fetch(base + '?' + q.toString(), {
           method:'GET',
@@ -714,6 +783,8 @@
         recomendaciones:null,
         certificados:[],
         documentos:[],
+        recomendacionesLista:[],
+        ordenes:[],
         _sinIdAtencion:true
       };
     }
@@ -727,6 +798,11 @@
       get('listarCertificadosPorAtencion',{id_atencion:id},{clave:`certificados:${id}`,critica:true,defecto:[]}),
       get('listarDocumentosPorAtencion',{id_atencion:id},{clave:`documentos:${id}`,critica:true,defecto:[]})
     ]);
+    /* 2.6.0: lecturas extra, NO críticas: si fallan, el informe se dibuja como antes. */
+    const [recomendacionesListaR, ordenesR] = await Promise.all([
+      get('listarRecomendacionesPorAtencion',{id_atencion:id},{clave:`recomendaciones_lista:${id}`,critica:false,defecto:[]}),
+      get('listarOrdenesMedicasPorAtencion',{id_atencion:id},{clave:`ordenes:${id}`,critica:false,defecto:[]})
+    ]);
 
     return {
       atencion:a,
@@ -736,7 +812,9 @@
       plan:obj(planR),
       recomendaciones:obj(recomendacionesR),
       certificados:arr(certificadosR),
-      documentos:arr(documentosR)
+      documentos:arr(documentosR),
+      recomendacionesLista:arr(recomendacionesListaR),
+      ordenes:arr(ordenesR)
     };
   }
 
@@ -871,7 +949,7 @@
       razon_social:txt(c.razon_social),
       ruc:txt(c.ruc),
       direccion:txt(c.direccion_clinica || c.direccion),
-      ciudad:txt(c.ciudad_clinica || c.ciudad) || 'Guayaquil',
+      ciudad:txt(c.ciudad_clinica || c.ciudad) || '',
       pais:txt(c.pais_clinica || c.pais) || 'Ecuador',
       telefono:txt(c.telefono_clinica || c.whatsapp_clinica || c.telefono || c.whatsapp),
       email:txt(c.email_clinica || c.correo_clinica || c.email || c.correo),
@@ -1366,7 +1444,7 @@
     if(!validos.length) return '';
 
     const html = validos.map(d=>{
-      const codigo = txt(d.codigo_cie10 || d.cie10 || d.codigo);
+      const codigo = cieConPunto(d.codigo_cie10 || d.cie10 || d.codigo);
       const descripcion = txt(d.diagnostico || d.descripcion || d.nombre || d.nombre_diagnostico);
       const principalRaw = d.principal !== undefined ? d.principal : d.es_principal;
       const principal = principalRaw === true || ['si','sí','true','1'].includes(norm(principalRaw)) ? 'Principal' : '';
@@ -1382,6 +1460,77 @@
     return html ? `<section class="aih-module"><h3 class="aih-module-title">Diagnósticos</h3><div class="aih-dx-list">${html}</div></section>` : '';
   }
 
+  /* 2.5.0: CIE-10 con punto (N760 → N76.0). Solo cambia cómo se ve. */
+  function cieConPunto(v){
+    const s=txt(v);
+    const m=s.toUpperCase().match(/^([A-Z]\d{2})(\d{1,2}|X)$/);
+    return m ? m[1]+'.'+m[2] : s;
+  }
+
+  /* 2.5.0: medicamentos del plan como tabla limpia (como la receta), en vez de una
+     línea larga con «|». Frases por defecto del catálogo, cortas y sin repetir.
+     Si el formato no se reconoce, se muestra como antes. */
+  const MED_VIAS = /^(vo|vaginal|t[oó]pica|im|iv|sc|sublingual|oft[aá]lmica|[oó]tica|inhalatoria|oral|rectal|intramuscular|intravenosa|subcut[aá]nea)$/i;
+  function medTextoCorto(campo, v){
+    let s = txt(v).replace(/^por\s+/i,'').replace(/^durante\s+/i,'');
+    if(/seg[uú]n diagn[oó]stico\s*\/\s*protocolo cl[ií]nico/i.test(s)) s = 'Según protocolo';
+    else if(/seg[uú]n diagn[oó]stico y evoluci[oó]n/i.test(s)) s = 'Según evolución';
+    if(campo === 'ind' && /^seg[uú]n (protocolo|evoluci[oó]n)$/i.test(s)) return '';
+    return s;
+  }
+  function medDesdeObjeto(o){
+    const k = {};
+    Object.keys(o || {}).forEach(x=>{ k[norm(x).replace(/[^a-z]/g,'')] = o[x]; });
+    const tomar = (...n)=>{ for(const x of n){ if(valorClinico(k[x])) return txt(k[x]); } return ''; };
+    return {
+      med: tomar('med','medicamento','nombre','nombremedicamento','farmaco','principioactivo'),
+      pres: tomar('pres','presentacion','concentracion'),
+      via: tomar('via','viaadministracion'),
+      cant: tomar('cantidad','cant','unidades'),
+      frec: tomar('frec','frecuencia','posologia','dosis'),
+      dur: tomar('dur','duracion','tiempo'),
+      ind: tomar('ind','indicaciones','indicacion','observaciones')
+    };
+  }
+  function medDesdeLinea(linea){
+    const limpia = txt(linea).replace(/^\d+[.)]\s*/,'');
+    if(!limpia) return null;
+    const partes = limpia.split(/\s+\|\s+|\s+-\s+/).map(txt).filter(Boolean);
+    if(!partes.length) return null;
+    const m = {med:'',pres:'',via:'',cant:'',frec:'',dur:'',ind:''};
+    const resto = [];
+    partes.forEach((p,i)=>{
+      const kv = p.match(/^([A-Za-zÁÉÍÓÚáéíóúñÑ .]{3,22}):\s*(.+)$/);
+      if(kv){
+        const o = medDesdeObjeto({[kv[1]]:kv[2]});
+        const campo = Object.keys(o).find(c=>o[c]);
+        if(campo && !m[campo]){ m[campo] = o[campo]; return; }
+      }
+      if(i === 0){ m.med = p; return; }
+      if(!m.via && MED_VIAS.test(p)){ m.via = p; return; }
+      if(!m.dur && /^(por|durante)\s/i.test(p)){ m.dur = p; return; }
+      if(!m.frec && /(cada|veces?|horas?|diari|al d[ií]a|noche|ma[nñ]ana|seg[uú]n diagn[oó]stico\s*\/)/i.test(p)){ m.frec = p; return; }
+      if(!m.pres && /(\d\s*(mg|g|ml|mcg|ui|%)\b|tableta|c[aá]psula|[oó]vulo|crema|gel|jarabe|ampolla|suspensi[oó]n)/i.test(p)){ m.pres = p; return; }
+      if(!m.dur && /(d[ií]as?|semanas?|meses?|evoluci[oó]n)/i.test(p)){ m.dur = p; return; }
+      resto.push(p);
+    });
+    if(resto.length) m.ind = [m.ind].concat(resto).filter(Boolean).join(' · ');
+    return m.med ? m : null;
+  }
+  function tablaMedicamentosPlan(valor){
+    let lista = null;
+    const base = typeof valor === 'string' ? parseJSON(txt(valor).replace(/^[A-Z0-9_\-]+::/,''),null) : valor;
+    if(Array.isArray(base)) lista = base.map(x=>x && typeof x === 'object' ? medDesdeObjeto(x) : medDesdeLinea(x));
+    else if(typeof valor === 'string' && txt(valor)) lista = txt(valor).split(/\n+/).map(medDesdeLinea);
+    lista = (lista || []).filter(m=>m && m.med);
+    if(!lista.length) return '';
+    const cols = [['med','Medicamento'],['pres','Presentación'],['via','Vía'],['cant','Cantidad'],['frec','Frecuencia'],['dur','Duración'],['ind','Indicaciones']]
+      .filter(([c])=>c === 'med' || lista.some(m=>medTextoCorto(c,m[c])));
+    return `<table class="aih-table aih-med-table"><thead><tr>${cols.map(([,t])=>`<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>${
+      lista.map(m=>`<tr>${cols.map(([c])=>`<td>${c==='med'?'<b>'+esc(m.med)+'</b>':esc(medTextoCorto(c,m[c]) || '—')}</td>`).join('')}</tr>`).join('')
+    }</tbody></table>`;
+  }
+
   function renderPlan(p){
     if(!p) return '';
     const partes = [];
@@ -1395,12 +1544,12 @@
       ['Exámenes / órdenes solicitadas',primer(p.ordenes_json,p.ordenes_medicas,p.examenes_solicitados)],
       ['Interconsultas',primer(p.interconsulta_json,p.interconsulta,p.interconsultas_json)],
       ['Evaluaciones',primer(p.evaluaciones_json,p.evaluaciones)],
-      ['Indicaciones para el paciente',primer(p.indicaciones_paciente,p.indicaciones)]
+      ['Indicaciones',primer(p.indicaciones_paciente,p.indicaciones)]
     ];
 
     const vistos = [];
     campos.forEach(([titulo,v])=>{
-      const c = contenidoEstructurado(v,opcionesPlan);
+      const c = (titulo === 'Medicamentos indicados en Plan' ? tablaMedicamentosPlan(v) : '') || contenidoEstructurado(v,opcionesPlan);
       if(!c) return;
       const comparable = norm(txt(v));
       if(comparable && vistos.some(x=>x === comparable)) return;
@@ -1463,7 +1612,7 @@
         ['Fecha de emisión',fechaVista(r.fecha_receta || r.fecha_emision || r.creado_en)],
         ['Profesional',r.nombre_medico || r.medico_nombre]
       ]);
-      return `<div class="aih-recipe"><h4>${esc(validas.length>1 ? `Receta ${idx+1}` : 'Receta médica')}</h4>${extra}<div class="aih-med-list">${cuerpo}</div></div>`;
+      return `<div class="aih-recipe"><h4>${esc(validas.length>1 ? `Receta ${idx+1}` : 'Receta médica')} ${selloFirma('RECETA',r.id_receta)}</h4>${extra}<div class="aih-med-list">${cuerpo}</div></div>`;
     }).filter(Boolean).join('');
 
     return recetasHtml ? `<section class="aih-module"><h3 class="aih-module-title">Recetas asociadas</h3>${recetasHtml}</section>` : '';
@@ -1487,7 +1636,7 @@
       if(c) partes.push(bloque(titulo,c,clase || ''));
     });
 
-    return partes.length ? `<section class="aih-module"><h3 class="aih-module-title">Recomendaciones</h3>${partes.join('')}</section>` : '';
+    return partes.length ? `<section class="aih-module"><h3 class="aih-module-title">Recomendaciones ${selloFirma('RECOMENDACION',r.id_recomendacion)}</h3>${partes.join('')}</section>` : '';
   }
 
   function renderCertificados(lista){
@@ -1507,7 +1656,18 @@
         fechaVista(r.fecha_emision || r.fecha_certificado || r.creado_en),
         valorClinico(d.dias_reposo || r.dias_reposo) ? `${txt(d.dias_reposo || r.dias_reposo)} día(s) de reposo` : ''
       ].filter(valorClinico).join(' · ');
-      return `<li><b>${esc(titulo)}</b>${meta?`<small>${esc(meta)}</small>`:''}</li>`;
+      /* 2.5.0: resumen corto del certificado (diagnóstico y fechas de reposo) y su estado de firma. */
+      const dxs = (Array.isArray(d.diagnosticos) ? d.diagnosticos : [])
+        .map(x=>[cieConPunto(x && (x.codigo_cie10 || x.codigo)), txt(x && (x.descripcion || x.diagnostico))].filter(valorClinico).join(' — '))
+        .filter(valorClinico);
+      const resumen = [
+        dxs.length ? `Diagnóstico: ${dxs.join('; ')}` : '',
+        valorClinico(d.reposo_desde) ? `Desde ${fechaVista(d.reposo_desde)}${valorClinico(d.reposo_hasta)?` hasta ${fechaVista(d.reposo_hasta)}`:''}` : '',
+        valorClinico(d.observaciones || r.observaciones) ? txt(d.observaciones || r.observaciones) : ''
+      ].filter(valorClinico).join(' · ');
+      /* 2.5.3: resumen corto; el texto completo está en el certificado. */
+      const resumenCorto = resumen.length > 240 ? resumen.slice(0, 237).replace(/\s+\S*$/,'') + '…' : resumen;
+      return `<li><b>${esc(titulo)} ${selloFirma('CERTIFICADO',r.id_certificado)}</b>${meta?`<small>${esc(meta)}</small>`:''}${resumenCorto?`<small>${esc(resumenCorto)}</small>`:''}</li>`;
     }).filter(Boolean).join('');
 
     return items ? `<section class="aih-module"><h3 class="aih-module-title">Certificados emitidos</h3><ul class="aih-list aih-doc-list">${items}</ul></section>` : '';
@@ -1533,6 +1693,53 @@
     return items ? `<section class="aih-module"><h3 class="aih-module-title">Documentos clínicos asociados</h3><ul class="aih-list aih-doc-list">${items}</ul></section>` : '';
   }
 
+  /* 2.6.0 · RECETA, ÓRDENES, RECOMENDACIONES Y CERTIFICADOS IGUAL QUE EN LA VISTA
+     INTEGRAL (mismo dibujo, vista_integral.js). Los firmados se ven firmados después
+     de dibujar (marcarFirmadosEnInforme). Si la vista no está cargada o falla,
+     devuelve '' y el informe usa su dibujo de antes. */
+  function documentosComoVista(d){
+    const api = window.AurosanaxVistaIntegral;
+    const a = d?.atencion || {};
+    const id = txt(a.id_atencion);
+    if(!id || !api || typeof api.documentosAtencionHTML !== 'function') return '';
+    try{
+      const recetas = (d.recetas || []).filter(r=>{
+        if(/(anulad|cancelad|eliminad)/.test(norm(r?.estado || r?.estado_receta))) return false;
+        return parseMedicamentos(r?.medicamento || r?.medicamentos || r?.receta_medica).length > 0;
+      });
+      let recomendaciones = arr(d.recomendacionesLista);
+      if(!recomendaciones.length && d.recomendaciones && txt(d.recomendaciones.id_recomendacion)) recomendaciones = [d.recomendaciones];
+      const html = api.documentosAtencionHTML({
+        atencion:a, recetas, recomendaciones, ordenes:arr(d.ordenes),
+        certificados:(d.certificados || []).filter(r=>!/(anulad|cancelad|eliminad)/.test(norm(r?.estado))),
+        configuracion:configuracionInforme || {}
+      });
+      return html ? `<section class="aih-module aih-vista-docs" data-iasyn-atencion="${esc(id)}">${html}</section>` : '';
+    }catch(e){
+      console.warn(MODULO,'Documentos en formato de la vista no disponibles; se usa el formato anterior.',e);
+      return '';
+    }
+  }
+  /* Después de dibujar: órdenes con su documento oficial y sellos «Firmado ✓ / Pendiente»
+     con el PDF firmado visible (mismo visor que la vista integral). Solo pantalla. */
+  function marcarFirmadosEnInforme(){
+    const raiz = document.getElementById('aihPreviewDocument');
+    if(!raiz) return;
+    try{
+      const api = window.AurosanaxVistaIntegral;
+      if(api && typeof api.embeberOrdenesOficiales === 'function'){
+        const ordenes = [];
+        (state.datos?.atenciones || []).forEach(d=>arr(d.ordenes).forEach(o=>ordenes.push(o)));
+        api.embeberOrdenesOficiales(raiz, ordenes);
+      }
+    }catch(e){ console.warn(MODULO,'Órdenes oficiales en el informe:',e); }
+    try{
+      if(Array.isArray(firmadosInforme) && typeof window.iasynSellarDocumentos === 'function'){
+        window.iasynSellarDocumentos(raiz, firmadosInforme);
+      }
+    }catch(e){ console.warn(MODULO,'Sellos de firma en el informe:',e); }
+  }
+
   /* ========================================================================
      ATENCIÓN - no se inventa texto cuando no existe contenido clínico
   ======================================================================== */
@@ -1550,9 +1757,11 @@
       renderEstetica(d.estetica),
       renderDiagnosticos(d.diagnosticos),
       renderPlan(d.plan),
-      renderRecetas(d.recetas),
-      renderRecomendaciones(d.recomendaciones),
-      renderCertificados(d.certificados),
+      documentosComoVista(d) || [
+        renderRecetas(d.recetas),
+        renderRecomendaciones(d.recomendaciones),
+        renderCertificados(d.certificados)
+      ].filter(Boolean).join(''),
       renderDocumentos(d.documentos)
     ].filter(Boolean).join('');
 
@@ -1910,6 +2119,11 @@
       .aih-list{margin:2px 0;padding-left:17px}.aih-list li{font-size:9.3px;margin:3px 0;line-height:1.4}.aih-doc-list{list-style:none;padding-left:0}.aih-doc-list li{padding:4px 0;border-bottom:1px solid var(--aih-line-soft)}.aih-doc-list li:last-child{border-bottom:0}.aih-doc-list b{display:block}.aih-doc-list small{display:block;color:#697586;margin-top:1px}
       .aih-dx-list,.aih-med-list{display:grid;gap:0}.aih-dx,.aih-med{padding:5px 3px;border-bottom:1px solid var(--aih-line-soft);break-inside:avoid;page-break-inside:avoid}.aih-dx:last-child,.aih-med:last-child{border-bottom:0}.aih-dx b,.aih-med b{display:block;font-size:9.5px;line-height:1.35}.aih-dx small,.aih-med small{display:block;font-size:8.3px;color:#697586;margin-top:2px;line-height:1.35}.aih-recipe{margin-top:4px}.aih-recipe h4{font-size:9px;margin:0 0 3px;color:#6d3655;font-weight:900}
 
+      .aih-sello{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 6px;border-radius:9px;font-size:7.6px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+      .aih-sello-ok{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+      .aih-sello-pend{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+      .aih-doc-list .aih-sello{display:inline-block}
+      .aih-med-table td:first-child{white-space:nowrap}
       .aih-table-wrap{overflow:hidden;border:1px solid var(--aih-line);border-radius:4px}.aih-table{width:100%;border-collapse:collapse;font-size:8.6px}.aih-table th{background:#f7f8fa;text-align:left;color:#475569;font-weight:900}.aih-table td,.aih-table th{padding:4px 5px;border-bottom:1px solid var(--aih-line-soft);vertical-align:top}
       .aih-associated{border-left:3px solid #94a3b8;padding-left:9px}.aih-associated-note{font-size:8.2px;line-height:1.42;color:#697586;margin:-1px 0 7px}
 
@@ -1931,6 +2145,25 @@
         .aih-doc{width:210mm;min-height:297mm}
         .aih-mini{flex-basis:135px}
         .aih-ant-item{flex-basis:165px}
+      }
+
+      /* 2.6.0 · Documentos con el mismo formato de la vista integral dentro del informe. */
+      .aih-vista-docs{margin-top:8px}
+      .aih-vista-docs .avi-section{margin:0 0 9px;border-radius:10px;overflow:visible}
+      .aih-vista-docs .avi-section>summary{pointer-events:none;list-style:none}
+      .aih-vista-docs .avi-section>summary::-webkit-details-marker{display:none}
+      .aih-vista-docs .avi-chevron,.aih-vista-docs [data-avi-rx],.aih-vista-docs .avi-orden-acciones{display:none!important}
+      .aih-vista-docs .avi-rx-documento,.aih-vista-docs .avi-rec-page,.aih-vista-docs .avi-cert-page,.aih-vista-docs .aom-paper{
+        width:auto!important;max-width:100%!important;min-height:0!important;height:auto!important;max-height:none!important;box-sizing:border-box;overflow:visible!important}
+      .aih-vista-docs .avi-section-body{max-height:none!important;overflow:visible!important}
+      /* 2.6.1: la orden no ocupa una hoja entera de alto fijo (dejaba títulos sueltos). */
+      .aih-vista-docs .avi-orden-documento{min-height:0!important;height:auto!important;margin:8px auto!important}
+      .aih-vista-docs .avi-orden-oficial-embebida>.aom-paper{min-height:0!important;height:auto!important;padding:10mm 12mm 12mm!important}
+      @media print{
+        .aih-vista-docs .avi-section{box-shadow:none!important}
+        .aih-vista-docs .avi-section>summary{break-after:avoid;page-break-after:avoid}
+        .aih-vista-docs article[data-iasyn-doc]{break-inside:avoid-page;box-shadow:none!important}
+        .aih-vista-docs .iasyn-sello button,.aih-vista-docs .iasyn-visor-firmado{display:none!important}
       }
     `;
   }
@@ -2050,7 +2283,9 @@
       .aih-preview-head{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 13px;background:#fff;border-bottom:1px solid #e5e7eb;min-height:58px}.aih-preview-head h3{margin:0;font-size:16px;color:#111827}.aih-preview-head small{display:block;color:#64748b;margin-top:2px}.aih-preview-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}.aih-preview-actions button{border-radius:9px;padding:8px 11px;font-weight:800;border:1px solid #d8dee6;background:#fff;color:#344054;cursor:pointer;white-space:nowrap}.aih-preview-actions .primary{background:#8b1e5a;color:#fff;border-color:#8b1e5a}.aih-preview-actions button:disabled{opacity:.45;cursor:not-allowed}.aih-preview-actions button.active{background:#fff7fb;color:#8b1e5a;border-color:#d9a5c2}
       .aih-zoom-group{display:inline-flex;align-items:center;gap:0;border:1px solid #d8dee6;border-radius:10px;overflow:hidden;background:#fff;height:36px}.aih-zoom-group button{height:34px;min-width:36px;padding:0 10px;border:0;border-radius:0;border-right:1px solid #e5e7eb;font-size:16px;line-height:1}.aih-zoom-group button:last-child{border-right:0}.aih-zoom-label{min-width:58px;text-align:center;font-size:11px;font-weight:900;color:#475569;padding:0 8px;user-select:none}
       .aih-validation{padding:7px 13px;background:#fff;border-bottom:1px solid #e5e7eb;display:flex;gap:6px;flex-wrap:wrap}.aih-validation span{font-size:10px;border:1px solid #e5e7eb;background:#f8fafc;border-radius:999px;padding:5px 8px;font-weight:750;color:#475569}.aih-validation .ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}.aih-validation .warn{background:#fff7ed;border-color:#fed7aa;color:#9a3412}.aih-validation .bad{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
-      .aih-preview-body{overflow:scroll;padding:0;background:#dde3ea;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:auto;scrollbar-color:#526174 #e7ebf0}
+      .aih-preview-body{overflow:auto;padding:0;background:#dde3ea;overscroll-behavior:contain;scrollbar-gutter:stable}
+      /* 2.5.3: en Chrome, «scrollbar-width/scrollbar-color» anulaban la barra gruesa de 24 px (salía delgadita). Solo Firefox las usa ahora. */
+      @supports (-moz-appearance:none){.aih-preview-body{scrollbar-width:auto;scrollbar-color:#526174 #e7ebf0}}
       /* V2.5.3: scrollbar SOLO del visor. Más visible/manipulable en escritorio; no toca la barra del navegador. */
       #aihPreviewBody::-webkit-scrollbar,.aih-preview-body::-webkit-scrollbar{width:24px;height:24px}
       #aihPreviewBody::-webkit-scrollbar-track,.aih-preview-body::-webkit-scrollbar-track{background:#e7ebf0;border-radius:14px}
@@ -2110,6 +2345,7 @@
   function mostrarCargando(texto='Construyendo informe clínico histórico...'){
     const overlay = asegurarModal();
     overlay.style.display = 'flex';
+    bloquearFondoInforme(true);
     const body = document.getElementById('aihPreviewBody');
     const val = document.getElementById('aihValidation');
     const btn = document.getElementById('aihBtnImprimir');
@@ -2148,6 +2384,7 @@
     if(!body) return;
     renderValidacion(validacion);
     body.innerHTML = `<style>${cssDocumento()}</style><div class="aih-preview-stage"><div id="aihPreviewDocument">${state.htmlDocumento}</div></div>`;
+    marcarFirmadosEnInforme();   /* 2.6.0 */
 
     requestAnimationFrame(()=>{
       /* En teléfono el ancho manda; en escritorio se conserva 125% inicial. */
@@ -2162,6 +2399,7 @@
   function mostrarError(error){
     const overlay = asegurarModal();
     overlay.style.display = 'flex';
+    bloquearFondoInforme(true);
     const body = document.getElementById('aihPreviewBody');
     const val = document.getElementById('aihValidation');
     const btn = document.getElementById('aihBtnImprimir');
@@ -2170,12 +2408,28 @@
     if(body) body.innerHTML = `<div class="aih-loading"><div class="aih-loading-card"><b style="color:#9f1239">${esc(error?.message || error || 'Error desconocido')}</b><div style="margin-top:8px;font-size:12px;color:#64748b">No se realizó ninguna escritura en la historia clínica.</div></div></div>`;
   }
 
+  /* 2.5.3: una sola barra de desplazamiento (la del informe, gruesa). La página de
+     atrás no se desplaza mientras el informe está abierto. */
+  let fondoAnterior = null;
+  function bloquearFondoInforme(si){
+    try{
+      const raiz = document.documentElement;
+      if(si){
+        if(fondoAnterior === null) fondoAnterior = {html:raiz.style.overflow, body:document.body.style.overflow};
+        raiz.style.overflow = 'hidden'; document.body.style.overflow = 'hidden';
+      }else if(fondoAnterior){
+        raiz.style.overflow = fondoAnterior.html; document.body.style.overflow = fondoAnterior.body;
+        fondoAnterior = null;
+      }
+    }catch(_e){}
+  }
   function cerrar(){
+    bloquearFondoInforme(false);
     const overlay = document.getElementById('auroInformeHistoricoOverlay');
     if(overlay) overlay.style.display = 'none';
   }
 
-  function imprimir(){
+  async function imprimir(){
     if(!state.htmlDocumento || !state.validacion){
       alert('Genere primero la vista previa del Informe Clínico Histórico.');
       return;
@@ -2209,6 +2463,10 @@
       esperar a que concluyan médicos/configuración/colecciones globales.
       MAX_GET_CONCURRENCIA limita globalmente SOLO las lecturas de este informe.
     */
+    /* IASYN 2.4.0: primero el pedido único; si no está disponible, nada cambia. */
+    try{ await prepararLoteInforme(idPaciente); }catch(_e){ loteInforme = null; }
+    if(token !== state.token) throw new Error('La generación anterior fue cancelada por un nuevo contexto.');
+
     const pacienteP = cargarPaciente(idPaciente);
     const historiasP = cargarHistoriasPaciente(idPaciente);
     const atencionesP = cargarAtencionesPaciente(idPaciente);
@@ -2244,6 +2502,8 @@
       throw new Error('El paciente seleccionado cambió durante la generación. Vuelva a abrir el informe.');
     }
 
+    loteInforme = null;   /* IASYN 2.4.0: el pedido único solo sirve para esta generación */
+    configuracionInforme = configuracion || null;   /* 2.6.0 */
     const historia = historiaConAntecedentes(historias || []);
     const relacion = construirRelacion(idPaciente,historias,atenciones);
     const globales = asociarColecciones(detalleAtenciones,globalesBase,relacion);
@@ -2282,12 +2542,30 @@
 
     const token = ++state.token;
     state.cargando = true;
+    /* 2.6.0 · Memoria corta: si el informe de ESTE paciente se armó hace menos de
+       90 s, se muestra al instante. «Actualizar información» siempre lee de nuevo. */
+    const forzar = state.forzarFresco === true;
+    state.forzarFresco = false;
+    const memo = state.memoInforme;
+    const usarMemo = !forzar && memo && memo.idPaciente === idPaciente && (Date.now()-memo.t) < 90000;
     reiniciarEstadoGeneracion(idPaciente);
-    mostrarCargando();
+    mostrarCargando(usarMemo ? 'Abriendo el informe…' : undefined);
 
     try{
-      const modelo = await construirModelo(idPaciente,token);
+      let modelo;
+      if(usarMemo){
+        modelo = memo.modelo;
+        firmadosInforme = memo.firmados;
+        configuracionInforme = memo.configuracion;
+        state.fuentes = Object.assign({},memo.fuentes || {});
+        state.advertencias = (memo.advertencias || []).slice();
+      }else{
+        modelo = await construirModelo(idPaciente,token);
+      }
       if(token !== state.token) return;
+      if(!usarMemo){
+        state.memoInforme = {idPaciente, t:Date.now(), modelo, firmados:firmadosInforme, configuracion:configuracionInforme, fuentes:Object.assign({},state.fuentes || {}), advertencias:(state.advertencias || []).slice()};
+      }
 
       state.datos = modelo;
       state.htmlDocumento = construirDocumento(modelo);
@@ -2331,6 +2609,7 @@
 
   async function actualizar(){
     if(state.cargando) return;
+    state.forzarFresco = true;   /* 2.6.0: nunca usa la memoria corta */
     return abrir();
   }
 

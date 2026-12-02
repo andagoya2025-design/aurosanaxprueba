@@ -667,6 +667,8 @@
   function horaVisualAtencion(hora){
     if(!hora) return '—';
     const s = String(hora);
+    /* IASYN 2.5.0: hora sola guardada como «1899-12-30 HH:mm:ss» (con espacio). */
+    if(/^1899-12-3[01][ T]\d{2}:\d{2}/.test(s)) return s.slice(11,16);
     if(s.includes('T')){
       const horaCompleta = s.slice(11,19);
       return horaCompleta || '—';
@@ -4422,6 +4424,8 @@
         return window.auroConfirmarPremiumV1(mensaje);
       }
     }catch(e){}
+    /* IASYN 2.4.0: mensaje elegante antes que la ventanita del navegador. */
+    if(typeof window.iasynSiNo === 'function') return window.iasynSiNo(mensaje);
     return Promise.resolve(window.confirm(mensaje));
   }
   /* FIN ATENCIONES MENSAJES V1 */
@@ -4490,7 +4494,7 @@
     return new Promise(function(resolve){
       try{
         if(!document.body){
-          if(op.tipo === 'confirmar') resolve(window.confirm(op.texto));
+          if(op.tipo === 'confirmar') { if(typeof window.iasynSiNo === 'function') window.iasynSiNo(op.texto).then(resolve,function(){ resolve(window.confirm(op.texto)); }); else resolve(window.confirm(op.texto)); } /* IASYN 2.4.0 */
           else { window.alert(op.texto); resolve(true); }
           return;
         }
@@ -4566,7 +4570,7 @@
       }catch(error){
         console.warn('AUROSANAX VENTANAS PREMIUM V1:', error);
         try{
-          if(op.tipo === 'confirmar') resolve(window.confirm(op.texto));
+          if(op.tipo === 'confirmar') { if(typeof window.iasynSiNo === 'function') window.iasynSiNo(op.texto).then(resolve,function(){ resolve(window.confirm(op.texto)); }); else resolve(window.confirm(op.texto)); } /* IASYN 2.4.0 */
           else { window.alert(op.texto); resolve(true); }
         }catch(e){ resolve(op.tipo === 'confirmar' ? false : true); }
       }

@@ -43,9 +43,9 @@
     })();
   </script>
   <link rel="stylesheet" href="iasyn-capa.css?v=1.0.0"> <!-- AUROSANAX Fase 1: estilo de mensajes. Para deshacer: quitar esta línea. -->
-  <script src="iasyn-capa.js?v=1.0.0"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
+  <script src="iasyn-capa.js?v=1.1.0"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AUROSANAX DEMO - Configuración v5.1 Plantillas Horario</title>
+  <title>AUROSANAX - Configuración</title>
 
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" integrity="sha384-tViUnnbYAV00FLIhhi3v/dWt3Jxw4gZQcNoSCxCIFNJVCx7/D55/wXsrNIRANwdD" crossorigin="anonymous">
@@ -659,11 +659,15 @@
     }
 
 </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="iasyn-marca.css?v=1.0.0"> <!-- AUROSANAX Fase 2: diseño élite (de IASYN 2.6.1). Para deshacer: quitar esta línea. -->
 </head>
 <body style="visibility:hidden;">
 <div class="app">
   <aside class="sidebar" id="sidebar">
-    <div class="brand"><div class="brand-logo">A</div><div><h1>AUROSANAX</h1><small>Secretaría DEMO</small></div></div>
+    <div class="brand"><div class="brand-logo">A</div><div><h1>AUROSANAX</h1><small>Configuración</small></div></div>
     <div class="menu">
       <div class="menu-title">Gestión</div>
       <a href="secretaria.html"><i class="bi bi-speedometer2"></i> Dashboard</a>
@@ -678,7 +682,7 @@
   </aside>
 
   <main class="main">
-    <div class="demo-banner"><div><b>ENTORNO DEMO</b> — Configuración del sistema de agendamiento. No usar con pacientes reales.</div><small>Conectado a AUROSANAX DEMO HISTORIA DATOS</small></div>
+    <div class="demo-banner"><div><b>Configuración del centro</b> — Datos del centro, médicos, servicios y agenda.</div><small>AUROSANAX</small></div>
     <div class="topbar">
       <div><button class="btn-soft mobile-menu mb-2" onclick="toggleSidebar()"><i class="bi bi-list"></i> Menú</button><h2>Configuración del sistema</h2><p>Parámetros para vender el agendamiento a médicos o centros médicos.</p></div>
       <div class="auro-session-actions">
@@ -706,7 +710,7 @@
       <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-person-badge"></i></div><div><small>Médicos</small><h3 id="stMedicos">3</h3></div></div></div>
       <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-heart-pulse"></i></div><div><small>Servicios</small><h3 id="stServicios">0</h3></div></div></div>
       <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-clock-history"></i></div><div><small>Plantillas</small><h3 id="stPlantillas">7</h3></div></div></div>
-      <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-building"></i></div><div><small>Centro</small><h3>DEMO</h3></div></div></div>
+      <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-building"></i></div><div><small>Centro</small><h3 style="font-size:1.05rem;word-break:normal;overflow-wrap:anywhere">AUROSANAX</h3></div></div></div>
     </div>
 
     <div class="config-tabs">
@@ -717,9 +721,12 @@
       <button class="config-tab" data-config-target="finanzas" data-permiso="configuracion_finanzas" onclick="showConfig('finanzas',this)"><i class="bi bi-cash-coin me-1"></i> Finanzas</button>
       <button class="config-tab" data-config-target="seguridadAccesos" data-permiso-cualquiera="configuracion_seguridad,usuarios,bitacora" onclick="showConfig('seguridadAccesos',this)"><i class="bi bi-shield-lock me-1"></i> Seguridad</button>
       <button class="config-tab" data-config-target="auroNotificaciones" data-permiso="configuracion" onclick="showConfig('auroNotificaciones',this)"><i class="bi bi-bell me-1"></i> Notificaciones</button>
+      <button class="config-tab" id="iasynTabRespaldo" data-config-target="iasynRespaldo" style="display:none" onclick="showConfig('iasynRespaldo',this);if(window.iasynPanelRespaldo)window.iasynPanelRespaldo(document.getElementById('iasynRespaldoCfg'))"><i class="bi bi-cloud-arrow-down me-1"></i> Respaldo</button>
     </div>
 
     <section class="screen" id="auroNotificaciones" data-permiso="configuracion"><div class="cardx p-4" id="auroNvConfig"></div></section>
+    <!-- IASYN 2.5.0: Respaldo también aquí (el mismo panel del ERP), solo para el administrador. -->
+    <section class="screen" id="iasynRespaldo"><div id="iasynRespaldoCfg"></div></section>
     <section class="screen active" id="medicos" data-permiso="configuracion_medicos">
       <div class="cardx p-4">
         <div class="section-head"><div><h4>Gestión de médicos</h4><p>Profesionales que aparecerán en disponibilidad y formulario de citas.</p></div><button class="btn-auro" onclick="abrirModal('medico')"><i class="bi bi-plus-circle me-1"></i> Nuevo médico</button></div>
@@ -804,21 +811,23 @@
           <div class="col-md-4">
             <label class="form-label fw-bold">Color principal</label>
             <input id="cfgColorPrincipal" type="color" class="form-control form-control-color" value="#8b1e5a" disabled>
-            <div class="text-muted small mt-1">Bloqueado por seguridad visual.</div>
+            <div class="text-muted small mt-1">Se toma automáticamente del logo.</div>
           </div>
           <div class="col-md-4">
             <label class="form-label fw-bold">Color secundario</label>
             <input id="cfgColorSecundario" type="color" class="form-control form-control-color" value="#c23b83" disabled>
-            <div class="text-muted small mt-1">Bloqueado por seguridad visual.</div>
+            <div class="text-muted small mt-1">Se toma automáticamente del logo.</div>
           </div>
           <div class="col-md-4">
             <label class="form-label fw-bold">Modo sistema</label>
-            <input id="cfgModoSistema" class="form-control" value="DEMO" disabled>
+            <input id="cfgModoSistema" class="form-control" value="PRODUCCION" disabled>
             <div class="text-muted small mt-1">No editable para proteger el entorno.</div>
           </div>
 
           <div class="col-12">
-            <div class="notice"><b>Modo seguro:</b> solo se guardan nombre, WhatsApp, correo, dirección y logo URL. Colores y modo del sistema quedan bloqueados para no afectar el diseño premium ni el ERP global.</div>
+            <div class="notice"><b>Colores de su marca:</b> al subir el logo, el sistema detecta sus colores y los ajusta para que todo se lea bien. Puede usarlos tal cual o ajustarlos a mano.</div>
+            <button type="button" id="iasynDetectarColores" class="btn-line mt-2"><i class="bi bi-palette2"></i> <span>Detectar colores del logo</span></button>
+            <div id="iasynPanelColores"></div>
           </div>
         </div>
       </div>
@@ -1641,7 +1650,7 @@
     let txt = String(valor).trim();
     if(!txt) return '';
 
-    const iso = txt.match(/T(\d{2}):(\d{2})/);
+    const iso = txt.match(/T(\d{2}):(\d{2})/) || txt.match(/^1899-12-3[01] (\d{2}):(\d{2})/); /* 2.5.0: hora sola «1899-12-30 HH:mm:ss» */
     if(iso) return iso[1] + ':' + iso[2];
 
     if(/^\d{1}:\d{2}$/.test(txt)) return '0' + txt;
@@ -2652,9 +2661,24 @@ function showSecurityPanel(id,btn){
 
   document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarModal()});
 </script>
-<script src="config-centro.js"></script>
-<script src="config-finanzas.js"></script>
-<script src="seguridad.js?v=1.4.0"></script>
+<script src="config-centro.js?v=20261201_f2"></script>
+<script src="config-finanzas.js?v=20261201_f2"></script>
+<script src="seguridad.js?v=20261201_f2"></script>
+<script src="iasyn-modulos.js?v=1.0.0"></script> <!-- AUROSANAX Fase 2: panel de Respaldo (solo administrador). Para deshacer: quitar esta línea y la pestaña «Respaldo». -->
+<script>
+/* AUROSANAX Fase 2 (de IASYN 2.5.0): la pestaña «Respaldo» solo se muestra al administrador
+   (el rol está dentro de «usuario»: se leen las tres fuentes de la sesión). */
+(function(){
+  function rol(){
+    const leer = k => { try{ return JSON.parse(sessionStorage.getItem(k) || '{}') || {}; }catch(_e){ return {}; } };
+    const s = leer('aurosanax_seguridad_sesion'), u = leer('aurosanax_seguridad_usuario');
+    return String((s.usuario && s.usuario.rol) || s.rol || u.rol || '');
+  }
+  const tab = document.getElementById('iasynTabRespaldo');
+  if(tab && /ADMIN/i.test(rol())) tab.style.display = '';
+  if(location.hash === '#respaldo' && tab && tab.style.display !== 'none') tab.click();
+})();
+</script>
 <script src="auditoria_clinica.js?v=2.0.0"></script>
 <script src="notificaciones_voz.js?v=20261201_nv_rc2_7"></script>
 

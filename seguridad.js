@@ -1554,7 +1554,7 @@
       return;
     }
 
-    const clave = window.prompt(
+    const clave = await (window.iasynTextoSN||window.prompt)(
       'Ingrese una contraseña temporal para ' +
       (usuario.nombre_completo || usuario.usuario) +
       '. Debe tener al menos 8 caracteres.'

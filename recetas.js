@@ -2438,10 +2438,10 @@
   }
 
   if(typeof window.auroSolicitarMotivoCorreccionClinica !== 'function'){
-    window.auroSolicitarMotivoCorreccionClinica = function(opciones){
+    window.auroSolicitarMotivoCorreccionClinica = async function(opciones){   /* IASYN 2.4.0: mensaje elegante (quien llama ya usa await) */
       opciones = opciones || {};
       const excepcional = !!opciones.excepcional;
-      const entrada = window.prompt(
+      const entrada = await (window.iasynTextoSN||window.prompt)(
         (excepcional ? 'ENMIENDA EXCEPCIONAL' : 'CORRECCIÓN CLÍNICA') +
         ' - JUSTIFICATIVO OBLIGATORIO\n\n' +
         '1. Error de digitación\n' +
@@ -2470,7 +2470,7 @@
 
       let detalle = '';
       if(tipo === 'Otro'){
-        const otro = window.prompt('Escriba un justificativo breve:');
+        const otro = await (window.iasynTextoSN||window.prompt)('Escriba un justificativo breve:');
         if(otro === null) return null;
         detalle = String(otro || '').trim();
         if(detalle.length < 3){

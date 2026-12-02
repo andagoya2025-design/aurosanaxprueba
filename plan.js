@@ -4816,13 +4816,13 @@ function auroPlanTokenControlClinico(){
 }
 
 if(typeof window.auroSolicitarMotivoCorreccionClinica !== 'function'){
-    window.auroSolicitarMotivoCorreccionClinica = function(opciones){
+    window.auroSolicitarMotivoCorreccionClinica = async function(opciones){   /* IASYN 2.4.0: mensaje elegante (quien llama ya usa await) */
         opciones = opciones || {};
         const excepcional = !!opciones.excepcional;
         const titulo = excepcional
             ? 'ENMIENDA EXCEPCIONAL - JUSTIFICATIVO OBLIGATORIO'
             : 'CORRECCIÓN CLÍNICA - MOTIVO OBLIGATORIO';
-        const entrada = window.prompt(
+        const entrada = await (window.iasynTextoSN||window.prompt)(
             titulo + '\n\n' +
             '1. Error de digitación\n' +
             '2. Omisión\n' +
@@ -4850,7 +4850,7 @@ if(typeof window.auroSolicitarMotivoCorreccionClinica !== 'function'){
 
         let detalle = '';
         if(tipo === 'Otro'){
-            const otro = window.prompt('Escriba un justificativo breve:');
+            const otro = await (window.iasynTextoSN||window.prompt)('Escriba un justificativo breve:');
             if(otro === null) return null;
             detalle = String(otro || '').trim();
             if(detalle.length < 3){
