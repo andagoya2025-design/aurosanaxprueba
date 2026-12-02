@@ -1171,7 +1171,7 @@ async function accionFirmaCertificado(id){
   let nv=null;try{nv=window.AURO_NOTIFICACIONES?.nvBegin?.('firma_certificado','firma',txt(doc.id_certificado));}catch(_){}
   fijarEstadoFirmaCertificado(id,'PREPARANDO',{error:''});
   msg('ok','Preparando certificado para firma electrónica…');
-  toastPremium('info','Certificado enviado a firma. Abriendo Adobe…');
+  toastPremium('info',window.auroFirmaMotorNuevo?window.auroFirmaMotorNuevo.texto('Certificado enviado a firma. Abriendo Adobe…','Certificado enviado a firma. Elija «Automática» o «Manual» en la ventana de firma…'):'Certificado enviado a firma. Abriendo Adobe…');
 
   try{
     await new Promise(resolve=>requestAnimationFrame(resolve));

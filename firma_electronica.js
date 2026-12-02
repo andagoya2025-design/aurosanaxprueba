@@ -1197,7 +1197,7 @@
         btn.setAttribute('aria-busy','true');
         btn.style.cursor = 'wait';
         btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Firma en proceso…';
-        btn.title = 'La solicitud ya fue enviada. Adobe se abrirá cuando el motor la tome.';
+        btn.title = window.auroFirmaMotorNuevo ? window.auroFirmaMotorNuevo.texto('La solicitud ya fue enviada. Adobe se abrirá cuando el motor la tome.', 'La solicitud ya fue enviada. Elija «Automática» o «Manual» en la ventana de firma.') : 'La solicitud ya fue enviada. Adobe se abrirá cuando el motor la tome.';
       }else{
         btn.disabled = false;
         btn.removeAttribute('aria-busy');
@@ -1389,7 +1389,7 @@
       }
       mostrarBotonCancelar(solicitud, clave);
       setEstadoBotonesFirma('proceso');
-      pintarEstadoFirmaInline('Solicitud enviada. Abriendo Adobe…', 'info');
+      pintarEstadoFirmaInline(window.auroFirmaMotorNuevo ? window.auroFirmaMotorNuevo.texto('Solicitud enviada. Abriendo Adobe…', 'Solicitud enviada. Elija «Automática» o «Manual» en la ventana de firma…') : 'Solicitud enviada. Abriendo Adobe…', 'info');
       resultado = await esperarFirma(texto(creada.id_solicitud), solicitud);
     }
 
@@ -3837,3 +3837,346 @@
   }));
 })();
 
+
+/* ============================================================
+   AUROSANAX FIRMA ELECTRÓNICA 4.0 — MOTOR NUEVO «AUROSANAX Firma»
+   (01/12/2026) ADHESIÓN APPEND-ONLY. No modifica los bloques 2.1 → 3.8.
+   ------------------------------------------------------------
+   - Solo actúa si se cumplen las DOS cosas:
+       1) el motor nuevo responde en ESTA computadora (127.0.0.1:48762), y
+       2) el interruptor del servidor (SCRIB 85) está en «NUEVO».
+     Si no, todo sigue exactamente igual que antes (motor actual, 8080).
+   - Engancha en un solo lugar (fetch), como IASYN 3.1: Receta, Certificado,
+     Orden médica y Recomendación usan el motor nuevo sin cambiar su lógica.
+   - Vínculo de un solo uso con el motor de ESTA computadora (V3): la firma
+     nunca se abre en otra PC. Se prepara al acercarse a «Firmar» (rápido).
+   - Aviso al motor para que tome la firma al instante (sin esperar su ciclo).
+   - Tarjeta de avance elegante (Enviando → Automática o Manual → Firmado).
+   - No toca: HTML del documento, QR, PDF de pantalla, paginación, Ver firmado.
+============================================================ */
+(function auroFirmaMotorNuevoV40(){
+  'use strict';
+  if(window.auroFirmaMotorNuevo) return;
+  if(typeof window.fetch !== 'function') return;
+
+  const VERSION = '4.0.0-motor-nuevo-48762';
+  const LOCAL = 'http://127.0.0.1:48762';
+  const MARCA = 'AUROSANAX_NUEVO';
+  const HEALTH_VIEJO = 'http://127.0.0.1:8080/health';
+  const VIGENCIA_MODO_MS = 60000;
+  const VIGENCIA_PREVINCULO_MS = 40000;
+  const fetchOriginal = window.fetch;
+
+  function texto(v){ return String(v === null || v === undefined ? '' : v).trim(); }
+  function apiUrl(){
+    try{ if(typeof API_URL !== 'undefined' && API_URL) return texto(API_URL); }catch(_e){}
+    if(window.API_URL) return texto(window.API_URL);
+    const input = document.getElementById('appsScriptUrl');
+    return input ? texto(input.value) : '';
+  }
+  function tokenSesion(){
+    try{ return texto(sessionStorage.getItem('aurosanax_seguridad_token')); }catch(_e){ return ''; }
+  }
+  function conTiempo(ms){
+    const c = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = c ? setTimeout(function(){ c.abort(); }, ms) : null;
+    return { signal:c ? c.signal : undefined, fin:function(){ if(t) clearTimeout(t); } };
+  }
+  async function erp(accion, data){
+    const url = apiUrl(), token = tokenSesion();
+    if(!url || !token) throw new Error('No hay conexión o sesión activa para firmar.');
+    const r = await fetchOriginal.call(window, url, {
+      method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, cache:'no-store',
+      body:JSON.stringify({accion:accion, data:Object.assign({}, data || {}, {token:token, motor_firma:MARCA})})
+    });
+    if(!r.ok) throw new Error('El servidor respondió HTTP ' + r.status + '.');
+    return r.json();
+  }
+
+  /* ---------- ¿Usar el motor nuevo en esta computadora? ---------- */
+  const modo = { local:null, localEn:0, servidor:'', servidorEn:0, promesa:null };
+  async function motorLocalResponde(){
+    const t = conTiempo(1200);
+    try{
+      const r = await fetchOriginal.call(window, LOCAL + '/iasyn/v3/despertar', {method:'POST', mode:'cors', cache:'no-store', signal:t.signal});
+      return !!(r && r.ok);
+    }catch(_e){ return false; }finally{ t.fin(); }
+  }
+  async function revisarModo(){
+    const local = await motorLocalResponde();
+    modo.local = local; modo.localEn = Date.now();
+    /* Sin motor nuevo en esta PC no se pregunta nada al servidor: cero costo. */
+    if(!local){ return false; }
+    try{
+      const j = await erp('obtenerEstadoFirmaElectronica', {});
+      modo.servidor = texto(j && j.motor_firma).toUpperCase() === 'NUEVO' ? 'NUEVO' : 'AURO';
+    }catch(_e){
+      if(!modo.servidor) modo.servidor = 'AURO';
+    }
+    modo.servidorEn = Date.now();
+    return enUsoAhora();
+  }
+  function enUsoAhora(){ return modo.local === true && modo.servidor === 'NUEVO'; }
+  function vigente(){ return modo.local !== null && Date.now() - modo.localEn < VIGENCIA_MODO_MS && (!modo.local || Date.now() - modo.servidorEn < VIGENCIA_MODO_MS); }
+  function actualizar(){
+    if(modo.promesa) return modo.promesa;
+    modo.promesa = revisarModo().catch(function(){ return false; }).finally(function(){ modo.promesa = null; });
+    return modo.promesa;
+  }
+  async function usarNuevo(){
+    if(!tokenSesion() || !apiUrl()) return false;
+    if(modo.local === null) return actualizar();       /* primera vez: esperar */
+    if(!vigente()) actualizar();                        /* después: al instante y se renueva en segundo plano */
+    return enUsoAhora();
+  }
+  function marcarMotorActual(){ modo.servidor = 'AURO'; modo.servidorEn = Date.now(); previnculo = null; }
+
+  /* ---------- vínculo de un solo uso con el motor de ESTA computadora ---------- */
+  let previnculo = null, previnculoPromesa = null;
+  async function vincularUnaVez(){
+    const reto = await erp('obtenerEstadoFirmaElectronica', {operacion_frontend:'INICIAR_VINCULO_LOCAL_V3'});
+    if(reto && reto.codigo === 'AURO_S85_MOTOR_CAMBIADO'){ marcarMotorActual(); throw Object.assign(new Error(reto.message), {motorCambiado:true}); }
+    const nonce = texto(reto && reto.nonce_vinculo_local_v3);
+    if(!reto || reto.success !== true || !/^[a-f0-9]{64}$/i.test(nonce)){
+      throw new Error(texto(reto && reto.message) || 'El servidor no inició la firma en esta computadora.');
+    }
+    const t = conTiempo(13000);
+    let r;
+    try{
+      r = await fetchOriginal.call(window, LOCAL + '/iasyn/v3/vincular', {
+        method:'POST', mode:'cors', cache:'no-store', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({nonce:nonce}), signal:t.signal
+      });
+    }catch(_e){
+      throw Object.assign(new Error('No se pudo comunicar con el motor de firma de ESTA computadora.'), {transitorio:true});
+    }finally{ t.fin(); }
+    if(!r.ok){
+      if(r.status === 403) throw new Error('El motor de firma rechazó esta página. En el Configurador ponga «Dominio del ERP» = ' + location.origin + '.');
+      throw Object.assign(new Error('El motor de esta computadora no confirmó la firma (HTTP ' + r.status + ').'), {transitorio:r.status === 409 || r.status >= 500});
+    }
+    const ok = await r.json().catch(function(){ return null; });
+    if(!ok || ok.success !== true || !ok.vinculado_local_v3 || !texto(ok.id_equipo)){
+      throw new Error('La identificación del motor local fue rechazada. No se enviará la firma a otra computadora.');
+    }
+    return {nonce:nonce, id_equipo:texto(ok.id_equipo), token:tokenSesion(), en:Date.now()};
+  }
+  async function vincular(){
+    for(let intento = 1; intento <= 2; intento++){
+      try{ return await vincularUnaVez(); }
+      catch(error){
+        if(!error || error.transitorio !== true || intento === 2) throw error;
+        await new Promise(function(r){ setTimeout(r, 300); });
+      }
+    }
+    throw new Error('No se confirmó el motor local.');
+  }
+  function previnculoVigente(margen){
+    return !!(previnculo && previnculo.token === tokenSesion() && Date.now() - previnculo.en < VIGENCIA_PREVINCULO_MS - (margen || 0));
+  }
+  function precalentar(){
+    if(previnculoPromesa) return previnculoPromesa;
+    if(previnculoVigente(10000)) return Promise.resolve(previnculo);
+    previnculoPromesa = vincular().then(function(v){ previnculo = v; return v; })
+      .catch(function(){ return null; }).finally(function(){ previnculoPromesa = null; });
+    return previnculoPromesa;
+  }
+  async function obtenerVinculo(){
+    if(previnculoPromesa){ try{ await previnculoPromesa; }catch(_e){} }
+    const listo = previnculoVigente(0) ? previnculo : null;
+    previnculo = null; /* un solo uso */
+    return listo || vincular();
+  }
+  let ultimoDespertar = 0;
+  function despertar(){
+    const ahora = Date.now();
+    if(ahora - ultimoDespertar < 400) return;
+    ultimoDespertar = ahora;
+    const t = conTiempo(1500);
+    fetchOriginal.call(window, LOCAL + '/iasyn/v3/despertar', {method:'POST', mode:'cors', cache:'no-store', signal:t.signal})
+      .catch(function(){}).finally(t.fin);
+  }
+
+  /* ---------- tarjeta de avance (solo con el motor nuevo) ---------- */
+  const NOMBRES = {RECETA:'Receta', CERTIFICADO:'Certificado', RECOMENDACION:'Recomendación', ORDEN_MEDICA:'Orden médica'};
+  const PASOS = [
+    {clave:'ENVIO', texto:'Enviando a la firma de esta computadora'},
+    {clave:'PENDIENTE', texto:'El motor de firma recibió el documento'},
+    {clave:'TOMADA', texto:'Elija «Automática» o «Manual» en la ventana de firma'},
+    {clave:'FIRMADO', texto:'Firmado y archivado'}
+  ];
+  const activas = {};
+  let tarjeta = null, ocultarEn = null;
+  function estilos(){
+    if(document.getElementById('auroFirmaNuevoEstilos')) return;
+    const s = document.createElement('style');
+    s.id = 'auroFirmaNuevoEstilos';
+    s.textContent =
+      '#auroFirmaNuevoAvance{position:fixed;right:18px;bottom:18px;z-index:2147483000;width:min(340px,calc(100vw - 36px));' +
+      'background:#fff;color:#1f2937;border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.08);' +
+      'border:1px solid rgba(15,23,42,.08);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;' +
+      'transform:translateY(12px);opacity:0;transition:opacity .2s ease,transform .2s ease}' +
+      '#auroFirmaNuevoAvance.visible{transform:none;opacity:1}' +
+      '#auroFirmaNuevoAvance .afn-cab{display:flex;align-items:center;gap:8px;padding:12px 14px 8px;font-weight:600}' +
+      '#auroFirmaNuevoAvance .afn-cab i{color:#0f766e;font-size:18px}' +
+      '#auroFirmaNuevoAvance .afn-doc{margin-left:auto;font-weight:500;color:#64748b;font-size:12px}' +
+      '#auroFirmaNuevoAvance ol{list-style:none;margin:0;padding:2px 14px 12px}' +
+      '#auroFirmaNuevoAvance li{display:flex;gap:8px;align-items:flex-start;padding:4px 0;color:#94a3b8}' +
+      '#auroFirmaNuevoAvance li .afn-p{flex:0 0 18px;height:18px;border-radius:50%;border:2px solid currentColor;margin-top:1px}' +
+      '#auroFirmaNuevoAvance li.hecho{color:#0f766e}' +
+      '#auroFirmaNuevoAvance li.hecho .afn-p{background:#0f766e;border-color:#0f766e;box-shadow:inset 0 0 0 3px #fff}' +
+      '#auroFirmaNuevoAvance li.actual{color:#1f2937;font-weight:600}' +
+      '#auroFirmaNuevoAvance li.actual .afn-p{border-color:#0f766e;border-right-color:transparent;animation:afnGiro .8s linear infinite}' +
+      '#auroFirmaNuevoAvance .afn-barra{height:3px;background:#e2e8f0}#auroFirmaNuevoAvance .afn-barra span{display:block;height:100%;background:#0f766e;transition:width .35s ease}' +
+      '#auroFirmaNuevoAvance.error .afn-cab i{color:#b91c1c}#auroFirmaNuevoAvance .afn-msg{padding:0 14px 12px;color:#b91c1c;font-size:13px}' +
+      '@keyframes afnGiro{to{transform:rotate(360deg)}}' +
+      '@media (prefers-reduced-motion:reduce){#auroFirmaNuevoAvance,#auroFirmaNuevoAvance li .afn-p{transition:none;animation:none}}';
+    document.head.appendChild(s);
+  }
+  function pintar(estado, tipo, mensaje){
+    try{
+      if(!document.body) return;
+      estilos();
+      if(!tarjeta){
+        tarjeta = document.createElement('div');
+        tarjeta.id = 'auroFirmaNuevoAvance';
+        tarjeta.setAttribute('role', 'status');
+        tarjeta.setAttribute('aria-live', 'polite');
+        document.body.appendChild(tarjeta);
+      }
+      if(ocultarEn){ clearTimeout(ocultarEn); ocultarEn = null; }
+      const final = ['FIRMADO','CANCELADA','ERROR','EXPIRADA'].indexOf(estado) !== -1;
+      const indice = estado === 'FIRMADO' ? PASOS.length : Math.max(0, PASOS.findIndex(function(p){ return p.clave === estado; }));
+      const error = final && estado !== 'FIRMADO';
+      tarjeta.className = 'visible' + (error ? ' error' : '');
+      const titulo = estado === 'FIRMADO' ? 'Documento firmado' : estado === 'CANCELADA' ? 'Firma cancelada' :
+        error ? 'No se completó la firma' : 'Firmando documento';
+      const icono = estado === 'FIRMADO' ? 'bi-patch-check-fill' : error || estado === 'CANCELADA' ? 'bi-x-circle-fill' : 'bi-shield-lock-fill';
+      const porcentaje = estado === 'FIRMADO' ? 100 : Math.round(((indice + 0.5) / PASOS.length) * 100);
+      tarjeta.innerHTML =
+        '<div class="afn-cab"><i class="bi ' + icono + '"></i><span>' + titulo + '</span><span class="afn-doc"></span></div>' +
+        (error || estado === 'CANCELADA' ? '<div class="afn-msg"></div>' :
+        '<ol>' + PASOS.map(function(p, i){
+          const clase = i < indice || estado === 'FIRMADO' ? 'hecho' : (i === indice ? 'actual' : '');
+          return '<li class="' + clase + '"><span class="afn-p"></span><span></span></li>';
+        }).join('') + '</ol>') +
+        '<div class="afn-barra"><span style="width:' + porcentaje + '%"></span></div>';
+      tarjeta.querySelector('.afn-doc').textContent = NOMBRES[tipo] || '';
+      const items = tarjeta.querySelectorAll('li > span:last-child');
+      PASOS.forEach(function(p, i){ if(items[i]) items[i].textContent = p.texto; });
+      const msg = tarjeta.querySelector('.afn-msg');
+      if(msg) msg.textContent = estado === 'CANCELADA' ? 'La solicitud se canceló. El documento no cambió.' : (mensaje || 'Vuelva a pulsar Firmar.');
+      if(final) ocultarEn = setTimeout(function(){ if(tarjeta) tarjeta.className = ''; }, estado === 'FIRMADO' ? 2600 : 6000);
+    }catch(_e){}
+  }
+
+  /* ---------- enganche único: fetch ---------- */
+  function cuerpoErp(input, init){
+    if(!init || typeof init.body !== 'string') return null;
+    if(texto(init.method || 'GET').toUpperCase() !== 'POST') return null;
+    const url = typeof input === 'string' ? input : (input && (input.url || input.href)) || '';
+    if(url !== apiUrl() && !/^https:\/\/script\.google\.com\/macros\/s\//.test(url)) return null;
+    if(init.body.indexOf('firmarDocumento') === -1 && init.body.indexOf('obtenerEstadoFirmaElectronica') === -1) return null;
+    let p;
+    try{ p = JSON.parse(init.body); }catch(_e){ return null; }
+    if(!p || !p.data || typeof p.data !== 'object') return null;
+    if(p.accion !== 'firmarDocumento' && p.accion !== 'obtenerEstadoFirmaElectronica') return null;
+    if(texto(p.data.operacion_agente)) return null;
+    return p;
+  }
+  function esHealthViejo(input, init){
+    const url = typeof input === 'string' ? input : (input && (input.url || input.href)) || '';
+    return url.indexOf(HEALTH_VIEJO) === 0 && texto((init && init.method) || 'GET').toUpperCase() === 'GET';
+  }
+  async function fetchMotorNuevo(input, init){
+    const args = arguments;
+    /* Identificación de la PC (usada por Orden y Recomendación): con el motor
+       nuevo en uso responde la identidad del motor nuevo, confirmada por el ERP. */
+    if(esHealthViejo(input, init)){
+      if(await usarNuevo()){
+        const v = await precalentar();
+        if(v && v.id_equipo){
+          return new Response(JSON.stringify({success:true, id_equipo:v.id_equipo, motor:MARCA, version:VERSION}),
+            {status:200, headers:{'Content-Type':'application/json'}});
+        }
+      }
+      return fetchOriginal.apply(window, args);
+    }
+    const p = cuerpoErp(input, init);
+    if(!p) return fetchOriginal.apply(window, args);
+    const op = texto(p.data.operacion_frontend).toUpperCase();
+    const esCrear = p.accion === 'firmarDocumento' && (!op || op === 'REABRIR') && !!(p.data.tipo_documento || p.data.id_solicitud);
+    const esConsulta = p.accion === 'obtenerEstadoFirmaElectronica' && !!texto(p.data.id_solicitud);
+    const esCancelar = p.accion === 'firmarDocumento' && op === 'CANCELAR';
+    /* La consulta general («¿hay motor?») va sin marca: el servidor ya cuenta el motor nuevo. */
+    if(!esCrear && !esConsulta && !esCancelar) return fetchOriginal.apply(window, args);
+    if(!(await usarNuevo())) return fetchOriginal.apply(window, args);
+
+    const tipo = texto(p.data.tipo_documento).toUpperCase();
+    const data = Object.assign({}, p.data, {motor_firma:MARCA});
+    if(esCrear){
+      pintar('ENVIO', tipo);
+      try{ Object.assign(data, {nonce_vinculo_local_v3:(await obtenerVinculo()).nonce}); }
+      catch(error){
+        pintar('ERROR', tipo, error && error.message);
+        if(error && error.motorCambiado) return fetchOriginal.apply(window, args);
+        throw error;
+      }
+    }
+    const nuevoInit = Object.assign({}, init, {body:JSON.stringify(Object.assign({}, p, {data:data}))});
+    const resp = await fetchOriginal.call(window, input, nuevoInit);
+    let j = null;
+    try{ j = await resp.clone().json(); }catch(_e){ j = null; }
+    if(j && j.codigo === 'AURO_S85_MOTOR_CAMBIADO'){ marcarMotorActual(); }
+    if(esCrear){
+      if(j && j.success === true && texto(j.id_solicitud)){
+        despertar();
+        setTimeout(despertar, 900);
+        activas[texto(j.id_solicitud)] = tipo;
+        pintar(texto(j.estado_firma).toUpperCase() === 'TOMADA' ? 'TOMADA' : 'PENDIENTE', tipo);
+      }else{
+        pintar('ERROR', tipo, j && j.message);
+      }
+    }else if(j && j.success === true && activas[texto(j.id_solicitud)]){
+      const estado = texto(j.estado_firma).toUpperCase();
+      pintar(estado, activas[texto(j.id_solicitud)], j.error);
+      if(['FIRMADO','CANCELADA','ERROR','EXPIRADA'].indexOf(estado) !== -1) delete activas[texto(j.id_solicitud)];
+    }
+    return resp;
+  }
+  window.fetch = fetchMotorNuevo;
+
+  /* ---------- rapidez: preparar todo al acercarse a «Firmar» ---------- */
+  function esBotonFirmar(objetivo){
+    const b = objetivo && objetivo.closest ? objetivo.closest('button,[role="button"]') : null;
+    if(!b || b.disabled) return false;
+    const t = String(b.textContent || '').toLowerCase();
+    return /\bfirmar\b/.test(t) && !/cancelar|ver |descargar|imprimir/.test(t);
+  }
+  let ultimoAcercamiento = 0;
+  async function alAcercarse(ev){
+    if(!esBotonFirmar(ev && ev.target)) return;
+    const ahora = Date.now();
+    if(ahora - ultimoAcercamiento < 3000) return;
+    ultimoAcercamiento = ahora;
+    if(await usarNuevo()) precalentar();
+  }
+  try{
+    document.addEventListener('pointerover', alAcercarse, {passive:true, capture:true});
+    document.addEventListener('touchstart', alAcercarse, {passive:true, capture:true});
+    document.addEventListener('focusin', alAcercarse, true);
+  }catch(_e){}
+  function precargar(){ if(tokenSesion() && apiUrl() && (modo.local === null || !vigente())) actualizar(); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(precargar, 400); }, {once:true});
+  else setTimeout(precargar, 400);
+
+  window.auroFirmaMotorNuevo = Object.freeze({
+    version:VERSION,
+    get enUso(){ return enUsoAhora(); },
+    usarNuevo:usarNuevo,
+    actualizar:actualizar,
+    precalentar:precalentar,
+    despertar:despertar,
+    texto:function(actual, nuevo){ return enUsoAhora() ? nuevo : actual; }
+  });
+  try{ window.dispatchEvent(new CustomEvent('aurosanax:firma-motor-nuevo-listo', {detail:{version:VERSION}})); }catch(_e){}
+})();

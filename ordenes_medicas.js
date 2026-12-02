@@ -1854,7 +1854,7 @@ async function solicitarFirmaOrden(id){
     proceso.id_solicitud=txt(r.id_solicitud);
     if(!proceso.id_solicitud) throw Error('El servidor no devolvió id_solicitud. Verifique el estado remoto antes de reintentar.');
     render();
-    aviso('Solicitud creada. Puede firmar el PDF en Adobe o cancelar la solicitud desde aquí.');
+    aviso(window.auroFirmaMotorNuevo?window.auroFirmaMotorNuevo.texto('Solicitud creada. Puede firmar el PDF en Adobe o cancelar la solicitud desde aquí.','Solicitud enviada. Elija «Automática» o «Manual» en la ventana de firma, o cancele desde aquí.'):'Solicitud creada. Puede firmar el PDF en Adobe o cancelar la solicitud desde aquí.');
     const inicio=Date.now();
     while(Date.now()-inicio<35*60*1000){
       if(proceso.cancelado){resultadoFinal=true;return;}
@@ -1886,7 +1886,7 @@ async function solicitarFirmaOrden(id){
         resultadoFinal=true;
         throw Error(txt(estado.error)||'La firma terminó en estado '+valor+'.');
       }
-      if(valor==='TOMADA') aviso('Adobe está abierto. Firme y guarde el PDF, o utilice Cancelar firma.');
+      if(valor==='TOMADA') aviso(window.auroFirmaMotorNuevo?window.auroFirmaMotorNuevo.texto('Adobe está abierto. Firme y guarde el PDF, o utilice Cancelar firma.','Firmando en esta computadora: elija «Automática» o «Manual» en la ventana de firma, o utilice Cancelar firma.'):'Adobe está abierto. Firme y guarde el PDF, o utilice Cancelar firma.');
     }
     throw Error('Se agotó la espera local. La solicitud podría seguir pendiente; cancele o verifique su estado antes de intentar otra firma.');
   }catch(e){
