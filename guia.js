@@ -36,18 +36,53 @@ CONTRATO ANTIRREGRESIVO
     try{
       const raw=window.localStorage.getItem(PREF_KEY);
       const p=raw?JSON.parse(raw):{};
+      /* AUROSANAX · de IASYN 2.1.1: tres modos — 'una' (recomendado: una vez por módulo en cada sesión),
+         'siempre' y 'nunca'. Si no hay modo guardado, se usa 'una'. */
+      const modo=['una','siempre','nunca'].includes(p.modo)?p.modo:'una';
       return {
-        activa:p.activa!==false,
+        modo:modo,
+        activa:modo!=='nunca',
         x:Number.isFinite(Number(p.x))?Number(p.x):null,
         y:Number.isFinite(Number(p.y))?Number(p.y):null
       };
-    }catch(_e){ return {activa:true,x:null,y:null}; }
+    }catch(_e){ return {modo:'una',activa:true,x:null,y:null}; }
+  }
+
+  /* AUROSANAX · de IASYN 2.1.1: módulos ya mostrados (o cerrados con la ✕) en esta sesión de usuario. */
+  const VISTOS_KEY='iasyn2_guia_vistos_v1';
+  const AVISOS_IMPORTANTES=new Set(['pacientes','historia']);
+  function sesionActual(){
+    try{
+      const s=window.IASYN_SEGURIDAD||window.AUROSANAX_SEGURIDAD;
+      const t=s&&typeof s.obtenerToken==='function'?String(s.obtenerToken()||''):'';
+      return t?t.slice(-12):'sin-sesion';
+    }catch(_e){ return 'sin-sesion'; }
+  }
+  function leerVistos(){
+    try{
+      const raw=window.sessionStorage.getItem(VISTOS_KEY);
+      const v=raw?JSON.parse(raw):null;
+      if(!v||v.s!==sesionActual()||!Array.isArray(v.ids))return new Set();
+      return new Set(v.ids);
+    }catch(_e){ return new Set(); }
+  }
+  function marcarVisto(id){
+    try{
+      const v=leerVistos();v.add(id);
+      window.sessionStorage.setItem(VISTOS_KEY,JSON.stringify({s:sesionActual(),ids:[...v]}));
+    }catch(_e){}
+  }
+  function debeAbrirse(id){
+    const modo=preferencias.modo||'una';
+    if(modo==='nunca')return false;
+    if(modo==='siempre'||AVISOS_IMPORTANTES.has(id))return true;
+    return !leerVistos().has(id);
   }
 
   function guardarPreferencias(){
     try{
       window.localStorage.setItem(PREF_KEY,JSON.stringify({
-        activa:preferencias.activa!==false,
+        modo:preferencias.modo||'una',
         x:Number.isFinite(preferencias.x)?preferencias.x:null,
         y:Number.isFinite(preferencias.y)?preferencias.y:null
       }));
@@ -137,6 +172,9 @@ CONTRATO ANTIRREGRESIVO
         font-weight:900;cursor:pointer
       }
       .auro-guia-switch[data-activa="true"]{background:#fdf4ff;color:#86198f;border-color:rgba(192,38,211,.45)}
+      .auro-guia-switch{display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background .18s,color .18s,border-color .18s}
+      .auro-guia-switch::before{content:"";width:9px;height:9px;border-radius:50%;background:#cbd5e1;box-shadow:0 0 0 3px rgba(203,213,225,.35)}
+      .auro-guia-switch[data-activa="true"]::before{background:#c026d3;box-shadow:0 0 0 3px rgba(192,38,211,.18)}
 
       /* Estado cerrado: avatar mínimo, no pastilla horizontal. */
       .auro-guia-launcher{
@@ -314,7 +352,7 @@ CONTRATO ANTIRREGRESIVO
     const toggle=document.createElement('button'); toggle.type='button'; toggle.className='auro-guia-btn'; toggle.setAttribute('aria-expanded','false');
     actions.append(toggle);
     const mode=document.createElement('div'); mode.className='auro-guia-mode';
-    const modeLabel=document.createElement('span'); modeLabel.textContent='Asistente';
+    const modeLabel=document.createElement('span'); modeLabel.textContent='Abrir solo';
     const modeSwitch=document.createElement('button'); modeSwitch.type='button'; modeSwitch.className='auro-guia-switch';
     mode.append(modeLabel,modeSwitch);
     body.append(summary,next,detail,actions,mode); card.append(top,body);
@@ -342,43 +380,54 @@ CONTRATO ANTIRREGRESIVO
     n.toggle.textContent=r.expandida?c.etiquetaCerrar:c.etiquetaAbrir;
     n.toggle.setAttribute('aria-expanded',r.expandida?'true':'false');
     n.toggle.hidden=!c.expandible || !c.detalle;n.actions.hidden=n.toggle.hidden;
-    const activa=preferencias.activa!==false;
+    const modo=preferencias.modo||'una';
+    const activa=modo!=='nunca';
     n.modeSwitch.dataset.activa=activa?'true':'false';
-    n.modeSwitch.textContent=activa?'ACTIVO':'INACTIVO';
+    n.modeSwitch.dataset.modo=modo;
+    n.modeSwitch.textContent=modo==='siempre'?'Siempre':modo==='nunca'?'Nunca':'Una vez por módulo';
+    n.modeSwitch.title=modo==='siempre'?'Se abre cada vez que entra a un módulo. Pulse para cambiar.':modo==='nunca'?'No se abre solo; use el robotito. Pulse para cambiar.':'Se abre la primera vez que entra a cada módulo en esta sesión. Pulse para cambiar.';
     n.modeSwitch.setAttribute('aria-pressed',activa?'true':'false');
     n.launcher.dataset.activa=activa?'true':'false';
-    n.launcher.setAttribute('title',activa?'Asistente activo':'Asistente inactivo');
-    n.launcher.setAttribute('aria-label',(activa?'Asistente activo. ':'Asistente inactivo. ')+'Abrir o mover Asistente AUROSANAX');
+    n.launcher.setAttribute('title','Abrir ayuda del Asistente AUROSANAX');
+    n.launcher.setAttribute('aria-label','Abrir o mover la ayuda del Asistente AUROSANAX');
     if(r.oculta){ n.card.style.display='none';n.launcher.classList.add('is-visible'); }
     else{ n.card.style.display='';n.launcher.classList.remove('is-visible'); }
   }
 
   function montar(id,_contenedor,config){
     const clave=texto(id,'');if(!clave)return null;
+    const anterior=activo; /* AUROSANAX · de IASYN 2.1.1: para saber si se está ENTRANDO a otro módulo */
     const h=host();ocultarOtros(clave);activo=clave;
     let r=mounts.get(clave);
     if(!r){
       const nodes=crearNodo(clave);
-      r={id:clave,nodes,config:normalizar(config),expandida:false,oculta:false};
+      r={id:clave,nodes,config:normalizar(config),expandida:false,oculta:!debeAbrirse(clave)};
       activarArrastre(r);
       activarArrastreLauncher(r);
       nodes.toggle.addEventListener('click',function(){r.expandida=!r.expandida;pintar(r);});
-      nodes.close.addEventListener('click',function(){r.oculta=true;pintar(r);});
+      nodes.close.addEventListener('click',function(){
+        /* AUROSANAX · de IASYN 2.1.1: la ✕ cierra este módulo en esta sesión; NO cambia el modo elegido. */
+        r.oculta=true;marcarVisto(r.id);pintar(r);
+      });
       nodes.modeSwitch.addEventListener('click',function(){
-        preferencias.activa=!(preferencias.activa!==false);
+        const orden=['una','siempre','nunca'];
+        const i=orden.indexOf(preferencias.modo||'una');
+        preferencias.modo=orden[(i+1)%orden.length];
+        preferencias.activa=preferencias.modo!=='nunca';
         guardarPreferencias();
         pintar(r);
       });
       h.append(nodes.card,nodes.launcher);mounts.set(clave,r);
     }else{
-      r.config=normalizar(config);r.expandida=r.config.expandida;r.oculta=false;
+      r.config=normalizar(config);r.expandida=r.config.expandida;if(debeAbrirse(clave))r.oculta=false;else if(anterior!==clave)r.oculta=true;
     }
+    if(!r.oculta)marcarVisto(clave);
     pintar(r);return r.nodes.card;
   }
 
   function actualizar(id,config){
     const r=mounts.get(texto(id,''));if(!r)return false;
-    ocultarOtros(r.id);activo=r.id;r.config=normalizar(Object.assign({},r.config,config||{}));r.oculta=false;pintar(r);return true;
+    ocultarOtros(r.id);activo=r.id;r.config=normalizar(Object.assign({},r.config,config||{}));if(debeAbrirse(r.id))r.oculta=false;if(!r.oculta)marcarVisto(r.id);pintar(r);return true;
   }
   function mostrar(id){ const r=mounts.get(texto(id,''));if(!r)return false;ocultarOtros(r.id);activo=r.id;r.oculta=false;pintar(r);return true; }
   function ocultar(id){ const r=mounts.get(texto(id,''));if(!r)return false;r.oculta=true;posicionPredeterminada(host());pintar(r);return true; }
@@ -393,7 +442,10 @@ CONTRATO ANTIRREGRESIVO
       const id=texto(d.id,'');if(!id)return;
       const existente=mounts.get(id);
       if(preferencias.activa===false){
-        if(existente){ existente.config=normalizar(d.config||{}); existente.oculta=true; pintar(existente); }
+        /* AUROSANAX · de IASYN 2.1.0: con «No» se prepara la ayuda del módulo actual, pero cerrada (solo el robotito).
+           Si el usuario ya la tenía abierta, solo se actualiza el texto. */
+        if(existente){ existente.config=normalizar(d.config||{}); }
+        montar(id,null,d.config||{});
         return;
       }
       montar(id,null,d.config||{});
@@ -584,7 +636,7 @@ CONTRATO ANTIRREGRESIVO
 
   function orientarEntradaDiagnostico(){
     try{
-      if(preferencias.activa===false)return;
+      /* AUROSANAX · de IASYN 2.1.1: aunque no se abra solo, se prepara la ayuda del módulo (robotito). */
       const pantalla=document.getElementById('hc_diagnostico');
       if(!pantalla || !pantalla.classList.contains('active'))return;
 
