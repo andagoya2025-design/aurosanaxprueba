@@ -885,14 +885,18 @@ async function apiGet(accion, params){
         // Una sola consulta trae centro, médicos, servicios y horarios disponibles.
         // Ya no se descargan las listas de pacientes ni de citas.
         let inicio = null;
+        const pedidoInicio = apiGet('auroCitaWebInicio');
+        pedidoInicio.catch(() => {});
+        if(typeof auroInicioDesdeMemoria === 'function') await auroInicioDesdeMemoria();
         try{
-          const r = await apiGet('auroCitaWebInicio');
+          const r = await pedidoInicio;
           if(r && r.success === true && Array.isArray(r.medicos) && Array.isArray(r.disponibilidad)) inicio = r;
         }catch(errInicio){
           console.warn('Carga única no disponible; se usa la carga anterior.', errInicio);
         }
 
         if(inicio){
+          if(typeof auroGuardarInicioEnMemoria === 'function') auroGuardarInicioEnMemoria(inicio);
           aplicarConfiguracionSiCambio(inicio.configuracion);
           medicos = inicio.medicos;
           disponibilidad = inicio.disponibilidad;
@@ -996,6 +1000,7 @@ async function apiGet(accion, params){
       const selServicio = document.getElementById('servicio');
       const idMedico = document.getElementById('id_medico')?.value || '';
       if(!selServicio) return;
+      const servicioPrevio = selServicio.value;
 
       serviciosMedico = [];
       selServicio.disabled = true;
@@ -1033,6 +1038,7 @@ async function apiGet(accion, params){
           return '<option value="' + escHtml(nombre) + '">' + escHtml(nombre) + '</option>';
         }).join('');
 
+        if(servicioPrevio && serviciosMedico.some(s => nombreServicioVista(s) === servicioPrevio)) selServicio.value = servicioPrevio;
         selServicio.disabled = false;
         actualizarResumenSeleccion();
       }catch(e){
@@ -1726,6 +1732,15 @@ async function apiGet(accion, params){
     .btn-line{border-radius:999px}
     .calendar-top b{font-size:18px}
     .form-control,.form-select{border-color:#f2c8dc;background-color:#fff8fb;min-height:48px;font-size:16px}
+    /* Espera elegante mientras responde el servidor (solo vista; con «reducir movimiento» queda quieta) */
+    @keyframes auroBrillo{0%{background-position:-240px 0}100%{background-position:calc(240px + 100%) 0}}
+    @keyframes auroLatido{50%{opacity:.25}}
+    body:has(#loadingSlots.show) #id_medico:has(> option:only-child),
+    body:has(#loadingSlots.show) #auroServiciosChips:empty{color:transparent;background:linear-gradient(90deg,#fdf2f8 0,#ffffff 50%,#fdf2f8 100%) #fdf2f8;background-size:240px 100%;animation:auroBrillo 1.1s infinite linear;border-color:#f2c8dc}
+    body:has(#loadingSlots.show) #auroServiciosChips:empty{display:block;height:60px;border:1.5px solid #f2c8dc;border-radius:16px}
+    body:has(#loadingSlots.show) #servicio:not(.auro-oculto){display:none}
+    body:has(#loadingSlots.show) #miniCalendarGrid{animation:auroLatido 1.2s infinite ease-in-out}
+    @media(prefers-reduced-motion:reduce){body:has(#loadingSlots.show) *{animation:none!important}}
     @media(max-width:920px){
       .hero{padding:18px 20px;border-radius:0 0 26px 26px}
       .hero p,.hero .pill,.hero .steps,.hero .center-contact,.hero:after{display:none}
@@ -1860,6 +1875,33 @@ async function apiGet(accion, params){
         if(b) auroServElegir(b.getAttribute('data-v'));
       });
     })();
+
+    /* Memoria del formulario en el navegador de la paciente: SOLO centro, médicos y servicios (nunca horarios
+       ni datos de pacientes). Vale 7 días; siempre se reemplaza por la respuesta fresca del servidor. */
+    const AURO_MEMORIA_CITA = 'aurosanax_cita_inicio_v1';
+    async function auroInicioDesdeMemoria(){
+      if(Array.isArray(medicos) && medicos.length) return;
+      let m = null;
+      try{ m = JSON.parse(localStorage.getItem(AURO_MEMORIA_CITA) || 'null'); }catch(e){ m = null; }
+      if(!m || !Array.isArray(m.medicos) || !m.medicos.length || (Date.now() - Number(m.t || 0)) > 7 * 864e5) return;
+      try{
+        if(m.configuracion) aplicarConfiguracionSiCambio(m.configuracion);
+        medicos = m.medicos;
+        serviciosPorMedicoCache = m.servicios_por_medico && typeof m.servicios_por_medico === 'object' ? m.servicios_por_medico : null;
+        renderMedicos();
+        if(serviciosPorMedicoCache) await cargarServiciosMedico();
+      }catch(e){ console.warn('Memoria del formulario no usada.', e); }
+    }
+    function auroGuardarInicioEnMemoria(r){
+      try{
+        localStorage.setItem(AURO_MEMORIA_CITA, JSON.stringify({
+          t: Date.now(),
+          configuracion: r.configuracion || null,
+          medicos: Array.isArray(r.medicos) ? r.medicos : [],
+          servicios_por_medico: r.servicios_por_medico && typeof r.servicios_por_medico === 'object' ? r.servicios_por_medico : null
+        }));
+      }catch(e){}
+    }
 
     /* Si el día elegido no tiene turnos para el médico, abre el primer día que sí tiene (desde hoy). */
     function auroIrPrimerDiaConHoras(){
