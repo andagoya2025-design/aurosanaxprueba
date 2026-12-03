@@ -1,5 +1,6 @@
 /* ============================================================
-   AUROSANAX · modulos.js · 1.0.0 (03/12/2026)
+   AUROSANAX · modulos.js · 1.1.0 (03/12/2026)
+   1.1.0: tarjeta «Recetas y documentos» (edad, representante y peso en recetas de menores).
    Encender / suspender módulos de la historia clínica desde Configuración.
    - Vale para toda la clínica. Por defecto TODOS encendidos.
    - Apagado: el módulo desaparece del menú «Atención activa» y de las
@@ -76,9 +77,45 @@ function pintarTarjeta(){
     (pantalla.querySelector('.cardx')||pantalla).insertAdjacentElement('afterend',box);
   }
   box.innerHTML=`<h5 class="fw-bold mb-1"><i class="bi bi-toggles me-2"></i>Módulos de la historia clínica</h5><p class="text-muted mb-3">Encienda o suspenda módulos para toda la clínica. Suspender solo los oculta: <b>no se borra ningún dato</b>.</p><div class="aum-lista">${MODULOS.map(m=>{const on=activo(m.id);return `<div class="aum-item ${on?'':'off'}"><div><b><i class="bi ${m.icono} me-1"></i>${m.nombre}</b><small>${on?'Encendido':'Suspendido'} · ${m.desc}</small></div><label class="aum-switch" title="${on?'Suspender':'Encender'} ${m.nombre}"><input type="checkbox" data-modulo="${m.id}" ${on?'checked':''}><span class="aum-slider"></span></label></div>`}).join('')}</div>`;
-  box.querySelectorAll('input[data-modulo]').forEach(i=>i.addEventListener('change',()=>cambiar(i.dataset.modulo,i.checked)))
+  box.querySelectorAll('input[data-modulo]').forEach(i=>i.addEventListener('change',()=>cambiar(i.dataset.modulo,i.checked)));
+  pintarTarjetaRecetas()
 }
-window.AuroModulos={version:'1.0.0',activo,aplicar,cargar,lista:()=>MODULOS.map(m=>({id:m.id,nombre:m.nombre,activo:activo(m.id)}))};
+/* ---------- Recetas y documentos (solo administrador) ---------- */
+const OPC_RECETA=[
+  {clave:'documentos_edad_formato',titulo:'Edad en recetas y documentos',def:'ANIOS',desc:'En menores de 2 años siempre sale en meses y días.',ops:[['ANIOS','Solo años (ej. 45 años)'],['ANIOS_MESES','Años y meses (ej. 45 años 3 meses)'],['COMPLETA','Años, meses y días (ej. 45 años 3 meses 12 días)']]},
+  {clave:'receta_menores_representante',titulo:'Representante en la receta de un menor',def:'MENORES_12',desc:'De 12 a 17 años cuenta si en Pediatría se anotó quién lo acompaña hoy.',ops:[['MENORES_12','Menores de 12 siempre · de 12 a 17 solo si vino acompañado'],['TODOS_MENORES','En todos los menores de 18'],['NUNCA','Nunca']]},
+  {clave:'receta_menores_peso',titulo:'Peso en la receta de un menor',def:'MENORES_12',desc:'Se toma del Examen físico de la misma atención.',ops:[['MENORES_12','Menores de 12 años'],['TODOS_MENORES','En todos los menores de 18'],['NUNCA','Nunca']]}
+];
+function valorReceta(o){const c=config||window.auroConfiguracionCentro||{};const v=txt(c[o.clave]).toUpperCase();return o.ops.some(x=>x[0]===v)?v:o.def}
+async function guardarReceta(clave,valor,sel){
+  const o=OPC_RECETA.find(x=>x.clave===clave);if(!o)return;
+  sel.disabled=true;
+  try{
+    const r=await fetch(api(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({accion:'guardarConfiguracion',data:{clave,valor,descripcion:o.titulo,modulo:'recetas',tipo_dato:'texto',estado:'Activo'}})});
+    let j=null;try{j=await r.json()}catch(_){}
+    if(!j||j.success===false)throw new Error((j&&j.message)||'El servidor no confirmó el cambio.');
+    config=Object.assign({},config||{},{[clave]:valor});
+    if(window.auroConfiguracionCentro&&typeof window.auroConfiguracionCentro==='object')window.auroConfiguracionCentro[clave]=valor;
+    if(typeof window.auroAvisoPremiumV1==='function')window.auroAvisoPremiumV1('Guardado: '+o.titulo+'.');
+  }catch(e){
+    sel.value=valorReceta(o);
+    if(typeof window.auroAvisoPremiumV1==='function')window.auroAvisoPremiumV1('No se guardó el cambio: '+e.message,{titulo:'Recetas',icono:'❌',color:'#b91c1c'});
+  }finally{sel.disabled=false}
+}
+function pintarTarjetaRecetas(){
+  const pantalla=document.getElementById('configuracion');if(!pantalla)return;
+  let box=document.getElementById('auroRecetasConfigCard');
+  if(rol()!=='ADMINISTRADOR'){if(box)box.remove();return}
+  const ancla=document.getElementById('auroModulosCard');if(!ancla)return;
+  if(!box){
+    if(!document.getElementById('auroRecetasConfigCSS')){const st=document.createElement('style');st.id='auroRecetasConfigCSS';st.textContent='#auroRecetasConfigCard{margin-top:16px}#auroRecetasConfigCard .arc-lista{display:grid;gap:10px}#auroRecetasConfigCard .arc-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;align-items:center;border:1px solid #e5e7eb;border-radius:16px;padding:12px 14px;background:#fff}#auroRecetasConfigCard .arc-item b{display:block}#auroRecetasConfigCard .arc-item small{color:#64748b}#auroRecetasConfigCard select{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font-size:14px}@media(max-width:760px){#auroRecetasConfigCard .arc-item{grid-template-columns:minmax(0,1fr)}}';document.head.appendChild(st)}
+    box=document.createElement('div');box.id='auroRecetasConfigCard';box.className='cardx p-4';
+    ancla.insertAdjacentElement('afterend',box);
+  }
+  box.innerHTML=`<h5 class="fw-bold mb-1"><i class="bi bi-prescription2 me-2"></i>Recetas y documentos</h5><p class="text-muted mb-3">Cómo sale la edad y qué datos se agregan en la receta de un menor. A los adultos solo les afecta el formato de la edad.</p><div class="arc-lista">${OPC_RECETA.map(o=>{const v=valorReceta(o);return `<div class="arc-item"><div><b>${o.titulo}</b><small>${o.desc}</small></div><select data-clave="${o.clave}" aria-label="${o.titulo}">${o.ops.map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('')}</select></div>`}).join('')}</div>`;
+  box.querySelectorAll('select[data-clave]').forEach(sel=>sel.addEventListener('change',()=>guardarReceta(sel.dataset.clave,sel.value,sel)))
+}
+window.AuroModulos={version:'1.1.0',activo,aplicar,cargar,lista:()=>MODULOS.map(m=>({id:m.id,nombre:m.nombre,activo:activo(m.id)}))};
 function iniciar(){
   aplicar();
   /* VELOCIDAD: usa la configuración que la página ya carga; solo la pide si a los 10 s no llegó. */

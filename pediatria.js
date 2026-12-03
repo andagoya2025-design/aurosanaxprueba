@@ -18,7 +18,7 @@
 (function(){
 'use strict';
 const MODULO='AUROSANAX_PEDIATRIA_V1';
-const VERSION='20261203_pediatria_v1_1_0';
+const VERSION='20261203_pediatria_v1_2_0';
 let registroActual=null,cargando=false,guardando=false,ultimoIdAtencion='',contextoSeleccionado=null;
 let fichaServidor={paciente:null,historia:null},cambiosUsuario=false,firmaBase='',firmaBaseNacimiento='',firmaBaseRepresentante='',historialPaciente=[],cargaSeq=0;
 const $=id=>document.getElementById(id), txt=v=>String(v??'').trim();
@@ -75,7 +75,7 @@ function edadDesde(nacimiento,fecha){
   if(d<0){meses--;d+=new Date(b.getFullYear(),b.getMonth(),0).getDate()}
   if(meses<0){anios--;meses+=12}
   const totalMeses=dias/30.4375;
-  const texto=anios>0?`${anios} a ${meses} m`:(meses>0?`${meses} m ${d} d`:`${dias} d`);
+  const pl=(n,u,v)=>`${n} ${n===1?u:v}`;const texto=anios>0?[pl(anios,'año','años'),meses?pl(meses,'mes','meses'):''].filter(Boolean).join(' '):(meses>0?[pl(meses,'mes','meses'),d?pl(d,'día','días'):''].filter(Boolean).join(' '):pl(dias,'día','días'));
   return{dias,meses:Math.round(totalMeses*100)/100,mesesCal:anios*12+meses+d/31,texto,anios}
 }
 function etapaPorEdad(e){if(!e)return '';if(e.dias<=28)return 'Recién nacido';if(e.anios<1)return 'Lactante menor';if(e.anios<2)return 'Lactante mayor';if(e.anios<5)return 'Preescolar';if(e.anios<10)return 'Escolar';if(e.anios<18)return 'Adolescente';return 'Adulto'}
@@ -162,7 +162,7 @@ function estilos(){if($('auroPediatriaCSS'))return;const s=document.createElemen
 #pediatria .ped-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 #pediatria .ped-item{border:1px solid #e5e7eb;background:#fff;border-radius:14px;padding:10px;min-width:0}
 #pediatria .ped-item small{display:block;color:#6b7280;text-transform:uppercase;font-size:10px;font-weight:850}#pediatria .ped-item b{font-size:13px;word-break:break-word}
-#pediatria .ped-panel{border:1px solid #e5e7eb;border-radius:20px;padding:16px;background:#fff}
+#pediatria .ped-panel{border:1px solid #e5e7eb;border-radius:20px;padding:16px;background:#fff}#pediatria .ped-dosis-base{padding:8px 12px;border:1px dashed #cbd5e1;border-radius:12px;color:#334155;background:#f8fafc;font-size:14px}#pediatria .ped-dosis-resultado:empty{display:none}#pediatria .ped-dosis-resultado{margin-top:12px;border:1px solid #fde68a;background:#fffbeb;border-radius:14px;padding:12px 14px;color:#1f2937;font-size:14px;line-height:1.45}#pediatria .ped-dosis-resultado b{color:#7a174f}#pediatria .ped-dosis-resultado .ped-dosis-aviso{display:block;margin-top:8px;font-size:12px;color:#92400e}#pediatria .ped-dosis-resultado ul{margin:6px 0 0;padding-left:18px}
 #pediatria .ped-title{font-weight:900;margin-bottom:12px;display:flex;align-items:center;gap:8px}#pediatria .ped-title i{color:#0e7490}
 #pediatria .ped-title .ped-note{font-weight:650;font-size:12px;color:#64748b;margin-left:auto}
 #pediatria .ped-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -210,7 +210,7 @@ function renderizar(){
 <div class="col-md-2"><label class="form-label fw-bold">Parentesco</label>${sel('pedRepParentesco',['Madre','Padre','Tutor legal','Abuela','Abuelo','Otro'],'Seleccionar')}</div>
 <div class="col-md-2"><label class="form-label fw-bold">Cédula del representante</label><input id="pedRepDocumento" class="form-control" inputmode="numeric"></div>
 <div class="col-md-2"><label class="form-label fw-bold">Teléfono / WhatsApp</label><input id="pedRepTelefono" class="form-control" inputmode="tel"></div>
-<div class="col-md-6"><label class="form-label fw-bold">Hoy lo acompaña</label><input id="pedAcompNombre" class="form-control" placeholder="Si es otra persona"></div>
+<div class="col-md-6"><label class="form-label fw-bold">Hoy lo acompaña</label><input id="pedAcompNombre" class="form-control" placeholder="Vacío si vino solo"></div>
 <div class="col-md-6"><label class="form-label fw-bold">Parentesco del acompañante</label><input id="pedAcompParentesco" class="form-control"></div></div></div>
 
 <div class="ped-panel"><div class="ped-title"><i class="bi bi-stars"></i>Nacimiento<span class="ped-note">Se llena una vez; se guarda en la historia clínica</span></div><div class="row g-3">
@@ -255,6 +255,10 @@ function renderizar(){
 <button type="button" class="ped-soft mt-2" id="pedBtnAgregarVacuna"><i class="bi bi-plus-lg me-1"></i>Agregar vacuna aplicada o registrada hoy</button>
 <div class="mt-3"><button type="button" class="ped-soft" id="pedBtnCarnet"><i class="bi bi-card-checklist me-1"></i>Ver carnet de vacunas y controles</button><div id="pedCarnet" class="mt-2"></div></div></div>
 
+<div class="ped-panel ped-dosis"><div class="ped-title"><i class="bi bi-capsule"></i>Dosis de referencia por peso<span class="ped-note">Por validar por la doctora · no se copia a la receta</span></div>
+<div class="row g-3"><div class="col-md-6"><label class="form-label fw-bold">Medicamento</label><select id="pedDosisMed" class="form-select"><option value="">Seleccione…</option></select></div>
+<div class="col-md-6"><label class="form-label fw-bold">Peso y edad que se usan</label><div id="pedDosisBase" class="ped-dosis-base">—</div></div></div>
+<div id="pedDosisResultado" class="ped-dosis-resultado" aria-live="polite"></div></div>
 <div class="ped-panel"><div class="ped-title"><i class="bi bi-shield-exclamation"></i>Protección</div>
 ${chk('pedSospechaMaltrato','Sospecha de violencia o maltrato')}
 <div id="pedAvisoMaltrato" class="ped-alert danger mt-2">Llene el Formulario 094 del MSP y notifique a la Fiscalía o a la Junta Cantonal de Protección de Derechos.</div>
@@ -269,9 +273,10 @@ ${chk('pedSospechaMaltrato','Sospecha de violencia o maltrato')}
   $('pedBtnCalcular')?.addEventListener('click',()=>{calcularCrecimiento(true);cambiosUsuario=true});
   $('pedBtnAgregarVacuna')?.addEventListener('click',()=>{agregarFilaVacuna({fecha:fechaHoy(),lugar:'Este establecimiento'});cambiosUsuario=true});
   $('pedBtnCarnet')?.addEventListener('click',mostrarCarnet);
+  llenarDosis();$('pedDosisMed')?.addEventListener('change',pintarDosis);$('hcPeso')?.addEventListener('input',pintarDosis);
   sec.addEventListener('change',ev=>{const id=ev.target?.id||'';if(id.startsWith('pedSigno_'))pintarAlertas();if(id==='pedSospechaMaltrato')pintarAlertas();if(id==='pedPc')calcularCrecimiento(false)});
-  sec.addEventListener('input',ev=>{const e=ev.target;if(e&&e.matches('input,select,textarea')&&!e.readOnly&&!e.disabled){cambiosUsuario=true;pintarBarra()}});
-  sec.addEventListener('change',ev=>{const e=ev.target;if(e&&e.matches('input,select,textarea')&&!e.readOnly&&!e.disabled){cambiosUsuario=true;pintarBarra()}});
+  sec.addEventListener('input',ev=>{const e=ev.target;if(e&&e.matches('input,select,textarea')&&!e.readOnly&&!e.disabled&&!e.closest('.ped-dosis')){cambiosUsuario=true;pintarBarra()}});
+  sec.addEventListener('change',ev=>{const e=ev.target;if(e&&e.matches('input,select,textarea')&&!e.readOnly&&!e.disabled&&!e.closest('.ped-dosis')){cambiosUsuario=true;pintarBarra()}});
   pintarAlertas();return true
 }
 function agregarFilaVacuna(v){
@@ -391,7 +396,7 @@ async function guardar(){
   guardando=true;botonGuardar('guardando');const hechos=[];
   try{
     if(cambiaPed){const r=construir();const j=await post(r.id_pediatria?'editarPediatria':'guardarPediatria',r);r.id_pediatria=txt(j.id||r.id_pediatria);registroActual=Object.assign({},registroActual||{},r);firmaBase=firma();hechos.push('Pediatría')}
-    if(cambiaRep){await post('editarPaciente',Object.assign({id_paciente:cA.id_paciente},representante()));firmaBaseRepresentante=fR;hechos.push('representante');try{const p=cA.paciente;if(p&&typeof p==='object')Object.assign(p,representante())}catch(_){}}
+    if(cambiaRep){await post('editarPaciente',Object.assign({id_paciente:cA.id_paciente},representante()));firmaBaseRepresentante=fR;hechos.push('representante');try{const p=cA.paciente;if(p&&typeof p==='object')Object.assign(p,representante());if(fichaServidor.paciente)Object.assign(fichaServidor.paciente,representante())}catch(_){}}
     if(cambiaNac){if(!cA.id_historia)throw new Error('No se encontró la historia clínica del paciente para guardar los datos del nacimiento.');await post('editarHistoriaClinica',Object.assign({id_historia:cA.id_historia,id_paciente:cA.id_paciente},nacimiento()));firmaBaseNacimiento=fN;actualizarHistoriaLocal(cA.id_historia,nacimiento());hechos.push('nacimiento')}
     cambiosUsuario=false;notificar('Se guardó correctamente: '+hechos.join(', ')+'.','success');botonGuardar('ok','Pediatría guardada ✓');
     try{window.dispatchEvent(new CustomEvent('aurosanax:pediatria-guardada',{detail:{id_atencion:cA.id_atencion,id_pediatria:txt(registroActual?.id_pediatria)}}))}catch(_){}
@@ -477,7 +482,7 @@ async function cargar(forzar=false){
     if(hcSrv&&(!txt(hcSrv.id_paciente)||txt(hcSrv.id_paciente)===c.id_paciente)){fichaServidor.historia=hcSrv}
     cargarFichas(c);pintarContexto(c);
     if(reg){cargarRegistro(reg);notificar('Registro de Pediatría cargado.','info')}
-    calcularCrecimiento(false);
+    calcularCrecimiento(false);pintarDosis();
     firmaBase=firma();firmaBaseNacimiento=JSON.stringify(nacimiento());firmaBaseRepresentante=JSON.stringify(representante());cambiosUsuario=false;actualizarEstado()
   }finally{cargando=false}
 }
@@ -488,6 +493,55 @@ function inicializar(){
   ['aurosanax:atencion-activa','aurosanax:atencion-seleccionada','aurosanax:atencion-iniciada','aurosanax:paciente-seleccionado','aurosanax:historia-cargada','aurosanax:atencion-limpiada','aurosanax:paciente-limpiado'].forEach(n=>window.addEventListener(n,evento));
   setInterval(()=>{if(!moduloActivo())return;const a=resolverAtencion(),id=txt(a?.id_atencion||a?.id);if(id!==ultimoIdAtencion){contextoSeleccionado=a||null;cargar(true)}},1500);
   cargar(true);console.info(`${MODULO} cargado. ${VERSION}`)
+}
+/* ---------------- Dosis de referencia (solo consulta; por validar) ---------------- */
+function nfmt(v,dec){if(!isFinite(v))return '';const f=Math.pow(10,dec);return String(Math.round(v*f)/f).replace('.',',')}
+function nmg(v){return nfmt(v,v<10?1:0)}
+function llenarDosis(){const s=ctl('pedDosisMed');const L=window.AURO_PED_DOSIS?.lista||[];if(!s||s.options.length>1)return;L.forEach(d=>{const o=document.createElement('option');o.value=d.id;o.textContent=`${d.med} — ${d.uso}`;s.appendChild(o)})}
+function pintarDosis(){
+  const out=ctl('pedDosisResultado'),base=ctl('pedDosisBase');if(!out||!base)return;
+  const c=contextoActual(),p=c.paciente||{},e=edadDesde(p.fecha_nacimiento||$('hcNacimiento')?.value,c.fecha_atencion);
+  const kg=Number(String($('hcPeso')?.value||'').replace(',','.'));const hayKg=isFinite(kg)&&kg>0;
+  base.textContent=[hayKg?`${nfmt(kg,2)} kg`:'Sin peso (regístrelo en Examen físico)',e?.texto||''].filter(Boolean).join(' · ');
+  const d=(window.AURO_PED_DOSIS?.lista||[]).find(x=>x.id===getV('pedDosisMed'));if(!d){out.innerHTML='';return}
+  const meses=e?e.mesesCal:null,h=[],esc=v=>String(v).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+  const rango=(a,b,u)=>a===b?`${nmg(a)} ${u}`:`${nmg(a)} a ${nmg(b)} ${u}`;
+  if(d.edadMinMeses&&meses!=null&&meses<d.edadMinMeses)h.push(`<b>No indicado:</b> el niño tiene menos de ${d.edadMinMeses} meses.`);
+  else if(d.tipo==='fijo')h.push(esc(d.texto));
+  else if(d.tipo==='edad'){const b=meses==null?null:(d.bandas||[]).find(x=>meses>=x[0]&&meses<x[1]);h.push(b?`<b>Para su edad:</b> ${esc(b[2])}`:'<b>No indicado para esta edad</b> según la tabla.')}
+  else if(!hayKg)h.push('Registre el peso en <b>Examen físico</b> para calcular la dosis.');
+  else if(d.tipo==='kg_dosis'){
+    const u=d.unidad||'mg';let a=d.min*kg,b=d.max*kg;if(d.maxDosisMg){a=Math.min(a,d.maxDosisMg);b=Math.min(b,d.maxDosisMg)}
+    h.push(`<b>Por toma:</b> ${rango(a,b,u)} ${esc(d.cada)} <span class="text-muted">(${nfmt(d.min,2)}${d.min!==d.max?' a '+nfmt(d.max,2):''} ${u}/kg)</span>`);
+    if(d.maxDosisMg)h.push(`Máximo por toma: ${nmg(d.maxDosisMg)} mg.`);
+    if(d.maxDiaKg)h.push(`Máximo al día: ${nmg(d.maxDiaKg*kg)} mg (${d.maxDiaKg} mg/kg/día).`);
+    if(d.ml&&d.ml.length)h.push('<ul>'+d.ml.map(([n,c])=>`<li>${esc(n)}: ${a===b?nfmt(a/c,1):nfmt(a/c,1)+' a '+nfmt(b/c,1)} mL por toma</li>`).join('')+'</ul>');
+  }else if(d.tipo==='kg_dia'){
+    let a=d.min*kg,b=d.max*kg;if(d.maxDiaMg){a=Math.min(a,d.maxDiaMg);b=Math.min(b,d.maxDiaMg)}
+    const t=d.tomas||1;h.push(`<b>Al día:</b> ${rango(a,b,'mg')} <span class="text-muted">(${nfmt(d.min,2)}${d.min!==d.max?' a '+nfmt(d.max,2):''} mg/kg/día)</span>`);
+    if(t>1)h.push(`<b>Por toma:</b> ${rango(a/t,b/t,'mg')} ${esc(d.cada)}`);else h.push(`Una sola toma ${esc(d.cada)}.`);
+    if(d.maxDiaMg)h.push(`Máximo al día: ${nmg(d.maxDiaMg)} mg.`);
+    if(d.ml&&d.ml.length)h.push('<ul>'+d.ml.map(([n,c])=>`<li>${esc(n)}: ${a===b?nfmt(a/t/c,1):nfmt(a/t/c,1)+' a '+nfmt(b/t/c,1)} mL por toma</li>`).join('')+'</ul>');
+  }
+  if(d.nota)h.push(esc(d.nota));
+  h.push(`<span class="ped-dosis-aviso">Fuente: ${esc(d.fuente)}. Tabla inicial POR VALIDAR POR LA DOCTORA. Es una sugerencia: no se copia a la receta; verifique dosis, alergias e interacciones.</span>`);
+  out.innerHTML=h.map(x=>x.startsWith('<ul>')||x.startsWith('<span')?x:`<div>${x}</div>`).join('')
+}
+/* Datos para la receta de un menor (solo del paciente y la atención que se están viendo).
+   Usa lo GUARDADO (ficha y registro de Pediatría) para que lo impreso y lo firmado coincidan. */
+function datosReceta(r){
+  try{
+    const c=contextoActual();const idp=txt(r?.id_paciente||r?.paciente?.id_paciente||r?.paciente?.id);
+    if(!c.id_paciente||(idp&&idp!==c.id_paciente))return null;
+    const p=Object.assign({},c.paciente||{},fichaServidor.paciente||{});
+    const misma=!txt(r?.id_atencion)||txt(r.id_atencion)===c.id_atencion;
+    const reg=misma&&registroActual&&txt(registroActual.id_atencion)===c.id_atencion?registroActual:null;
+    return{
+      representante:{nombre:[p.representante_nombres,p.representante_apellidos].map(txt).filter(Boolean).join(' '),parentesco:txt(p.representante_parentesco),documento:txt(p.representante_numero_documento)},
+      acompanante:reg?{nombre:txt(reg.acompanante_nombre),parentesco:txt(reg.acompanante_parentesco)}:{nombre:'',parentesco:''},
+      peso_kg:misma?txt($('hcPeso')?.value):''
+    }
+  }catch(_){return null}
 }
 /* Resumen limpio para el Informe clínico y la Vista integral (solo datos reales de ESTA atención). */
 function resumenPares(){
@@ -512,6 +566,6 @@ function resumenPares(){
   add('Observaciones pediátricas',getV('pedObservaciones'));
   return out
 }
-window.AurosanaxPediatria={version:VERSION,resumenPares,inicializar,cargar,guardar,limpiar,calcularZ,clasificar,edadDesde,obtenerRegistroActual:()=>registroActual?{...registroActual}:null,obtenerContexto:contextoActual};
+window.AurosanaxPediatria={version:VERSION,resumenPares,inicializar,cargar,guardar,limpiar,calcularZ,clasificar,edadDesde,obtenerRegistroActual:()=>registroActual?{...registroActual}:null,datosReceta,obtenerContexto:contextoActual};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inicializar);else inicializar();
 })();

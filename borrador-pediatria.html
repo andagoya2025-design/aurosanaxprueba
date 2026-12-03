@@ -3968,9 +3968,17 @@
   }
 
   .auro-clinical-float-finalizar.is-locked{
-    background:linear-gradient(180deg,#475569,#64748b);
-    box-shadow:0 10px 24px rgba(71,85,105,.18);
+    color:#64748b;
+    background:rgba(248,250,252,.97);
+    border:1px dashed #cbd5e1;
+    box-shadow:0 6px 16px rgba(15,23,42,.08);
   }
+
+  /* Nunca tapa pestañas, la barra de guardado ni los botones de la atención: si se cruza, se aparta (transparente y sin clic). */
+  .auro-finalizar-float-dock{transition:opacity .18s ease}
+  .auro-finalizar-float-dock.auro-fin-cede{opacity:.16}
+  .auro-finalizar-float-dock.auro-fin-cede,
+  .auro-finalizar-float-dock.auro-fin-cede *{pointer-events:none!important}
 
   .auro-clinical-float-finalizar.is-unlocked{
     background:linear-gradient(180deg,#991b1b,#dc2626);
@@ -12048,7 +12056,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
   <script src="consentimientos.js?v=20261201_f2"></script>
   <!-- AUROSANAX - Motor frontend único de firma electrónica -->
 <script src="firma_electronica.js?v=20261201_motor48762"></script>
-<script src="recetas.js?v=20261201_f2"></script>
+<script src="recetas-borrador.js?v=20261203_rx1"></script> <!-- BORRADOR: receta con edad exacta y datos de menores. Al «súbelo» pasa a recetas.js -->
 
 <script>
 /* =====================================================
@@ -13345,6 +13353,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
     dock.style.top = y + 'px';
     dock.style.right = 'auto';
     dock.style.bottom = 'auto';
+    auroProgramarEvitarTapar();
   }
 
   function auroGuardarPosicionFinalizar(dock){
@@ -13429,6 +13438,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
       const rect = dock.getBoundingClientRect();
       arrastrando = true;
+      dock.dataset.auroArrastre = '1';
       pointerId = evento.pointerId;
       offsetX = evento.clientX - rect.left;
       offsetY = evento.clientY - rect.top;
@@ -13461,7 +13471,9 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
       }catch(error){}
 
       pointerId = null;
+      dock.dataset.auroArrastre = '0';
       auroGuardarPosicionFinalizar(dock);
+      auroProgramarEvitarTapar();
     }
 
     handle.addEventListener('pointerup', terminarArrastre);
@@ -13532,10 +13544,41 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
   window.auroSincronizarFinalizarFlotante = auroSincronizarFinalizarFlotante;
 
+  function auroFinalizarEvitarTapar(){
+    const dock = document.getElementById('auroFinalizarFloatDock');
+    if(!dock) return;
+    if(!dock.classList.contains('is-visible') || dock.dataset.auroArrastre === '1'){
+      dock.classList.remove('auro-fin-cede');
+      return;
+    }
+    const r = dock.getBoundingClientRect();
+    const m = 6;
+    const choca = Array.from(document.querySelectorAll('.clinical-tabs button, .ped-barra button, #auroAtencionesBox .auro-atenciones-actions button')).some(function(el){
+      if(!el.offsetParent) return false;
+      const b = el.getBoundingClientRect();
+      return b.right > r.left - m && b.left < r.right + m && b.bottom > r.top - m && b.top < r.bottom + m;
+    });
+    dock.classList.toggle('auro-fin-cede', choca);
+  }
+
+  var auroFinalizarEvitarTaparPendiente = false;
+  function auroProgramarEvitarTapar(){
+    if(auroFinalizarEvitarTaparPendiente) return;
+    auroFinalizarEvitarTaparPendiente = true;
+    window.requestAnimationFrame(function(){
+      auroFinalizarEvitarTaparPendiente = false;
+      auroFinalizarEvitarTapar();
+    });
+  }
+
   function auroProgramarSincronizacionFinalizar(){
     window.setTimeout(auroSincronizarFinalizarFlotante, 0);
     window.setTimeout(auroSincronizarFinalizarFlotante, 260);
+    window.setTimeout(auroProgramarEvitarTapar, 300);
   }
+
+  window.addEventListener('scroll', auroProgramarEvitarTapar, {passive:true});
+  document.addEventListener('click', function(){ window.setTimeout(auroProgramarEvitarTapar, 120); }, true);
 
   document.addEventListener('DOMContentLoaded', function(){
     auroInstalarControlesFlotantes();
@@ -13556,6 +13599,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
   window.addEventListener('resize', function(){
     auroAjustarPosicionFinalizarAlViewport();
+    auroProgramarEvitarTapar();
 
     const dock = document.getElementById('auroFinalizarFloatDock');
     if(!dock) return;
@@ -13598,9 +13642,10 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
 <!-- AUROSANAX - Módulo Pediatría por atención (tablas OMS + módulo) -->
 <script src="pediatria_oms.js?v=20261203_1"></script>
-<script src="pediatria.js?v=20261203_3"></script>
+<script src="pediatria_dosis.js?v=20261203_1"></script> <!-- Dosis de referencia por peso (POR VALIDAR por la doctora) -->
+<script src="pediatria.js?v=20261203_4"></script>
 <!-- AUROSANAX - Encender / suspender módulos desde Configuración -->
-<script src="modulos.js?v=20261203_1"></script>
+<script src="modulos.js?v=20261203_2"></script>
 
 <!-- AUROSANAX - Centro de integración clínica Diagnósticos
      Carga al final, después de Plan, Atenciones, Ginecología y Obstetricia. -->
