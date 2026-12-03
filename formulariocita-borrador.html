@@ -1673,13 +1673,47 @@ async function apiGet(accion, params){
     .calendar-day-mini .qty{background:transparent;font-weight:700;color:inherit;opacity:.85}
     .dot-ok{background:#c83d82}.dot-sel{background:#7d1f4c}
     /* Paso 1: botones de servicio */
-    .auro-chips{display:flex;flex-wrap:wrap;gap:8px}
+    /* Paso 1: tarjeta de servicio + ventana desde abajo con buscador (crece sin ocupar más pantalla) */
+    .auro-chips{display:flex;flex-direction:column;gap:10px}
     .auro-chips:empty{display:none}
-    .auro-chip{border:1.5px solid #f2c8dc;background:#fff8fb;color:#2f2a2d;border-radius:999px;padding:10px 14px;font-size:14px;font-weight:500;font-family:inherit;min-height:44px;cursor:pointer;text-align:left}
-    .auro-chip:hover{border-color:#c83d82}
-    .auro-chip.on{background:#a82f68;border-color:#a82f68;color:#fff;font-weight:600}
-    .auro-chip.mas{background:none;border-style:dashed;color:#a82f68;font-weight:600}
-    .auro-chips:has(+ #servicio.field-error) .auro-chip:not(.mas){border-color:#dc2626}
+    .auro-serv-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:1.5px solid #f2c8dc;border-radius:16px;background:#fff;cursor:pointer;min-height:60px;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+    .auro-serv-card:hover,.auro-serv-card:focus-visible{border-color:var(--iasyn-c2,#c23b83);box-shadow:0 8px 20px rgba(var(--iasyn-c1-rgb,139,30,90),.10)}
+    .auro-serv-card .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--iasyn-suave,#fdf2f8);color:var(--iasyn-c1,#8b1e5a);font-size:19px;flex:none}
+    .auro-serv-card .txt{flex:1;min-width:0}
+    .auro-serv-card small{display:block;font-size:12px;color:#64748b;font-weight:600}
+    .auro-serv-card b{display:block;font-size:15px;color:#111827;font-weight:700;line-height:1.3}
+    .auro-serv-card .acc{font-size:13px;font-weight:700;color:var(--iasyn-c1,#8b1e5a);white-space:nowrap}
+    .auro-serv-card.vacio b{color:#64748b;font-weight:600}
+    .auro-rapidos{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .auro-rapidos span{font-size:12px;color:#64748b;font-weight:600;margin-right:2px}
+    .auro-rapido{border:1px solid #f2c8dc;background:#fff8fb;color:#374151;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;min-height:36px}
+    .auro-rapido.on{background:var(--iasyn-c1,#8b1e5a);border-color:var(--iasyn-c1,#8b1e5a);color:#fff}
+    .auro-chips:has(+ #servicio.field-error) .auro-serv-card{border-color:#dc2626;background:#fff5f5}
+    .auro-velo{position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.45);opacity:0;pointer-events:none;transition:opacity .2s}
+    .auro-hoja{position:fixed;left:0;right:0;bottom:0;z-index:2001;max-height:86vh;display:flex;flex-direction:column;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -16px 40px rgba(15,23,42,.18);transform:translateY(105%);transition:transform .25s ease;padding:8px 18px calc(16px + env(safe-area-inset-bottom))}
+    .auro-hoja-abierta .auro-velo{opacity:1;pointer-events:auto}
+    .auro-hoja-abierta .auro-hoja{transform:none}
+    .auro-hoja .asa{width:42px;height:4px;border-radius:4px;background:#e5e7eb;margin:2px auto 10px;flex:none}
+    .auro-hoja .cab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+    .auro-hoja .cab h4{margin:0;font-size:18px;font-weight:800;color:#111827}
+    .auro-hoja .cerrar{width:42px;height:42px;border-radius:50%;border:1px solid #e5e7eb;background:#fff;color:#374151;font-size:18px;display:grid;place-items:center;cursor:pointer}
+    .auro-hoja .busca{position:relative;margin:12px 0 4px;flex:none}
+    .auro-hoja .busca i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#94a3b8}
+    .auro-hoja .busca input{width:100%;height:48px;border:1px solid #f2c8dc;border-radius:14px;padding:0 14px 0 40px;font-size:16px;background:#fff8fb;font-family:inherit}
+    .auro-hoja .busca input:focus{outline:0;border-color:var(--iasyn-c2,#c23b83);box-shadow:0 0 0 .2rem rgba(var(--iasyn-c1-rgb,139,30,90),.12)}
+    .auro-hoja .lista{overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+    .auro-hoja .grupo{font-size:12px;font-weight:800;color:var(--iasyn-c1,#8b1e5a);margin:16px 0 4px;letter-spacing:.02em}
+    .auro-hoja .item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 6px;border:0;border-bottom:1px solid #f1f5f9;background:none;text-align:left;font-size:15px;color:#1f2937;font-family:inherit;cursor:pointer;min-height:50px;border-radius:10px}
+    .auro-hoja .item:hover{background:#fff7fb}
+    .auro-hoja .item.on{color:var(--iasyn-c1,#8b1e5a);font-weight:700}
+    .auro-hoja .item i{color:var(--iasyn-c1,#8b1e5a)}
+    .auro-hoja .nada{font-size:14px;color:#64748b;margin:18px 4px}
+    body.auro-sin-scroll{overflow:hidden}
+    @media(min-width:768px){
+      .auro-hoja{left:50%;right:auto;bottom:auto;top:50%;width:min(560px,92vw);max-height:80vh;border-radius:24px;transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
+      .auro-hoja-abierta .auro-hoja{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
+      .auro-hoja .asa{display:none}
+    }
     .auro-oculto{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none;overflow:hidden}
     .auro-chips:not(:empty) ~ .micro-help{display:none}
     #medicoEspecialidadBox + .micro-help{display:none}
@@ -1714,7 +1748,88 @@ async function apiGet(accion, params){
     }
   </style>
   <script>
-    /* Botones de servicio: eligen la opción de la lista #servicio (la que se envía) y avisan con su evento de siempre. */
+    /* Servicio: una tarjeta + 3 atajos; la lista completa vive en una ventana con buscador y grupos.
+       Elegir solo cambia la lista #servicio (la que se envía) y avisa con su evento de siempre. */
+    const AURO_SERV_RAPIDOS = ['Consulta Ginecológica','Control Prenatal y Obstetricia','Tratamientos Láser Íntimos'];
+    function auroServNorm(t){ return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+    function auroServGrupo(nombre){
+      const n = auroServNorm(nombre);
+      if(/seguimiento|post ?cirug|postoperator/.test(n)) return 'Seguimiento';
+      if(/prenatal|obstetric|embaraz|parto|cesarea|ecograf/.test(n)) return 'Obstetricia';
+      if(/estetic|laser|regenerativ|rejuvenec|labioplast/.test(n)) return 'Estética y regenerativa';
+      if(/ortomolecular|metabolic|suero|ozono|nutric|hormon|menopaus/.test(n)) return 'Medicina integrativa';
+      if(/ginec|colposc|penesc|vph|its\b|transmision|sexual|procedimiento/.test(n)) return 'Ginecología';
+      return 'Otros servicios';
+    }
+    const AURO_SERV_ORDEN = ['Ginecología','Obstetricia','Estética y regenerativa','Medicina integrativa','Seguimiento','Otros servicios'];
+    function auroServElegir(valor){
+      const sel = document.getElementById('servicio');
+      if(!sel || sel.disabled) return;
+      if(!Array.from(sel.options).some(o => o.value === valor)) return;
+      sel.value = valor;
+      sel.classList.remove('field-error');
+      sel.dispatchEvent(new Event('change', {bubbles:true}));
+      auroServCerrar();
+    }
+    function auroServHoja(){
+      let raiz = document.getElementById('auroServHoja');
+      if(raiz) return raiz;
+      raiz = document.createElement('div');
+      raiz.id = 'auroServHoja';
+      raiz.innerHTML = '<div class="auro-velo" data-cerrar="1"></div>' +
+        '<div class="auro-hoja" role="dialog" aria-modal="true" aria-labelledby="auroServTitulo">' +
+          '<div class="asa"></div>' +
+          '<div class="cab"><h4 id="auroServTitulo">Elija el servicio</h4><button type="button" class="cerrar" data-cerrar="1" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></div>' +
+          '<div class="busca"><i class="bi bi-search"></i><input id="auroServBuscar" type="search" placeholder="Buscar: láser, prenatal, VPH…" autocomplete="off" aria-label="Buscar servicio"></div>' +
+          '<div class="lista" id="auroServLista"></div>' +
+        '</div>';
+      document.body.appendChild(raiz);
+      raiz.addEventListener('click', function(e){
+        if(e.target.closest('[data-cerrar]')){ auroServCerrar(); return; }
+        const b = e.target.closest('[data-v]');
+        if(b) auroServElegir(b.getAttribute('data-v'));
+      });
+      raiz.querySelector('#auroServBuscar').addEventListener('input', auroServPintarLista);
+      document.addEventListener('keydown', function(e){
+        if(e.key === 'Escape' && raiz.classList.contains('auro-hoja-abierta')) auroServCerrar();
+      });
+      return raiz;
+    }
+    function auroServPintarLista(){
+      const sel = document.getElementById('servicio');
+      const cont = document.getElementById('auroServLista');
+      const q = auroServNorm(document.getElementById('auroServBuscar')?.value || '').trim();
+      if(!sel || !cont) return;
+      const grupos = {};
+      Array.from(sel.options).filter(o => o.value).forEach(o => {
+        if(q && auroServNorm(o.textContent).indexOf(q) < 0) return;
+        const g = auroServGrupo(o.textContent);
+        (grupos[g] = grupos[g] || []).push(o);
+      });
+      const html = AURO_SERV_ORDEN.filter(g => grupos[g]).map(g =>
+        '<div class="grupo">' + escHtml(g) + '</div>' + grupos[g].map(o => {
+          const on = o.value === sel.value;
+          return '<button type="button" class="item' + (on ? ' on' : '') + '" data-v="' + escHtml(o.value) + '"><span>' + escHtml(o.textContent) + '</span>' + (on ? '<i class="bi bi-check2"></i>' : '') + '</button>';
+        }).join('')).join('');
+      cont.innerHTML = html || '<p class="nada">No encontramos ese servicio. Pruebe con otra palabra o escriba a Secretaría.</p>';
+    }
+    function auroServAbrir(){
+      const raiz = auroServHoja();
+      const buscar = raiz.querySelector('#auroServBuscar');
+      buscar.value = '';
+      auroServPintarLista();
+      raiz.classList.add('auro-hoja-abierta');
+      document.body.classList.add('auro-sin-scroll');
+      const cerrar = raiz.querySelector('.cerrar');
+      setTimeout(() => (window.matchMedia('(min-width:768px)').matches ? buscar : cerrar).focus(), 60);
+    }
+    function auroServCerrar(){
+      const raiz = document.getElementById('auroServHoja');
+      if(!raiz || !raiz.classList.contains('auro-hoja-abierta')) return;
+      raiz.classList.remove('auro-hoja-abierta');
+      document.body.classList.remove('auro-sin-scroll');
+      document.querySelector('#auroServiciosChips .auro-serv-card')?.focus();
+    }
     function auroPintarChipsServicio(){
       const sel = document.getElementById('servicio');
       const box = document.getElementById('auroServiciosChips');
@@ -1722,31 +1837,27 @@ async function apiGet(accion, params){
       const ops = Array.from(sel.options).filter(o => o.value);
       if(!ops.length){ box.innerHTML = ''; sel.classList.remove('auro-oculto'); return; }
       sel.classList.add('auro-oculto');
-      const LIMITE = 6;
-      let lista = ops;
-      const corta = box.dataset.todos !== '1' && ops.length > LIMITE + 1;
-      if(corta){
-        lista = ops.slice(0, LIMITE);
-        const elegido = ops.find(o => o.value === sel.value);
-        if(elegido && lista.indexOf(elegido) < 0) lista.push(elegido);
-      }
-      box.innerHTML = lista.map(o => {
-        const on = o.value === sel.value;
-        return '<button type="button" class="auro-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-v="' + escHtml(o.value) + '">' + escHtml(o.textContent) + '</button>';
-      }).join('') + (corta ? '<button type="button" class="auro-chip mas" data-mas="1">Ver los ' + ops.length + ' servicios</button>' : '');
+      const elegido = ops.find(o => o.value === sel.value);
+      let rapidos = AURO_SERV_RAPIDOS.map(n => ops.find(o => o.value === n)).filter(Boolean);
+      if(rapidos.length < 3) rapidos = rapidos.concat(ops.filter(o => rapidos.indexOf(o) < 0).slice(0, 3 - rapidos.length));
+      box.innerHTML =
+        '<button type="button" class="auro-serv-card' + (elegido ? '' : ' vacio') + '" data-abrir="1" aria-haspopup="dialog">' +
+          '<span class="ico"><i class="bi bi-heart-pulse"></i></span>' +
+          '<span class="txt"><small>Servicio</small><b>' + (elegido ? escHtml(elegido.textContent) : 'Elegir servicio') + '</b></span>' +
+          '<span class="acc">' + (elegido ? 'Cambiar' : 'Ver los ' + ops.length) + ' <i class="bi bi-chevron-right"></i></span>' +
+        '</button>' +
+        '<div class="auro-rapidos"><span>Más pedidos:</span>' + rapidos.map(o =>
+          '<button type="button" class="auro-rapido' + (o === elegido ? ' on' : '') + '" data-v="' + escHtml(o.value) + '">' + escHtml(o.textContent.replace(/ y Obstetricia$/,'')) + '</button>').join('') + '</div>';
+      const raiz = document.getElementById('auroServHoja');
+      if(raiz && raiz.classList.contains('auro-hoja-abierta')) auroServPintarLista();
     }
     (function(){
       const box = document.getElementById('auroServiciosChips');
       if(!box) return;
       box.addEventListener('click', function(e){
-        const b = e.target.closest('button');
-        if(!b) return;
-        if(b.dataset.mas){ box.dataset.todos = '1'; auroPintarChipsServicio(); return; }
-        const sel = document.getElementById('servicio');
-        if(!sel || sel.disabled) return;
-        sel.value = b.getAttribute('data-v');
-        sel.classList.remove('field-error');
-        sel.dispatchEvent(new Event('change', {bubbles:true}));
+        if(e.target.closest('[data-abrir]')){ auroServAbrir(); return; }
+        const b = e.target.closest('[data-v]');
+        if(b) auroServElegir(b.getAttribute('data-v'));
       });
     })();
 
