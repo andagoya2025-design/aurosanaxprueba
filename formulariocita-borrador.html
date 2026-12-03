@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script src="aurosanax-config.js?v=1"></script> <!-- AUROSANAX: dirección del script en un solo lugar -->
+<script src="aurosanax-config.js?v=2"></script> <!-- AUROSANAX: centro de configuración (dirección del script de esta instalación) -->
   <meta charset="UTF-8" />
-  <meta name="robots" content="noindex,nofollow">
-  <link rel="icon" type="image/png" href="favicon.png">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://script.google.com">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title id="tituloDocumentoCentro">Agenda tu cita</title>
 
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" integrity="sha384-tViUnnbYAV00FLIhhi3v/dWt3Jxw4gZQcNoSCxCIFNJVCx7/D55/wXsrNIRANwdD" crossorigin="anonymous">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <style>
     :root{
       --primary:#8b1e5a;
@@ -194,6 +194,12 @@
     .center-contact-item i{margin-top:1px;color:#fde68a}
 
   </style>
+  <link rel="stylesheet" href="iasyn-capa.css?v=1.0.0"> <!-- AUROSANAX Fase 1: estilo de mensajes. Para deshacer: quitar esta línea. -->
+  <script src="iasyn-capa.js?v=1.1.1"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="iasyn-marca.css?v=1.0.1"> <!-- AUROSANAX Fase 2: diseño élite (de IASYN 2.6.1). Para deshacer: quitar esta línea. -->
 </head>
 <body>
   <div class="page">
@@ -387,7 +393,7 @@
           <div id="privacyBox" class="privacy-box">
             <label class="privacy-check" for="acepta_privacidad">
               <input id="acepta_privacidad" type="checkbox" onchange="if(this.checked){document.getElementById('privacyBox')?.classList.remove('privacy-error')}">
-              <span>He leído y acepto el tratamiento de mis datos personales para gestionar mi solicitud de cita, conforme al <button type="button" class="privacy-link" onclick="abrirAvisoPrivacidad(event)">Aviso de Privacidad de AUROSANAX</button>.</span>
+              <span>He leído y acepto el tratamiento de mis datos personales para gestionar mi solicitud de cita, conforme al <button type="button" class="privacy-link" onclick="abrirAvisoPrivacidad(event)">Aviso de Privacidad de AurosanaxMedic</button>.</span>
             </label>
           </div>
 
@@ -401,16 +407,16 @@
 
         <div id="privacyModal" class="privacy-modal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle" onclick="cerrarAvisoPrivacidadFondo(event)">
           <div class="privacy-card">
-            <h4 id="privacyTitle">Aviso de Privacidad de AUROSANAX</h4>
+            <h4 id="privacyTitle">Aviso de Privacidad de AurosanaxMedic</h4>
             <p><b>Responsable del tratamiento:</b> Dra. Aurora Andagoya Murillo, profesional de la salud.</p>
             <p>Los datos ingresados en este formulario se utilizan para identificar al paciente, gestionar la solicitud de cita, coordinar la atención y comunicarse respecto de la reserva.</p>
             <p>La información será tratada de forma confidencial y únicamente para las finalidades relacionadas con la gestión de la cita y la atención correspondiente, conforme a la normativa ecuatoriana aplicable sobre protección de datos personales.</p>
-            <p>El titular puede ejercer los derechos reconocidos por la normativa de protección de datos a través de los canales oficiales de atención de AUROSANAX.</p>
+            <p>El titular puede ejercer los derechos reconocidos por la normativa de protección de datos a través de los canales oficiales de atención de AurosanaxMedic.</p>
             <button type="button" class="privacy-close" onclick="cerrarAvisoPrivacidad()">Cerrar</button>
           </div>
         </div>
 
-        <div class="demo" id="pieCentroFormulario">© 2026 AUROSANAX · Formulario web de citas · Privacidad y protección de datos</div>
+        <div class="demo" id="pieCentroFormulario">© 2026 AurosanaxMedic · Formulario web de citas · Privacidad y protección de datos</div>
       </main>
     </div>
   </div>
@@ -1635,36 +1641,8 @@ async function apiGet(accion, params){
         auroAyudaHtml('Hola, intenté agendar una cita en línea y apareció este mensaje: ' + texto, false);
     }
   </script>
-  <script>
-  /* AUROSANAX WEB 1.0.0 · bloque aditivo: (a) enlace «Volver a AUROSANAX»; (b) si la página llega con ?servicio=texto,
-     elige el servicio cuyo nombre lo contiene (solo si existe y el paciente aún no eligió). No cambia la reserva. */
-  (function(){
-    try{
-      var bar=document.createElement('a'); bar.href='https://aurosanax.com/'; bar.textContent='← Volver a AUROSANAX';
-      bar.setAttribute('style','position:absolute;left:12px;top:10px;z-index:1200;background:#fff;color:#a82f68;border:1px solid #f2c8dc;border-radius:999px;padding:7px 14px;font:600 13px Montserrat,Arial,sans-serif;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.08)');
-      document.body.appendChild(bar); document.body.style.paddingTop='44px';
-    }catch(e){}
-    var buscado='';
-    try{ buscado=(new URLSearchParams(location.search).get('servicio')||'').trim(); }catch(e){}
-    if(!buscado || typeof cargarServiciosMedico!=='function') return;
-    function norm(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
-    var objetivo=norm(buscado), usado=false;
-    var original=cargarServiciosMedico;
-    cargarServiciosMedico=async function(){
-      var r=await original.apply(this, arguments);
-      try{
-        var sel=document.getElementById('servicio');
-        if(!usado && sel && !sel.value){
-          var op=[].slice.call(sel.options).find(function(o){ return o.value && norm(o.textContent).indexOf(objetivo)>=0; });
-          if(op){ sel.value=op.value; usado=true; if(typeof actualizarResumenSeleccion==='function') actualizarResumenSeleccion(); }
-        }
-      }catch(e){}
-      return r;
-    };
-  })();
-  </script>
   <!-- ============================================================
-       AUROSANAX FORMULARIO | VISTA PREMIUM V1 (borrador 02/12/2026)
+       AUROSANAX FORMULARIO | VISTA PREMIUM V1 (ERP · respeta iasyn-marca y iasyn-capa)
        - Solo cambia cómo se ve y cómo se elige: botones de servicio,
          calendario que se toca, abre en el primer día con turnos,
          menos avisos repetidos, botón Reservar fijo abajo en celular.
@@ -1673,9 +1651,6 @@ async function apiGet(accion, params){
          siendo la que se envía; los botones solo la eligen.
        ============================================================ -->
   <style>
-    body{font-family:Montserrat,system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(180deg,#fff8fb,#fff3f8);color:#2f2a2d}
-    .hero{background:linear-gradient(150deg,#7d1f4c,#a82f68 60%,#c83d82)}
-    .hero h2,.section-title h3{font-family:"Playfair Display",Georgia,serif;font-weight:700;letter-spacing:-.2px}
     .brand h1{font-weight:800}
     .ux-guide,.calendar-toggle-wrap,#calendarPanel .reserve-note,.date-help,.section-title p{display:none!important}
     .micro-help{font-weight:500}
@@ -1689,7 +1664,6 @@ async function apiGet(accion, params){
     .flow-card:has(#calendarPanel) .date-highlight{order:3;margin-top:14px}
     .date-highlight{border:1px solid #f2c8dc;background:#fff8fb;border-radius:16px;padding:10px 12px}
     .date-highlight .form-label{color:#5d5559;font-size:13px;font-weight:600}
-    .calendar-top b{font-family:"Playfair Display",Georgia,serif;font-size:18px;color:#2f2a2d}
     .calendar-day-mini{min-height:52px;border-color:transparent;background:transparent}
     .calendar-day-mini.disabled{background:transparent;color:#c9bfc4}
     .calendar-day-mini.available{background:#fff3f8;border:1px solid #f2c8dc;color:#7d1f4c;cursor:pointer}
@@ -1701,7 +1675,7 @@ async function apiGet(accion, params){
     /* Paso 1: botones de servicio */
     .auro-chips{display:flex;flex-wrap:wrap;gap:8px}
     .auro-chips:empty{display:none}
-    .auro-chip{border:1.5px solid #f2c8dc;background:#fff8fb;color:#2f2a2d;border-radius:999px;padding:10px 14px;font:500 14px Montserrat,system-ui,sans-serif;min-height:44px;cursor:pointer;text-align:left}
+    .auro-chip{border:1.5px solid #f2c8dc;background:#fff8fb;color:#2f2a2d;border-radius:999px;padding:10px 14px;font-size:14px;font-weight:500;font-family:inherit;min-height:44px;cursor:pointer;text-align:left}
     .auro-chip:hover{border-color:#c83d82}
     .auro-chip.on{background:#a82f68;border-color:#a82f68;color:#fff;font-weight:600}
     .auro-chip.mas{background:none;border-style:dashed;color:#a82f68;font-weight:600}
@@ -1715,8 +1689,8 @@ async function apiGet(accion, params){
     .slot{border-color:#f2c8dc;background:#fff;color:#7d1f4c;font-weight:800}
     .slot.active{background:linear-gradient(135deg,#7d1f4c,#c83d82)}
     .mini-note{background:#f6eedc;border-color:#ead8b0;color:#5a4520;font-weight:600}
-    .btn-auro{background:linear-gradient(90deg,#7d1f4c,#c83d82);border-radius:999px}
     .btn-line{border-radius:999px}
+    .calendar-top b{font-size:18px}
     .form-control,.form-select{border-color:#f2c8dc;background-color:#fff8fb;min-height:48px;font-size:16px}
     @media(max-width:920px){
       .hero{padding:18px 20px;border-radius:0 0 26px 26px}
