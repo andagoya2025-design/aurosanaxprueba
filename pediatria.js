@@ -18,7 +18,7 @@
 (function(){
 'use strict';
 const MODULO='AUROSANAX_PEDIATRIA_V1';
-const VERSION='20261203_pediatria_v1_0_0';
+const VERSION='20261203_pediatria_v1_1_0';
 let registroActual=null,cargando=false,guardando=false,ultimoIdAtencion='',contextoSeleccionado=null;
 let fichaServidor={paciente:null,historia:null},cambiosUsuario=false,firmaBase='',firmaBaseNacimiento='',firmaBaseRepresentante='',historialPaciente=[],cargaSeq=0;
 const $=id=>document.getElementById(id), txt=v=>String(v??'').trim();
@@ -180,6 +180,8 @@ function estilos(){if($('auroPediatriaCSS'))return;const s=document.createElemen
 #pediatria .ped-soft{background:#fff;border:1px solid #cbd5e1;border-radius:11px;padding:7px 11px;font-weight:700;font-size:13px}
 #pediatria .ped-muted{color:#64748b;font-size:12px}
 #pediatria .module-patient-card:empty{display:none}
+#pediatria .ped-shell.ped-adulto .ped-panel,#pediatria .ped-shell.ped-adulto .ped-barra,#pediatria .ped-shell.ped-adulto #pedAlertaDocumento{display:none!important}
+@media(min-width:761px){#pediatria .ped-barra{margin-right:150px}}
 #pediatria .ped-head .ped-record{width:auto;max-width:340px;text-align:right}
 #pediatria .ped-barra{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border:1px solid #a5f3fc;box-shadow:0 14px 32px rgba(14,116,144,.14)}
 #pediatria .ped-barra-estado{font-size:13px;font-weight:750;color:#475569}
@@ -197,7 +199,7 @@ function renderizar(){
 <div class="ped-head"><div><h4><i class="bi bi-balloon-heart me-2"></i>Pediatría</h4><p>Registro por atención. Peso y talla vienen de Examen físico; diagnóstico, próximo control y documentos, de sus módulos.</p></div><div id="pedEstadoRegistro" class="ped-record">Consulta — · Sin registro de Pediatría</div></div>
 <div class="module-patient-card" data-module-patient="Pediatría"></div>
 <div id="pedAlertaAtencion" class="ped-alert warn"><i class="bi bi-exclamation-triangle me-1"></i>Debe seleccionar paciente e iniciar una atención.</div>
-<div id="pedAlertaAdulto" class="ped-alert info"><i class="bi bi-info-circle me-1"></i>Este paciente tiene 18 años o más. Pediatría está pensada para menores de edad.</div>
+<div id="pedAlertaAdulto" class="ped-alert info"><i class="bi bi-person-check me-1"></i><b>Este paciente es adulto (18 años o más): Pediatría no aplica.</b> Registre la consulta en los demás módulos. Lo que ya está guardado no se modifica.</div>
 <div id="pedAlertaDocumento" class="ped-alert warn"><i class="bi bi-person-vcard me-1"></i>El niño aún no tiene número de identidad (NUI) registrado. Complételo en la ficha del paciente cuando lo inscriban (inscripción ordinaria: hasta los 90 días).</div>
 <div class="ped-context"><div class="ped-grid4"><div class="ped-item"><small>Paciente</small><b id="pedCtxPaciente">—</b></div><div class="ped-item"><small>Edad</small><b id="pedCtxEdad">—</b></div><div class="ped-item"><small>Etapa</small><b id="pedCtxEtapa">—</b></div><div class="ped-item"><small>Consulta</small><b id="pedCtxConsulta">—</b></div></div></div>
 <div id="pedEstadoModulo" class="ped-status"></div>
@@ -382,6 +384,7 @@ async function guardar(){
   const cA=contextoActual(),idP=txt(registroActual?.id_atencion)||ultimoIdAtencion;
   if(cA.id_atencion&&idP&&idP!==cA.id_atencion){notificar('Por seguridad no se guardó: lo que está en pantalla es de otra consulta. Se está cargando la consulta correcta; revise y guarde otra vez.','error');ultimoIdAtencion='';setTimeout(()=>cargar(true),60);return{success:false,bloqueado:true}}
   if(!cA.id_atencion||!cA.id_paciente){notificar('Seleccione paciente e inicie una atención antes de guardar.','error');return{success:false}}
+  {const eA=edadDesde((cA.paciente||{}).fecha_nacimiento||$('hcNacimiento')?.value,cA.fecha_atencion);if(eA&&eA.anios>=18){notificar('Este paciente es adulto: Pediatría no aplica. No se guardó nada.','info');return{success:false,adulto:true}}}
   const fN=JSON.stringify(nacimiento()),fR=JSON.stringify(representante()),fP=firma();
   const cambiaNac=fN!==firmaBaseNacimiento,cambiaRep=fR!==firmaBaseRepresentante,cambiaPed=fP!==firmaBase;
   if(!cambiosUsuario||(!cambiaNac&&!cambiaRep&&!cambiaPed)){cambiosUsuario=false;notificar('No hay cambios en Pediatría. No se realizó ningún guardado.','info');return{success:true,sin_cambios:true}}
@@ -440,19 +443,21 @@ function pintarContexto(c){
   const p=c.paciente||{},e=edadDesde(p.fecha_nacimiento||$('hcNacimiento')?.value,c.fecha_atencion);
   setT('pedCtxPaciente',c.nombre_paciente||c.id_paciente);setT('pedCtxEdad',e?.texto);setT('pedCtxEtapa',etapaPorEdad(e));setT('pedCtxConsulta',c.numero_consulta?`N.º ${c.numero_consulta}`:'');
   ctl('pedAlertaAtencion')?.classList.toggle('show',!c.id_atencion||!c.id_paciente);
-  ctl('pedAlertaAdulto')?.classList.toggle('show',!!e&&e.anios>=18);
+  const adulto=!!e&&e.anios>=18;ctl('pedAlertaAdulto')?.classList.toggle('show',adulto);$('pediatria')?.querySelector('.ped-shell')?.classList.toggle('ped-adulto',adulto);
   const pf=Object.assign({},p,fichaServidor.paciente||{});const doc=txt(pf.numero_documento||pf.cedula||pf.documento);ctl('pedAlertaDocumento')?.classList.toggle('show',!!c.id_paciente&&!!txt(pf.nombres||pf.nombre||pf.nombre_completo)&&!doc);
   return e
 }
+function moduloActivo(){try{return !window.AuroModulos||window.AuroModulos.activo('pediatria')}catch(_){return true}}
 async function cargar(forzar=false){
-  if(cargando)return;cargando=true;const seq=++cargaSeq;
+  if(cargando)return;
+  if(!moduloActivo())return;cargando=true;const seq=++cargaSeq;
   try{
     const c=contextoActual();const e=pintarContexto(c);
     if(!c.id_atencion||!c.id_paciente){limpiar();ultimoIdAtencion='';return}
     if(!forzar&&ultimoIdAtencion===c.id_atencion&&registroActual)return;
     /* VELOCIDAD: en adultos no se consulta nada al servidor, salvo que la doctora abra la pestaña Pediatría. */
     const pestanaAbierta=$('hc_pediatria')?.classList.contains('active');
-    if(e&&e.anios>=18&&!pestanaAbierta){limpiar();ultimoIdAtencion=c.id_atencion;pintarContexto(c);return}
+    if(e&&e.anios>=18){limpiar();ultimoIdAtencion=c.id_atencion;pintarContexto(c);return}
     limpiar();ultimoIdAtencion=c.id_atencion;pintarContexto(c);cargarFichas(c);pintarHitos(e?e.mesesCal:null,null);
     let reg=null,hist=[],pacSrv=null,hcSrv=null,ok=false;
     /* Una sola lectura con todo el paciente (ficha completa, historia y pediatría), filtrada en el servidor. */
@@ -481,11 +486,12 @@ function evento(ev){contextoSeleccionado=null;const d=ev?.detail;const esPacient
 function inicializar(){
   if(!renderizar())return;interceptar();
   ['aurosanax:atencion-activa','aurosanax:atencion-seleccionada','aurosanax:atencion-iniciada','aurosanax:paciente-seleccionado','aurosanax:historia-cargada','aurosanax:atencion-limpiada','aurosanax:paciente-limpiado'].forEach(n=>window.addEventListener(n,evento));
-  setInterval(()=>{const a=resolverAtencion(),id=txt(a?.id_atencion||a?.id);if(id!==ultimoIdAtencion){contextoSeleccionado=a||null;cargar(true)}},1500);
+  setInterval(()=>{if(!moduloActivo())return;const a=resolverAtencion(),id=txt(a?.id_atencion||a?.id);if(id!==ultimoIdAtencion){contextoSeleccionado=a||null;cargar(true)}},1500);
   cargar(true);console.info(`${MODULO} cargado. ${VERSION}`)
 }
 /* Resumen limpio para el Informe clínico y la Vista integral (solo datos reales de ESTA atención). */
 function resumenPares(){
+  if(!moduloActivo())return [];
   const c=contextoActual();if(!c.id_atencion||ultimoIdAtencion!==c.id_atencion)return [];
   const out=[],add=(e,v)=>{v=txt(v);if(v)out.push({etiqueta:e,valor:v})};
   const p=c.paciente||{},e=edadDesde(p.fecha_nacimiento||$('hcNacimiento')?.value,c.fecha_atencion);

@@ -10376,7 +10376,8 @@ async function imprimirHistoriaClinica(){
   })();
 
   /* Especialidades: se imprimen únicamente cuando el panel activo contiene datos reales. */
-  const obstetriciaHTML = auroInformePanelClinico('hc_obstetricia');
+  const auroModuloApagado = id => { try{ return !!window.AuroModulos && !window.AuroModulos.activo(id); }catch(_e){ return false; } };
+  const obstetriciaHTML = auroModuloApagado('obstetricia') ? '' : auroInformePanelClinico('hc_obstetricia');
   const pediatriaHTML = (() => {
     try{
       const pares = window.AurosanaxPediatria?.resumenPares?.() || [];
@@ -10384,7 +10385,7 @@ async function imprimirHistoriaClinica(){
       return `<div class="auro-report-grid">${pares.map(r => `<div class="auro-report-item"><strong>${auroInformeEscape(r.etiqueta)}</strong><div class="auro-report-detail"><small>${auroInformeEscape(r.valor)}</small></div></div>`).join('')}</div>`;
     }catch(_e){ return ''; }
   })();
-  const esteticaHTML = auroInformePanelClinico('hc_estetica');
+  const esteticaHTML = auroModuloApagado('estetica') ? '' : auroInformePanelClinico('hc_estetica');
 
   // La Integración/Visión Clínica ya se presenta arriba dentro del Resumen Clínico.
   // Se evita repetirla más adelante en el documento.
@@ -12981,7 +12982,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
 <!-- AUROSANAX - Módulo Atenciones -->
 <script src="atenciones.js?v=20261203_ped1"></script>
-<script src="vista_integral.js?v=20261203_ped1"></script>
+<script src="vista_integral.js?v=20261203_ped2"></script>
 
 <script id="auro-index86-controles-flotantes-antirregresivos-js">
 /* ============================================================
@@ -13597,7 +13598,9 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
 <!-- AUROSANAX - Módulo Pediatría por atención (tablas OMS + módulo) -->
 <script src="pediatria_oms.js?v=20261203_1"></script>
-<script src="pediatria.js?v=20261203_2"></script>
+<script src="pediatria.js?v=20261203_3"></script>
+<!-- AUROSANAX - Encender / suspender módulos desde Configuración -->
+<script src="modulos.js?v=20261203_1"></script>
 
 <!-- AUROSANAX - Centro de integración clínica Diagnósticos
      Carga al final, después de Plan, Atenciones, Ginecología y Obstetricia. -->

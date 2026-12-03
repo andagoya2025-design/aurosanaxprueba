@@ -4199,7 +4199,9 @@
       paresHTMLClinico(examenFisicoParesProfesional(),'avi-examen-grid'),true
     );
 
-    const obstetricia = seccion(
+    /* Si el módulo está suspendido en Configuración (modulos.js), no se muestra. Sin modulos.js: igual que antes. */
+    const moduloApagadoVI = id => { try{ return !!window.AuroModulos && !window.AuroModulos.activo(id); }catch(_e){ return false; } };
+    const obstetricia = moduloApagadoVI('obstetricia') ? '' : seccion(
       'Obstetricia','bi-heart-pulse',
       obstetriciaVistaHTML(),false
     );
