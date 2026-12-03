@@ -20,7 +20,7 @@
 const MODULO='AUROSANAX_PEDIATRIA_V1';
 const VERSION='20261203_pediatria_v1_0_0';
 let registroActual=null,cargando=false,guardando=false,ultimoIdAtencion='',contextoSeleccionado=null;
-let cambiosUsuario=false,firmaBase='',firmaBaseNacimiento='',firmaBaseRepresentante='',historialPaciente=[],cargaSeq=0;
+let fichaServidor={paciente:null,historia:null},cambiosUsuario=false,firmaBase='',firmaBaseNacimiento='',firmaBaseRepresentante='',historialPaciente=[],cargaSeq=0;
 const $=id=>document.getElementById(id), txt=v=>String(v??'').trim();
 function esc(v){return txt(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;')}
 function fechaHoy(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
@@ -179,6 +179,13 @@ function estilos(){if($('auroPediatriaCSS'))return;const s=document.createElemen
 #pediatria .ped-tabla-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}#pediatria .ped-vac-table{min-width:620px}
 #pediatria .ped-soft{background:#fff;border:1px solid #cbd5e1;border-radius:11px;padding:7px 11px;font-weight:700;font-size:13px}
 #pediatria .ped-muted{color:#64748b;font-size:12px}
+#pediatria .module-patient-card:empty{display:none}
+#pediatria .ped-head .ped-record{width:auto;max-width:340px;text-align:right}
+#pediatria .ped-barra{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border:1px solid #a5f3fc;box-shadow:0 14px 32px rgba(14,116,144,.14)}
+#pediatria .ped-barra-estado{font-size:13px;font-weight:750;color:#475569}
+#pediatria .ped-barra-estado.pendiente{color:#b45309}
+#pediatria .ped-barra-botones{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:760px){#pediatria .ped-barra{flex-direction:column;align-items:stretch;bottom:8px}#pediatria .ped-barra-botones button{flex:1}#pediatria .ped-head .ped-record{text-align:left;max-width:none;margin-top:8px}}
 @media(max-width:760px){#pediatria .ped-head{display:block}#pediatria .ped-actions-block{margin-top:12px;min-width:0;justify-items:stretch}#pediatria .ped-actions button{flex:1}#pediatria .ped-grid4,#pediatria .ped-checks{grid-template-columns:1fr}#pediatria .ped-z{grid-template-columns:repeat(2,1fr)}}
 `;document.head.appendChild(s)}
 function chk(id,l){return `<label class="ped-check"><input id="${id}" type="checkbox"><span>${esc(l)}</span></label>`}
@@ -187,8 +194,7 @@ function renderizar(){
   const sec=$('pediatria');if(!sec)return false;estilos();
   const TAM=['Normal','Alterado','Pendiente','No realizado'];
   sec.innerHTML=`<div class="cardx p-4 ped-shell">
-<div class="ped-head"><div><h4><i class="bi bi-balloon-heart me-2"></i>Pediatría</h4><p>Registro por atención. Peso y talla se toman de Examen físico. Diagnóstico, Plan y documentos se gestionan aparte.</p></div>
-<div class="ped-actions-block"><div class="ped-actions"><button type="button" class="ped-btn-restore" id="pedBtnRecargar"><i class="bi bi-arrow-counterclockwise me-1"></i>Restablecer</button><button type="button" class="btn-auro" id="pedBtnGuardar"><i class="bi bi-save me-1"></i>Guardar Pediatría</button></div><div id="pedEstadoRegistro" class="ped-record">Consulta — · Sin registro de Pediatría</div></div></div>
+<div class="ped-head"><div><h4><i class="bi bi-balloon-heart me-2"></i>Pediatría</h4><p>Registro por atención. Peso y talla vienen de Examen físico; diagnóstico, próximo control y documentos, de sus módulos.</p></div><div id="pedEstadoRegistro" class="ped-record">Consulta — · Sin registro de Pediatría</div></div>
 <div class="module-patient-card" data-module-patient="Pediatría"></div>
 <div id="pedAlertaAtencion" class="ped-alert warn"><i class="bi bi-exclamation-triangle me-1"></i>Debe seleccionar paciente e iniciar una atención.</div>
 <div id="pedAlertaAdulto" class="ped-alert info"><i class="bi bi-info-circle me-1"></i>Este paciente tiene 18 años o más. Pediatría está pensada para menores de edad.</div>
@@ -241,7 +247,7 @@ function renderizar(){
 <div class="ped-panel"><div class="ped-title"><i class="bi bi-exclamation-octagon"></i>Signos de peligro (AIEPI)</div><div class="ped-checks">${SIGNOS_PELIGRO.map(([k,l])=>chk('pedSigno_'+k,l)).join('')}</div>
 <div id="pedAlertaPeligro" class="ped-alert danger mt-2"><i class="bi bi-hospital me-1"></i>Hay signos de peligro: valorar referencia urgente.</div></div>
 
-<div class="ped-panel"><div class="ped-title"><i class="bi bi-shield-plus"></i>Vacunas<span class="ped-note">Esquema y edades: los define la doctora</span></div>
+<div class="ped-panel"><div class="ped-title"><i class="bi bi-shield-plus"></i>Vacunas de la infancia<span class="ped-note">COVID-19, HPV y Hepatitis B de adulto siguen en Antecedentes</span></div>
 <div class="row g-3 mb-2"><div class="col-md-4"><label class="form-label fw-bold">¿Vacunas al día?</label>${sel('pedVacunasAlDia',['Sí, completas para la edad','Incompletas','No trae carné'])}</div></div>
 <div class="ped-tabla-scroll"><table class="ped-vac-table"><thead><tr><th>Vacuna</th><th>Dosis</th><th>Fecha</th><th>Lote</th><th>Dónde</th><th></th></tr></thead><tbody id="pedVacunasBody"></tbody></table></div>
 <button type="button" class="ped-soft mt-2" id="pedBtnAgregarVacuna"><i class="bi bi-plus-lg me-1"></i>Agregar vacuna aplicada o registrada hoy</button>
@@ -252,10 +258,9 @@ ${chk('pedSospechaMaltrato','Sospecha de violencia o maltrato')}
 <div id="pedAvisoMaltrato" class="ped-alert danger mt-2">Llene el Formulario 094 del MSP y notifique a la Fiscalía o a la Junta Cantonal de Protección de Derechos.</div>
 <div class="row g-3 mt-1" id="pedFila094"><div class="col-md-6"><label class="form-label fw-bold">Formulario 094</label>${sel('pedForm094',['Llenado y notificado','Pendiente'],'Sin registro')}</div></div></div>
 
-<div class="ped-panel"><div class="ped-title"><i class="bi bi-clipboard2-pulse"></i>Impresión y seguimiento</div><div class="row g-3">
-<div class="col-md-12"><label class="form-label fw-bold">Impresión pediátrica</label><textarea id="pedImpresion" rows="3" class="form-control"></textarea></div>
-<div class="col-md-4"><label class="form-label fw-bold">Próximo control</label><input id="pedProximoControl" type="date" class="form-control"></div>
-<div class="col-md-8"><label class="form-label fw-bold">Observaciones</label><input id="pedObservaciones" class="form-control"></div></div></div>
+<div class="ped-panel"><div class="ped-title"><i class="bi bi-journal-text"></i>Observaciones pediátricas<span class="ped-note">El diagnóstico y el próximo control se registran en Diagnóstico y Plan</span></div>
+<textarea id="pedObservaciones" rows="3" class="form-control" placeholder="Notas propias de esta consulta pediátrica"></textarea></div>
+<div class="ped-barra"><div class="ped-barra-estado" id="pedEstadoBarra">Sin cambios por guardar</div><div class="ped-barra-botones"><button type="button" class="ped-btn-restore" id="pedBtnRecargar"><i class="bi bi-arrow-counterclockwise me-1"></i>Restablecer</button><button type="button" class="btn-auro" id="pedBtnGuardar"><i class="bi bi-save me-1"></i>Guardar Pediatría</button></div></div>
 </div>`;
   $('pedBtnGuardar')?.addEventListener('click',guardar);
   $('pedBtnRecargar')?.addEventListener('click',async()=>{const m='¿Descartar cambios no guardados y recuperar la última versión guardada?';const ok=await (typeof window.auroConfirmarPremiumV1==='function'?window.auroConfirmarPremiumV1(m,{textoSi:'Descartar y recuperar',textoNo:'Seguir editando'}):Promise.resolve(confirm(m)));if(ok)cargar(true)});
@@ -263,8 +268,8 @@ ${chk('pedSospechaMaltrato','Sospecha de violencia o maltrato')}
   $('pedBtnAgregarVacuna')?.addEventListener('click',()=>{agregarFilaVacuna({fecha:fechaHoy(),lugar:'Este establecimiento'});cambiosUsuario=true});
   $('pedBtnCarnet')?.addEventListener('click',mostrarCarnet);
   sec.addEventListener('change',ev=>{const id=ev.target?.id||'';if(id.startsWith('pedSigno_'))pintarAlertas();if(id==='pedSospechaMaltrato')pintarAlertas();if(id==='pedPc')calcularCrecimiento(false)});
-  sec.addEventListener('input',ev=>{const e=ev.target;if(e&&e.matches('input,select,textarea')&&!e.readOnly&&!e.disabled)cambiosUsuario=true});
-  sec.addEventListener('change',ev=>{const e=ev.target;if(e&&e.matches('input,select,textarea')&&!e.readOnly&&!e.disabled)cambiosUsuario=true});
+  sec.addEventListener('input',ev=>{const e=ev.target;if(e&&e.matches('input,select,textarea')&&!e.readOnly&&!e.disabled){cambiosUsuario=true;pintarBarra()}});
+  sec.addEventListener('change',ev=>{const e=ev.target;if(e&&e.matches('input,select,textarea')&&!e.readOnly&&!e.disabled){cambiosUsuario=true;pintarBarra()}});
   pintarAlertas();return true
 }
 function agregarFilaVacuna(v){
@@ -327,7 +332,7 @@ function pintarGrafico(){
 function mostrarCarnet(){
   const box=ctl('pedCarnet');if(!box)return;
   const c=contextoActual();const filas=[];
-  const todos=historialPaciente.filter(r=>txt(r.id_atencion)!==c.id_atencion).concat([{fecha_atencion:c.fecha_atencion,numero_consulta:c.numero_consulta,vacunas_aplicadas_json:vacunasPantalla(),proximo_control:getV('pedProximoControl')}]);
+  const todos=historialPaciente.filter(r=>txt(r.id_atencion)!==c.id_atencion).concat([{fecha_atencion:c.fecha_atencion,numero_consulta:c.numero_consulta,vacunas_aplicadas_json:vacunasPantalla(),proximo_control:txt(window.historiaActual?.proximo_control)}]);
   todos.forEach(r=>parseJSON(r.vacunas_aplicadas_json,[]).forEach(v=>filas.push(v)));
   filas.sort((a,b)=>txt(a.fecha).localeCompare(txt(b.fecha)));
   const controles=todos.filter(r=>txt(r.fecha_atencion)).map(r=>`<li>${esc(fechaISO(r.fecha_atencion))} · consulta ${esc(r.numero_consulta||'—')}${txt(r.proximo_control)?` · próximo control ${esc(fechaISO(r.proximo_control))}`:''}</li>`).join('');
@@ -335,7 +340,7 @@ function mostrarCarnet(){
 }
 
 /* ---------------- Datos y guardado ---------------- */
-function firma(){return JSON.stringify({a:getV('pedAcompNombre'),ap:getV('pedAcompParentesco'),pc:getV('pedPc'),en:getV('pedEstadoNutricional'),d:hitosPantalla(),al:alimentacion(),s:signos(),v:vacunasPantalla(),vd:getV('pedVacunasAlDia'),m:getV('pedSospechaMaltrato'),f:getV('pedForm094'),i:getV('pedImpresion'),pr:getV('pedProximoControl'),o:getV('pedObservaciones')})}
+function firma(){return JSON.stringify({a:getV('pedAcompNombre'),ap:getV('pedAcompParentesco'),pc:getV('pedPc'),en:getV('pedEstadoNutricional'),d:hitosPantalla(),al:alimentacion(),s:signos(),v:vacunasPantalla(),vd:getV('pedVacunasAlDia'),m:getV('pedSospechaMaltrato'),f:getV('pedForm094'),o:getV('pedObservaciones')})}
 function nacimiento(){return{nacimiento_semanas:getV('pedNacSemanas'),nacimiento_peso_g:getV('pedNacPeso'),nacimiento_talla_cm:getV('pedNacTalla'),nacimiento_perimetro_cefalico_cm:getV('pedNacPc'),apgar_1min:getV('pedApgar1'),apgar_5min:getV('pedApgar5'),tipo_parto:getV('pedTipoParto'),tamizaje_metabolico:getV('pedTamMetabolico'),tamizaje_auditivo:getV('pedTamAuditivo'),tamizaje_visual:getV('pedTamVisual'),tamizaje_cardiaco:getV('pedTamCardiaco'),lactancia_inicial:getV('pedLactanciaInicial')}}
 function representante(){return{representante_nombres:getV('pedRepNombres'),representante_apellidos:getV('pedRepApellidos'),representante_parentesco:getV('pedRepParentesco'),representante_numero_documento:getV('pedRepDocumento'),representante_telefono:getV('pedRepTelefono'),representante_whatsapp:getV('pedRepTelefono')}}
 function alimentacion(){return{lactancia:getV('pedLactancia'),complementaria:getV('pedComplementaria'),suplementos:getV('pedSuplementos'),nota:getV('pedAlimentacionNota')}}
@@ -346,7 +351,7 @@ function construir(){
     edad_texto:e?.texto||'',edad_meses:e?e.meses:'',etapa:etapaPorEdad(e),acompanante_nombre:getV('pedAcompNombre'),acompanante_parentesco:getV('pedAcompParentesco'),perimetro_cefalico_cm:getV('pedPc'),
     z_peso_edad:z.z_peso_edad??'',z_talla_edad:z.z_talla_edad??'',z_peso_talla:z.z_peso_talla??'',z_imc_edad:z.z_imc_edad??'',z_pc_edad:z.z_pc_edad??'',estado_nutricional:getV('pedEstadoNutricional'),
     desarrollo_json:JSON.stringify(hitosPantalla()),alimentacion_json:JSON.stringify(alimentacion()),signos_alarma_json:JSON.stringify(signos()),vacunas_aplicadas_json:JSON.stringify(vacunasPantalla()),vacunas_al_dia:getV('pedVacunasAlDia'),
-    sospecha_maltrato:getV('pedSospechaMaltrato')?'Sí':'No',form094_generado:getV('pedForm094'),impresion_pediatrica:getV('pedImpresion'),proximo_control:getV('pedProximoControl'),observaciones:getV('pedObservaciones'),
+    sospecha_maltrato:getV('pedSospechaMaltrato')?'Sí':'No',form094_generado:getV('pedForm094'),observaciones:getV('pedObservaciones'),
     estado_registro:txt(registroActual?.estado_registro)||'Activo',creado_por:txt(registroActual?.creado_por)||usuarioActual()}
 }
 async function post(accion,data){
@@ -366,10 +371,11 @@ function botonGuardar(estado,texto){const b=ctl('pedBtnGuardar');if(!b)return;b.
   else if(estado==='ok'){b.disabled=true;b.classList.add('ped-ok');b.innerHTML='<i class="bi bi-check-circle-fill me-1"></i>'+texto}
   else if(estado==='error'){b.disabled=false;b.classList.add('ped-err');b.innerHTML='<i class="bi bi-exclamation-triangle-fill me-1"></i>'+texto}
   else{b.disabled=false;const ex=!!txt(registroActual?.id_pediatria);b.innerHTML=`<i class="bi ${ex?'bi-arrow-repeat':'bi-save'} me-1"></i>${ex?'Actualizar Pediatría':'Guardar Pediatría'}`}}
+function pintarBarra(){const b=ctl('pedEstadoBarra');if(!b)return;const c=contextoActual();const p=!!cambiosUsuario&&(firma()!==firmaBase||JSON.stringify(nacimiento())!==firmaBaseNacimiento||JSON.stringify(representante())!==firmaBaseRepresentante);b.classList.toggle('pendiente',p);b.textContent=!c.id_atencion?'Inicie una atención para guardar':(p?'Hay cambios sin guardar':(txt(registroActual?.id_pediatria)?'Todo guardado':'Sin cambios por guardar'))}
 function actualizarEstado(){
   const c=contextoActual(),ex=!!txt(registroActual?.id_pediatria),q=c.numero_consulta?`Consulta N.º ${c.numero_consulta}`:'Consulta —';
   const e=ctl('pedEstadoRegistro');if(e){e.classList.toggle('saved',ex);e.textContent=ex?`${q} · Guardado en base`:`${q} · Sin registro de Pediatría`}
-  if(!guardando)botonGuardar('normal')
+  if(!guardando)botonGuardar('normal');pintarBarra()
 }
 async function guardar(){
   if(guardando)return;
@@ -394,7 +400,7 @@ async function guardar(){
   }finally{guardando=false;actualizarEstado()}
 }
 function limpiar(){
-  registroActual=null;zActual={};historialPaciente=[];
+  registroActual=null;zActual={};historialPaciente=[];fichaServidor={paciente:null,historia:null};
   const sec=$('pediatria');if(sec)sec.querySelectorAll('input,select,textarea').forEach(e=>{if(e.type==='checkbox')e.checked=false;else e.value=''});
   const tb=ctl('pedVacunasBody');if(tb)tb.innerHTML='';const cn=ctl('pedCarnet');if(cn)cn.innerHTML='';
   pintarZ({});pintarHitos(null,null);pintarAlertas();pintarGrafico();
@@ -407,7 +413,7 @@ function cargarRegistro(r){
   const a=parseJSON(r.alimentacion_json,{});setV('pedLactancia',a.lactancia);setV('pedComplementaria',a.complementaria);setV('pedSuplementos',a.suplementos);setV('pedAlimentacionNota',a.nota);
   const s=parseJSON(r.signos_alarma_json,{});SIGNOS_PELIGRO.forEach(([k])=>setV('pedSigno_'+k,s[k]));
   const tb=ctl('pedVacunasBody');if(tb)tb.innerHTML='';parseJSON(r.vacunas_aplicadas_json,[]).forEach(agregarFilaVacuna);setV('pedVacunasAlDia',r.vacunas_al_dia);
-  setV('pedSospechaMaltrato',txt(r.sospecha_maltrato)==='Sí');setV('pedForm094',r.form094_generado);setV('pedImpresion',r.impresion_pediatrica);setV('pedProximoControl',fechaISO(r.proximo_control));setV('pedObservaciones',r.observaciones);
+  setV('pedSospechaMaltrato',txt(r.sospecha_maltrato)==='Sí');setV('pedForm094',r.form094_generado);setV('pedObservaciones',[txt(r.observaciones),txt(r.impresion_pediatrica)&&txt(r.impresion_pediatrica)!==txt(r.observaciones)?'Impresión anterior: '+txt(r.impresion_pediatrica):''].filter(Boolean).join('\n'));
   pintarAlertas()
 }
 function actualizarHistoriaLocal(idH,datos){
@@ -425,7 +431,7 @@ function historiaDe(c){
   return {}
 }
 function cargarFichas(c){
-  const p=c.paciente||{};const h=historiaDe(c);
+  const p=Object.assign({},c.paciente||{},fichaServidor.paciente||{});const h=Object.assign({},historiaDe(c),fichaServidor.historia||{});
   setV('pedRepNombres',p.representante_nombres);setV('pedRepApellidos',p.representante_apellidos);setV('pedRepParentesco',p.representante_parentesco);setV('pedRepDocumento',p.representante_numero_documento);setV('pedRepTelefono',p.representante_telefono||p.representante_whatsapp);
   setV('pedNacSemanas',h.nacimiento_semanas);setV('pedNacPeso',h.nacimiento_peso_g);setV('pedNacTalla',h.nacimiento_talla_cm);setV('pedNacPc',h.nacimiento_perimetro_cefalico_cm);setV('pedApgar1',h.apgar_1min);setV('pedApgar5',h.apgar_5min);setV('pedTipoParto',h.tipo_parto);
   setV('pedTamMetabolico',h.tamizaje_metabolico);setV('pedTamAuditivo',h.tamizaje_auditivo);setV('pedTamVisual',h.tamizaje_visual);setV('pedTamCardiaco',h.tamizaje_cardiaco);setV('pedLactanciaInicial',h.lactancia_inicial)
@@ -435,7 +441,7 @@ function pintarContexto(c){
   setT('pedCtxPaciente',c.nombre_paciente||c.id_paciente);setT('pedCtxEdad',e?.texto);setT('pedCtxEtapa',etapaPorEdad(e));setT('pedCtxConsulta',c.numero_consulta?`N.º ${c.numero_consulta}`:'');
   ctl('pedAlertaAtencion')?.classList.toggle('show',!c.id_atencion||!c.id_paciente);
   ctl('pedAlertaAdulto')?.classList.toggle('show',!!e&&e.anios>=18);
-  const doc=txt(p.numero_documento);ctl('pedAlertaDocumento')?.classList.toggle('show',!!c.id_paciente&&!!p.id_paciente&&!doc&&p.numero_documento!==undefined);
+  const pf=Object.assign({},p,fichaServidor.paciente||{});const doc=txt(pf.numero_documento||pf.cedula||pf.documento);ctl('pedAlertaDocumento')?.classList.toggle('show',!!c.id_paciente&&!!txt(pf.nombres||pf.nombre||pf.nombre_completo)&&!doc);
   return e
 }
 async function cargar(forzar=false){
@@ -448,13 +454,23 @@ async function cargar(forzar=false){
     const pestanaAbierta=$('hc_pediatria')?.classList.contains('active');
     if(e&&e.anios>=18&&!pestanaAbierta){limpiar();ultimoIdAtencion=c.id_atencion;pintarContexto(c);return}
     limpiar();ultimoIdAtencion=c.id_atencion;pintarContexto(c);cargarFichas(c);pintarHitos(e?e.mesesCal:null,null);
-    let reg=null,hist=[];
-    try{const j=await getJSON('obtenerPediatriaAtencion',{id_atencion:c.id_atencion});reg=j&&j.data||null}catch(err){console.warn(MODULO,err)}
-    try{const j=await getJSON('listarPediatriaPaciente',{id_paciente:c.id_paciente});hist=Array.isArray(j)?j:(Array.isArray(j?.data)?j.data:[])}catch(err){console.warn(MODULO,err)}
+    let reg=null,hist=[],pacSrv=null,hcSrv=null,ok=false;
+    /* Una sola lectura con todo el paciente (ficha completa, historia y pediatría), filtrada en el servidor. */
+    try{const j=await getJSON('iasynHistorialPaciente',{id_paciente:c.id_paciente});if(j&&j.success&&j.datos){ok=true;pacSrv=j.paciente||null;hist=Array.isArray(j.datos.pediatria)?j.datos.pediatria:[];
+      hcSrv=(j.datos.historias_clinicas||[]).find(h=>c.id_historia?txt(h.id_historia)===c.id_historia:true)||null;reg=hist.find(r=>txt(r.id_atencion)===c.id_atencion)||null}}catch(err){console.warn(MODULO,err)}
+    if(!ok){
+      try{const j=await getJSON('obtenerPediatriaAtencion',{id_atencion:c.id_atencion});reg=j&&j.data||null}catch(err){console.warn(MODULO,err)}
+      try{const j=await getJSON('listarPediatriaPaciente',{id_paciente:c.id_paciente});hist=Array.isArray(j)?j:(Array.isArray(j?.data)?j.data:[])}catch(err){console.warn(MODULO,err)}
+      /* Respaldo: ficha completa del paciente (incluye representante). */
+      try{const j=await getJSON('listarPacientes',{});const l=Array.isArray(j)?j:(Array.isArray(j?.data)?j.data:[]);pacSrv=l.find(x=>txt(x.id_paciente)===c.id_paciente)||null}catch(err){console.warn(MODULO,err)}
+    }
     /* Anti-carrera: si cambió la atención o el paciente mientras se leía, se descarta. */
     const ahora=contextoActual();if(seq!==cargaSeq||ahora.id_atencion!==c.id_atencion||ahora.id_paciente!==c.id_paciente)return;
     if(reg&&(txt(reg.id_atencion)!==c.id_atencion||txt(reg.id_paciente)!==c.id_paciente))reg=null;
     historialPaciente=hist.filter(r=>txt(r.id_paciente)===c.id_paciente);
+    if(pacSrv&&txt(pacSrv.id_paciente)===c.id_paciente){fichaServidor.paciente=pacSrv}
+    if(hcSrv&&(!txt(hcSrv.id_paciente)||txt(hcSrv.id_paciente)===c.id_paciente)){fichaServidor.historia=hcSrv}
+    cargarFichas(c);pintarContexto(c);
     if(reg){cargarRegistro(reg);notificar('Registro de Pediatría cargado.','info')}
     calcularCrecimiento(false);
     firmaBase=firma();firmaBaseNacimiento=JSON.stringify(nacimiento());firmaBaseRepresentante=JSON.stringify(representante());cambiosUsuario=false;actualizarEstado()
@@ -487,7 +503,7 @@ function resumenPares(){
   const s=SIGNOS_PELIGRO.filter(([k])=>getV('pedSigno_'+k)).map(x=>x[1]);if(s.length)add('Signos de peligro',s.join(', '));
   const v=vacunasPantalla();if(v.length)add('Vacunas de esta consulta',v.map(x=>[x.vacuna,x.dosis,fechaISO(x.fecha)].filter(Boolean).join(' ')).join('; '));
   add('Vacunas al día',getV('pedVacunasAlDia'));
-  add('Impresión pediátrica',getV('pedImpresion'));add('Próximo control',getV('pedProximoControl'));add('Observaciones',getV('pedObservaciones'));
+  add('Observaciones pediátricas',getV('pedObservaciones'));
   return out
 }
 window.AurosanaxPediatria={version:VERSION,resumenPares,inicializar,cargar,guardar,limpiar,calcularZ,clasificar,edadDesde,obtenerRegistroActual:()=>registroActual?{...registroActual}:null,obtenerContexto:contextoActual};
