@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <!-- AUROSANAX · Instalación de una clínica nueva · v1.0.0
+  <!-- AUROSANAX · Instalación de una clínica nueva · v1.1.0 (ojito, barra, prueba final y resumen, desde IASYN 2.7.0)
        - No depende de aurosanax-config.js para arrancar (sirve en un sitio nuevo).
        - Instalar exige el código temporal creado en Apps Script (SCRIB 88).
        - Genera aurosanax-config.js cambiando SOLO la línea API_URL.
@@ -57,6 +57,20 @@
     .pie{margin-top:18px;text-align:center;color:var(--m);font-size:12px}
     dialog{border:0;border-radius:22px;padding:22px;width:min(420px,calc(100% - 28px));box-shadow:0 30px 80px rgba(0,0,0,.25)}
     dialog::backdrop{background:rgba(23,32,51,.5)}
+    /* 1.1.0 (desde IASYN 2.7.0): ojito, barra de avance, prueba final y resumen */
+    .ojo-caja{position:relative}
+    .ojo-caja input{padding-right:54px}
+    .ojo{position:absolute;right:6px;top:5px;width:42px;min-height:40px;height:40px;margin:0;padding:0;border-radius:10px;background:transparent;color:var(--m);font-size:18px;display:grid;place-items:center}
+    .ojo:focus-visible{outline:2px solid var(--p3)}
+    .barra{display:none;margin-top:12px;height:10px;border-radius:999px;background:#f3e6ee;overflow:hidden}
+    .barra.show{display:block}
+    .barra i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--p),var(--p3));transition:width .6s ease}
+    .barra-txt{display:none;margin-top:6px;font-size:12.5px;color:var(--m)}
+    .barra-txt.show{display:block}
+    .prueba{margin:12px 0 0;padding:0;list-style:none;font-size:14px}
+    .prueba li{padding:6px 0;border-bottom:1px dashed #eee}
+    .prueba li.si:before{content:"✓ ";color:var(--ok);font-weight:800}
+    .prueba li.no:before{content:"✗ ";color:var(--bad);font-weight:800}
     dialog h3{margin:0 0 8px}
     dialog p{margin:0;color:var(--m);line-height:1.5;font-size:14px}
     .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -96,11 +110,12 @@
     </div>
     <div class="row">
       <div><label for="clave">Contraseña</label>
-        <input type="password" id="clave" autocomplete="new-password"></div>
+        <div class="ojo-caja"><input type="password" id="clave" autocomplete="new-password"><button type="button" class="ojo" data-ojo="clave" aria-label="Ver contraseña" title="Ver u ocultar">👁</button></div></div>
       <div><label for="clave2">Repetir contraseña</label>
-        <input type="password" id="clave2" autocomplete="new-password"></div>
+        <div class="ojo-caja"><input type="password" id="clave2" autocomplete="new-password"><button type="button" class="ojo" data-ojo="clave2" aria-label="Ver contraseña" title="Ver u ocultar">👁</button></div></div>
     </div>
     <div class="help">Mínimo 8 caracteres. La escoge la clínica; no se guarda en este navegador.</div>
+    <label class="ojo-caja" style="display:flex;gap:8px;align-items:flex-start;font-weight:600"><input type="checkbox" id="respaldo" style="margin-top:3px"> <span>Activar el respaldo diario automático (2 a. m.). Si no lo marca, queda apagado y se puede activar después en Configuración → Respaldo.</span></label>
     <label for="codigo">Código para instalar</label>
     <input type="text" id="codigo" placeholder="AURO-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
     <ol class="pasos">
@@ -109,8 +124,11 @@
       <li>Abajo, en «Registro de ejecución», copie el código. Vale 30 minutos y una sola vez.</li>
     </ol>
     <button class="pri" id="bInstalar">Instalar</button>
+    <div class="barra" id="barra"><i id="barraIn"></i></div>
+    <div class="barra-txt" id="barraTxt"></div>
     <div class="msg" id="m2"></div>
     <ul class="lista" id="hecho" hidden></ul>
+    <ul class="prueba" id="prueba" hidden></ul>
   </section>
 
   <!-- PASO 3 -->
@@ -129,10 +147,11 @@
       <li><b>Commit changes</b>. Espere 1 a 2 minutos.</li>
       <li>Entre a <b>login.html</b> con el usuario administrador.</li>
     </ol>
+    <button class="sec" id="bResumen">Imprimir resumen de la instalación</button>
     <button class="sec" id="bLogin">Ir al inicio de sesión</button>
   </section>
 
-  <p class="pie">AUROSANAX · Instalador 1.0.0</p>
+  <p class="pie">AUROSANAX · Instalador 1.1.0</p>
 </main>
 
 <dialog id="dlg">
@@ -174,6 +193,60 @@
   function paso(n, activo, hecho) { $('c' + n).classList.toggle('off', !activo); $('n' + n).classList.toggle('ok', !!hecho); $('n' + n).textContent = hecho ? '✓' : String(n); }
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (_e) {} }
   function leer(k) { try { return localStorage.getItem(k) || ''; } catch (_e) { return ''; } }
+
+  /* ===== 1.1.0 · barra de avance (solo muestra; no cambia la instalación) ===== */
+  var barraReloj = null;
+  var BARRA_PASOS = ['Creando pestañas…', 'Creando carpetas…', 'Creando el usuario administrador…', 'Guardando los datos de la clínica…', 'Terminando…'];
+  function barraIniciar() {
+    var n = 0; $('barra').classList.add('show'); $('barraTxt').classList.add('show');
+    $('barraIn').style.width = '8%'; $('barraTxt').textContent = BARRA_PASOS[0];
+    clearInterval(barraReloj);
+    barraReloj = setInterval(function () { n++; $('barraIn').style.width = Math.min(90, 8 + n * 9) + '%'; $('barraTxt').textContent = BARRA_PASOS[Math.min(BARRA_PASOS.length - 1, Math.floor(n / 2))]; }, 2500);
+  }
+  function barraTerminar(ok) {
+    clearInterval(barraReloj); barraReloj = null;
+    $('barraIn').style.width = ok ? '100%' : '0';
+    $('barraTxt').textContent = ok ? '✓ Instalación terminada' : '';
+    if (!ok) { $('barra').classList.remove('show'); $('barraTxt').classList.remove('show'); }
+  }
+  /* ===== 1.1.0 · prueba final (solo lectura: vuelve a preguntar el estado) ===== */
+  var resumen = { clinica: '', ciudad: '', usuario: '', hecho: [], prueba: [], fecha: '' };
+  function pintarPrueba(r, usuario) {
+    var filas = [
+      ['La hoja de Google responde', !!(r && r.hoja_conectada)],
+      ['El usuario administrador existe', !!(r && r.tiene_usuarios)],
+      ['El sistema figura como instalado', !!(r && r.instalado)],
+      ['El nombre de la clínica quedó guardado', !!(r && txt(r.nombre_clinica))]
+    ];
+    var ul = $('prueba'); ul.innerHTML = '';
+    filas.forEach(function (f) { var li = document.createElement('li'); li.className = f[1] ? 'si' : 'no'; li.textContent = f[0]; ul.appendChild(li); });
+    ul.hidden = false;
+    resumen.prueba = filas;
+    return filas.every(function (f) { return f[1]; });
+  }
+  function pruebaFinal(usuario) {
+    return estado(listo.exec).then(function (r) { return pintarPrueba(r, usuario); })
+      .catch(function () { pintarPrueba(null, usuario); return false; });
+  }
+  /* ===== 1.1.0 · resumen imprimible (NUNCA lleva la contraseña ni el código) ===== */
+  function escH(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function imprimirResumen() {
+    var v = window.open('', '_blank');
+    if (!v) { msg('m3', 'Permita las ventanas emergentes para imprimir el resumen.', 'w'); return; }
+    var li = function (l) { return l.map(function (x) { return '<li>' + escH(x) + '</li>'; }).join(''); };
+    v.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Resumen de instalación</title>' +
+      '<style>body{font-family:Inter,Arial,sans-serif;color:#172033;margin:32px}h1{font-size:20px;color:#7a174f}td{padding:6px 10px;border-bottom:1px solid #eee;vertical-align:top}td:first-child{font-weight:700;width:180px}li{margin:3px 0}.n{color:#64748b;font-size:12px;margin-top:24px}@media print{button{display:none}}</style></head><body>' +
+      '<h1>AUROSANAX · Resumen de la instalación</h1><table>' +
+      '<tr><td>Clínica</td><td>' + escH(resumen.clinica || (listo.estado && listo.estado.nombre_clinica) || '') + '</td></tr>' +
+      '<tr><td>Ciudad</td><td>' + escH(resumen.ciudad) + '</td></tr>' +
+      '<tr><td>Usuario administrador</td><td>' + escH(resumen.usuario) + '</td></tr>' +
+      '<tr><td>Dirección del script</td><td style="word-break:break-all">' + escH(listo.exec) + '</td></tr>' +
+      '<tr><td>Fecha</td><td>' + escH(resumen.fecha || new Date().toLocaleString('es-EC')) + '</td></tr></table>' +
+      (resumen.hecho.length ? '<h3>Qué se hizo</h3><ul>' + li(resumen.hecho) + '</ul>' : '') +
+      (resumen.prueba.length ? '<h3>Prueba final</h3><ul>' + resumen.prueba.map(function (f) { return '<li>' + (f[1] ? '✓ ' : '✗ ') + escH(f[0]) + '</li>'; }).join('') + '</ul>' : '') +
+      '<p class="n">La contraseña no aparece en este resumen. Guárdela en un lugar seguro.</p><button onclick="print()">Imprimir</button></body></html>');
+    v.document.close();
+  }
 
   function pedir(url, op) {
     var c = new AbortController(); var t = setTimeout(function () { c.abort(); }, ESPERA_MS);
@@ -228,7 +301,7 @@
     var d = {
       nombre_clinica: txt($('clinica').value), ciudad: txt($('ciudad').value),
       usuario: txt($('usuario').value).toLowerCase(), nombre_completo: txt($('nombreAdmin').value),
-      clave: $('clave').value, codigo_instalacion: txt($('codigo').value)
+      clave: $('clave').value, codigo_instalacion: txt($('codigo').value), activar_respaldo: !!($('respaldo') && $('respaldo').checked)
     };
     if (!d.nombre_clinica) return msg('m2', 'Escriba el nombre de la clínica.', 'bad');
     if (!/^[a-z0-9._-]{3,40}$/.test(d.usuario)) return msg('m2', 'El usuario debe tener de 3 a 40 letras o números, sin espacios.', 'bad');
@@ -243,8 +316,12 @@
         return estado(listo.exec).then(function (r) {
           if (r && r.instalado) { msg('m2', 'Este sistema ya estaba instalado. No se envió nada.', 'ok'); paso(2, false, true); paso(3, true, false); mostrarLinea(); return; }
           msg('m2', 'Instalando. Puede tardar hasta un minuto…', 'w');
+          barraIniciar();
           return instalar(listo.exec, d).then(function (s) {
             if (!s || s.success !== true) throw new Error((s && s.message) || 'No se pudo instalar.');
+            barraTerminar(true);
+            resumen.clinica = d.nombre_clinica; resumen.ciudad = d.ciudad; resumen.usuario = s.usuario || d.usuario;
+            resumen.hecho = (s.hecho || []).slice(); resumen.fecha = new Date().toLocaleString('es-EC');
             $('clave').value = ''; $('clave2').value = ''; $('codigo').value = '';
             var ul = $('hecho'); ul.innerHTML = '';
             (s.hecho || []).forEach(function (h) { var li = document.createElement('li'); li.textContent = h; ul.appendChild(li); });
@@ -252,10 +329,13 @@
             msg('m2', s.sin_cambios ? 'Ya estaba instalado. No se cambió nada.' : 'Listo. AUROSANAX quedó instalado. Usuario: ' + (s.usuario || d.usuario) + '.', 'ok');
             paso(2, true, true); $('c2').classList.add('off'); paso(3, true, false); mostrarLinea();
             $('c3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return pruebaFinal(resumen.usuario).then(function (todo) {
+              if (!todo) msg('m2', 'Se instaló, pero la prueba final tiene puntos en rojo. Revise la lista y vuelva a «Revisar conexión».', 'w');
+            });
           });
         });
       })
-      .catch(function (e) { msg('m2', (e && e.message) || String(e), 'bad'); })
+      .catch(function (e) { barraTerminar(false); msg('m2', (e && e.message) || String(e), 'bad'); })
       .finally(function () { ocupado = false; $('bInstalar').disabled = false; $('bInstalar').textContent = 'Instalar'; });
   }
 
@@ -302,6 +382,15 @@
   $('bMiArchivo').addEventListener('click', clickMiArchivo);
   $('archivo').addEventListener('change', elegido);
   $('bLogin').addEventListener('click', function () { location.href = 'login.html'; });
+  $('bResumen').addEventListener('click', imprimirResumen);
+  /* 1.1.0: ojito para ver u ocultar la contraseña */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ojo]'), function (b) {
+    b.addEventListener('click', function () {
+      var i = $(b.getAttribute('data-ojo')); if (!i) return;
+      var ver = i.type === 'password'; i.type = ver ? 'text' : 'password';
+      b.textContent = ver ? '🙈' : '👁'; b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Ver contraseña');
+    });
+  });
   $('exec').addEventListener('input', function () { if (listo.exec && txt($('exec').value) !== listo.exec) { listo.exec = ''; paso(1, true, false); paso(2, false, false); paso(3, false, false); msg('m1', 'Cambió la dirección. Vuelva a revisar.', 'w'); } });
   $('exec').addEventListener('keydown', function (e) { if (e.key === 'Enter') verificar(); });
 

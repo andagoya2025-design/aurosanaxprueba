@@ -18,9 +18,9 @@
 (function(){
 'use strict';
 const MODULO='AUROSANAX_PEDIATRIA_V1';
-const VERSION='20261203_pediatria_v1_2_0';
+const VERSION='20261203_pediatria_v1_3_0';
 let registroActual=null,cargando=false,guardando=false,ultimoIdAtencion='',contextoSeleccionado=null;
-let fichaServidor={paciente:null,historia:null},cambiosUsuario=false,firmaBase='',firmaBaseNacimiento='',firmaBaseRepresentante='',historialPaciente=[],cargaSeq=0;
+let fichaServidor={paciente:null,historia:null},cambiosUsuario=false,firmaBase='',firmaBaseNacimiento='',firmaBaseRepresentante='',historialPaciente=[],cargaSeq=0,cargaPendiente=false,errorBoton='';
 const $=id=>document.getElementById(id), txt=v=>String(v??'').trim();
 function esc(v){return txt(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;')}
 function fechaHoy(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
@@ -349,7 +349,10 @@ function mostrarCarnet(){
 /* ---------------- Datos y guardado ---------------- */
 function firma(){return JSON.stringify({a:getV('pedAcompNombre'),ap:getV('pedAcompParentesco'),pc:getV('pedPc'),en:getV('pedEstadoNutricional'),d:hitosPantalla(),al:alimentacion(),s:signos(),v:vacunasPantalla(),vd:getV('pedVacunasAlDia'),m:getV('pedSospechaMaltrato'),f:getV('pedForm094'),o:getV('pedObservaciones')})}
 function nacimiento(){return{nacimiento_semanas:getV('pedNacSemanas'),nacimiento_peso_g:getV('pedNacPeso'),nacimiento_talla_cm:getV('pedNacTalla'),nacimiento_perimetro_cefalico_cm:getV('pedNacPc'),apgar_1min:getV('pedApgar1'),apgar_5min:getV('pedApgar5'),tipo_parto:getV('pedTipoParto'),tamizaje_metabolico:getV('pedTamMetabolico'),tamizaje_auditivo:getV('pedTamAuditivo'),tamizaje_visual:getV('pedTamVisual'),tamizaje_cardiaco:getV('pedTamCardiaco'),lactancia_inicial:getV('pedLactanciaInicial')}}
-function representante(){return{representante_nombres:getV('pedRepNombres'),representante_apellidos:getV('pedRepApellidos'),representante_parentesco:getV('pedRepParentesco'),representante_numero_documento:getV('pedRepDocumento'),representante_telefono:getV('pedRepTelefono'),representante_whatsapp:getV('pedRepTelefono')}}
+/* 1.3.0: el WhatsApp del representante solo se copia del teléfono si no tenía uno propio
+   (antes se sobrescribía siempre, aunque fuera un número distinto). */
+function whatsappRepresentante(tel){const c=contextoActual();const p=Object.assign({},c.paciente||{},fichaServidor.paciente||{});const wa=txt(p.representante_whatsapp),t0=txt(p.representante_telefono);if(wa&&wa!==t0)return wa;return tel}
+function representante(){const tel=getV('pedRepTelefono');return{representante_nombres:getV('pedRepNombres'),representante_apellidos:getV('pedRepApellidos'),representante_parentesco:getV('pedRepParentesco'),representante_numero_documento:getV('pedRepDocumento'),representante_telefono:tel,representante_whatsapp:whatsappRepresentante(tel)}}
 function alimentacion(){return{lactancia:getV('pedLactancia'),complementaria:getV('pedComplementaria'),suplementos:getV('pedSuplementos'),nota:getV('pedAlimentacionNota')}}
 function signos(){const o={};SIGNOS_PELIGRO.forEach(([k])=>{o[k]=!!getV('pedSigno_'+k)});return o}
 function construir(){
@@ -361,9 +364,16 @@ function construir(){
     sospecha_maltrato:getV('pedSospechaMaltrato')?'Sí':'No',form094_generado:getV('pedForm094'),observaciones:getV('pedObservaciones'),
     estado_registro:txt(registroActual?.estado_registro)||'Activo',creado_por:txt(registroActual?.creado_por)||usuarioActual()}
 }
+/* 1.3.0: si el servidor no responde en 30 s, se avisa en vez de quedar «Guardando…» sin fin.
+   Reintentar es seguro: el servidor guarda UNA sola fila por atención. */
+const ESPERA_GUARDADO_MS=30000;
 async function post(accion,data){
   const url=api();if(!url)throw new Error('No está configurada la dirección del servidor.');
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({accion,data})});
+  let r,ctrl=null,reloj=null;
+  try{ctrl=typeof AbortController==='function'?new AbortController():null;if(ctrl)reloj=setTimeout(()=>ctrl.abort(),ESPERA_GUARDADO_MS);
+    r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({accion,data}),signal:ctrl?ctrl.signal:undefined})}
+  catch(e){if(e&&e.name==='AbortError')throw new Error('El servidor no confirmó en 30 segundos. Puede que sí se haya guardado: revise y vuelva a intentar (no se duplica).');throw e}
+  finally{if(reloj)clearTimeout(reloj)}
   let j=null;try{j=await r.json()}catch(_){}
   if(!j||j.success===false)throw new Error((j&&j.message)||'El servidor no confirmó el guardado. Vuelva a intentar.');
   return j
@@ -372,7 +382,7 @@ async function getJSON(accion,params){
   const url=api();if(!url)return null;const q=Object.keys(params||{}).map(k=>`&${encodeURIComponent(k)}=${encodeURIComponent(params[k])}`).join('');
   const r=await fetch(`${url}?accion=${encodeURIComponent(accion)}${q}&_=${Date.now()}`);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()
 }
-function notificar(m,t){const b=ctl('pedEstadoModulo');try{if(typeof window.mostrarToast==='function')window.mostrarToast(m,t)}catch(_){}if(!b)return;b.className='ped-status '+t;b.textContent=m;clearTimeout(b._t);b._t=setTimeout(()=>{b.className='ped-status'},5200)}
+function notificar(m,t,silencioso){const b=ctl('pedEstadoModulo');try{if(!silencioso&&typeof window.mostrarToast==='function')window.mostrarToast(m,t)}catch(_){}if(!b)return;b.className='ped-status '+t;b.textContent=m;clearTimeout(b._t);b._t=setTimeout(()=>{b.className='ped-status'},5200)}
 function botonGuardar(estado,texto){const b=ctl('pedBtnGuardar');if(!b)return;b.classList.remove('ped-ok','ped-err');
   if(estado==='guardando'){b.disabled=true;b.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Guardando Pediatría…'}
   else if(estado==='ok'){b.disabled=true;b.classList.add('ped-ok');b.innerHTML='<i class="bi bi-check-circle-fill me-1"></i>'+texto}
@@ -382,10 +392,10 @@ function pintarBarra(){const b=ctl('pedEstadoBarra');if(!b)return;const c=contex
 function actualizarEstado(){
   const c=contextoActual(),ex=!!txt(registroActual?.id_pediatria),q=c.numero_consulta?`Consulta N.º ${c.numero_consulta}`:'Consulta —';
   const e=ctl('pedEstadoRegistro');if(e){e.classList.toggle('saved',ex);e.textContent=ex?`${q} · Guardado en base`:`${q} · Sin registro de Pediatría`}
-  if(!guardando)botonGuardar('normal');pintarBarra()
+  if(!guardando){if(errorBoton)botonGuardar('error',errorBoton);else botonGuardar('normal')}pintarBarra()
 }
 async function guardar(){
-  if(guardando)return;
+  if(guardando)return;errorBoton='';
   const cA=contextoActual(),idP=txt(registroActual?.id_atencion)||ultimoIdAtencion;
   if(cA.id_atencion&&idP&&idP!==cA.id_atencion){notificar('Por seguridad no se guardó: lo que está en pantalla es de otra consulta. Se está cargando la consulta correcta; revise y guarde otra vez.','error');ultimoIdAtencion='';setTimeout(()=>cargar(true),60);return{success:false,bloqueado:true}}
   if(!cA.id_atencion||!cA.id_paciente){notificar('Seleccione paciente e inicie una atención antes de guardar.','error');return{success:false}}
@@ -402,13 +412,17 @@ async function guardar(){
     try{window.dispatchEvent(new CustomEvent('aurosanax:pediatria-guardada',{detail:{id_atencion:cA.id_atencion,id_pediatria:txt(registroActual?.id_pediatria)}}))}catch(_){}
     await new Promise(r=>setTimeout(r,1200));return{success:true}
   }catch(e){
-    console.error(MODULO,e);notificar('No se guardó: '+e.message,'error');botonGuardar('error','No se guardó · Reintentar');
-    try{if(typeof window.auroAvisoPremiumV1==='function')window.auroAvisoPremiumV1(e.message,{titulo:'Pediatría no se guardó',icono:'❌',color:'#b91c1c'})}catch(_){}
+    console.error(MODULO,e);
+    /* 1.3.0: si una parte sí se guardó, se dice cuál; «Reintentar» envía solo lo que falta. */
+    const faltan=[cambiaPed&&!hechos.includes('Pediatría')&&'Pediatría',cambiaRep&&!hechos.includes('representante')&&'representante',cambiaNac&&!hechos.includes('nacimiento')&&'nacimiento'].filter(Boolean);
+    const texto=hechos.length?`Se guardó: ${hechos.join(', ')}. Falta: ${faltan.join(', ')||'—'} (${e.message})`:'No se guardó: '+e.message;
+    errorBoton=hechos.length?'Falta guardar · Reintentar':'No se guardó · Reintentar';notificar(texto,'error');botonGuardar('error',errorBoton);
+    try{if(typeof window.auroAvisoPremiumV1==='function')window.auroAvisoPremiumV1(texto,{titulo:hechos.length?'Pediatría se guardó en parte':'Pediatría no se guardó',icono:hechos.length?'⚠️':'❌',color:hechos.length?'#b45309':'#b91c1c'})}catch(_){}
     await new Promise(r=>setTimeout(r,1500));return{success:false,error:e}
   }finally{guardando=false;actualizarEstado()}
 }
 function limpiar(){
-  registroActual=null;zActual={};historialPaciente=[];fichaServidor={paciente:null,historia:null};
+  errorBoton='';registroActual=null;zActual={};historialPaciente=[];fichaServidor={paciente:null,historia:null};
   const sec=$('pediatria');if(sec)sec.querySelectorAll('input,select,textarea').forEach(e=>{if(e.type==='checkbox')e.checked=false;else e.value=''});
   const tb=ctl('pedVacunasBody');if(tb)tb.innerHTML='';const cn=ctl('pedCarnet');if(cn)cn.innerHTML='';
   pintarZ({});pintarHitos(null,null);pintarAlertas();pintarGrafico();
@@ -454,7 +468,7 @@ function pintarContexto(c){
 }
 function moduloActivo(){try{return !window.AuroModulos||window.AuroModulos.activo('pediatria')}catch(_){return true}}
 async function cargar(forzar=false){
-  if(cargando)return;
+  if(cargando){cargaPendiente=true;return}
   if(!moduloActivo())return;cargando=true;const seq=++cargaSeq;
   try{
     const c=contextoActual();const e=pintarContexto(c);
@@ -471,8 +485,8 @@ async function cargar(forzar=false){
     if(!ok){
       try{const j=await getJSON('obtenerPediatriaAtencion',{id_atencion:c.id_atencion});reg=j&&j.data||null}catch(err){console.warn(MODULO,err)}
       try{const j=await getJSON('listarPediatriaPaciente',{id_paciente:c.id_paciente});hist=Array.isArray(j)?j:(Array.isArray(j?.data)?j.data:[])}catch(err){console.warn(MODULO,err)}
-      /* Respaldo: ficha completa del paciente (incluye representante). */
-      try{const j=await getJSON('listarPacientes',{});const l=Array.isArray(j)?j:(Array.isArray(j?.data)?j.data:[]);pacSrv=l.find(x=>txt(x.id_paciente)===c.id_paciente)||null}catch(err){console.warn(MODULO,err)}
+      /* Respaldo 1.3.0: ficha del paciente desde la lista que la página YA cargó (sin leer toda la hoja). */
+      try{let l=[];try{if(typeof patients!=='undefined'&&Array.isArray(patients))l=patients}catch(_){}if(!l.length&&Array.isArray(window.patients))l=window.patients;pacSrv=l.find(x=>txt(x.id_paciente||x.id)===c.id_paciente)||null}catch(err){console.warn(MODULO,err)}
     }
     /* Anti-carrera: si cambió la atención o el paciente mientras se leía, se descarta. */
     const ahora=contextoActual();if(seq!==cargaSeq||ahora.id_atencion!==c.id_atencion||ahora.id_paciente!==c.id_paciente)return;
@@ -481,10 +495,13 @@ async function cargar(forzar=false){
     if(pacSrv&&txt(pacSrv.id_paciente)===c.id_paciente){fichaServidor.paciente=pacSrv}
     if(hcSrv&&(!txt(hcSrv.id_paciente)||txt(hcSrv.id_paciente)===c.id_paciente)){fichaServidor.historia=hcSrv}
     cargarFichas(c);pintarContexto(c);
-    if(reg){cargarRegistro(reg);notificar('Registro de Pediatría cargado.','info')}
+    if(reg){cargarRegistro(reg);notificar('Registro de Pediatría cargado.','info',true)}
     calcularCrecimiento(false);pintarDosis();
     firmaBase=firma();firmaBaseNacimiento=JSON.stringify(nacimiento());firmaBaseRepresentante=JSON.stringify(representante());cambiosUsuario=false;actualizarEstado()
-  }finally{cargando=false}
+  }finally{cargando=false;
+    /* 1.3.0: si mientras se leía cambió el paciente o la atención, se carga la nueva de inmediato
+       (antes había que esperar el siguiente repaso de 1,5 s). Si es la misma, no se lee otra vez. */
+    if(cargaPendiente){cargaPendiente=false;const ya=contextoActual();if(ya.id_atencion!==ultimoIdAtencion||!registroActual&&ya.id_atencion&&ultimoIdAtencion!==ya.id_atencion)setTimeout(()=>cargar(true),0)}}
 }
 function interceptar(){const o=window.showClinicalTab;if(typeof o!=='function'||o.__pedInterceptado)return;function w(id){const r=o.apply(this,arguments);if(id==='hc_pediatria')setTimeout(()=>{calcularCrecimiento(false);if(contextoActual().id_atencion!==ultimoIdAtencion)cargar(true)},80);return r}w.__pedInterceptado=true;window.showClinicalTab=w}
 function evento(ev){contextoSeleccionado=null;const d=ev?.detail;const esPaciente=ev?.type==='aurosanax:paciente-seleccionado'||ev?.type==='aurosanax:historia-cargada';if(!esPaciente&&d&&typeof d==='object'){const a=d.atencion||d.data||d;if(txt(a?.id_atencion))contextoSeleccionado=compatible(a)}cargaSeq++;ultimoIdAtencion='';limpiar();pintarContexto(contextoActual());setTimeout(()=>cargar(true),80)}
@@ -566,6 +583,23 @@ function resumenPares(){
   add('Observaciones pediátricas',getV('pedObservaciones'));
   return out
 }
-window.AurosanaxPediatria={version:VERSION,resumenPares,inicializar,cargar,guardar,limpiar,calcularZ,clasificar,edadDesde,obtenerRegistroActual:()=>registroActual?{...registroActual}:null,datosReceta,obtenerContexto:contextoActual};
+/* 1.3.0: datos para el carnet y los documentos del niño (solo del paciente que se está viendo). */
+function datosCarnet(){
+  const c=contextoActual();if(!c.id_paciente)return null;
+  const p=Object.assign({},c.paciente||{},fichaServidor.paciente||{});
+  const e=edadDesde(p.fecha_nacimiento||$('hcNacimiento')?.value,c.fecha_atencion||fechaHoy());
+  const todos=historialPaciente.filter(r=>txt(r.id_atencion)!==c.id_atencion).concat(c.id_atencion&&ultimoIdAtencion===c.id_atencion?[Object.assign({},registroActual||{},{id_atencion:c.id_atencion,fecha_atencion:c.fecha_atencion,numero_consulta:c.numero_consulta,vacunas_aplicadas_json:vacunasPantalla(),estado_nutricional:getV('pedEstadoNutricional'),perimetro_cefalico_cm:getV('pedPc'),vacunas_al_dia:getV('pedVacunasAlDia')})]:[]);
+  const vacunas=[];todos.forEach(r=>parseJSON(r.vacunas_aplicadas_json,[]).forEach(v=>{if(txt(v.vacuna))vacunas.push(v)}));
+  vacunas.sort((a,b)=>txt(a.fecha).localeCompare(txt(b.fecha)));
+  const controles=todos.filter(r=>txt(r.fecha_atencion)).map(r=>({fecha:fechaISO(r.fecha_atencion),consulta:txt(r.numero_consulta),estado_nutricional:txt(r.estado_nutricional),perimetro_cefalico_cm:txt(r.perimetro_cefalico_cm),edad:txt(r.edad_texto)})).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const ultimo=todos.filter(r=>txt(r.vacunas_al_dia)).sort((a,b)=>fechaISO(a.fecha_atencion).localeCompare(fechaISO(b.fecha_atencion))).pop();
+  return{paciente:{id:c.id_paciente,nombre:txt(c.nombre_paciente||[p.nombres,p.apellidos].filter(Boolean).join(' ')),documento:txt(p.numero_documento||p.cedula||p.documento),fecha_nacimiento:fechaISO(p.fecha_nacimiento),sexo:txt(p.sexo)},
+    edad:e?e.texto:'',anios:e?e.anios:null,etapa:etapaPorEdad(e),
+    representante:{nombre:[p.representante_nombres,p.representante_apellidos].map(txt).filter(Boolean).join(' '),parentesco:txt(p.representante_parentesco),documento:txt(p.representante_numero_documento),telefono:txt(p.representante_whatsapp||p.representante_telefono)},
+    acompanante:{nombre:getV('pedAcompNombre'),parentesco:getV('pedAcompParentesco')},
+    vacunas,controles,vacunas_al_dia:txt(ultimo?.vacunas_al_dia),proximo_control:fechaISO(window.historiaActual?.proximo_control||''),
+    atencion:{id:c.id_atencion,numero:txt(c.numero_consulta),fecha:fechaISO(c.fecha_atencion),medico:txt(c.nombre_medico),id_medico:txt(c.id_medico),id_historia:txt(c.id_historia)}}
+}
+window.AurosanaxPediatria={version:VERSION,datosCarnet,resumenPares,inicializar,cargar,guardar,limpiar,calcularZ,clasificar,edadDesde,obtenerRegistroActual:()=>registroActual?{...registroActual}:null,datosReceta,obtenerContexto:contextoActual};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inicializar);else inicializar();
 })();

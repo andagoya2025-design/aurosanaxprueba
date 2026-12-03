@@ -500,8 +500,13 @@
       return;
     }
 
+    /* AUROSANAX (desde IASYN 2.9.2): citas y preatenciones se PIDEN a la vez (antes una después de otra).
+       Pacientes sigue cargándose solo y primero. Cada una conserva su propio manejo de error. */
+    const pedidoCitas=get('listarCitas'), pedidoPre=get('listarPreatenciones');
+    pedidoCitas.catch(()=>{}); pedidoPre.catch(()=>{});
+
     try{
-      const respuestaCitas=await get('listarCitas');
+      const respuestaCitas=await pedidoCitas;
       citasCache=extraerLista(respuestaCitas);
     }catch(error){
       console.warn('AUROSANAX PREATENCIÓN: citas no disponibles; selector de pacientes continúa operativo.',error);
@@ -509,7 +514,7 @@
     }
 
     try{
-      const respuestaPre=await get('listarPreatenciones');
+      const respuestaPre=await pedidoPre;
       preatencionesCache=extraerLista(respuestaPre);
     }catch(error){
       console.warn('AUROSANAX PREATENCIÓN: listado de preatenciones no disponible; guardado y búsqueda por paciente continúan operativos.',error);
