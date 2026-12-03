@@ -1352,7 +1352,11 @@ async function apiGet(accion, params){
       // AUROSANAX CITA WEB V2: confirmación de cédula igual para todas las personas
       // (no revela si la cédula o el nombre existen en el sistema).
       /* AUROSANAX MENSAJES PREMIUM V1: ventana propia en lugar de la gris del navegador. */
-      if(!(await auroDialogoConfirmarCedula(soloDigitos(data.numero_documento)))){
+      enviandoCita = true;
+      let cedulaConfirmada = false;
+      try{ cedulaConfirmada = await auroDialogoConfirmarCedula(soloDigitos(data.numero_documento)); }catch(errDlg){ cedulaConfirmada = false; }
+      if(!cedulaConfirmada){
+        enviandoCita = false;
         marcarCampoError('numero_documento');
         setStatus('info','<i class="bi bi-info-circle me-1"></i> Corrija su número de cédula y presione <b>Reservar cita</b> nuevamente.');
         desplazarPrimerErrorFormulario();
@@ -1636,6 +1640,9 @@ async function apiGet(accion, params){
 
     function auroMensajeError(mensaje){
       var texto = String(mensaje || '');
+      if(/failed to fetch|networkerror|load failed|network request|timeout|tiempo de espera|aborted|unexpected end of json|json input|is not valid json/i.test(texto)){
+        texto = 'Se perdió la conexión con el sistema. Revise su internet y pulse «Reservar cita» otra vez. Si la cita ya se registró, el sistema se lo indicará.';
+      }
       var esHorario = /horario/i.test(texto) && /(reservad|disponible|ocupad)/i.test(texto);
       if(esHorario){
         return '<span class="auro-msg-titulo"><i class="bi bi-hourglass-bottom me-1"></i> Este horario acaba de ser tomado</span>' +
@@ -1873,6 +1880,20 @@ async function apiGet(accion, params){
         if(e.target.closest('[data-abrir]')){ auroServAbrir(); return; }
         const b = e.target.closest('[data-v]');
         if(b) auroServElegir(b.getAttribute('data-v'));
+      });
+    })();
+
+    /* Sin servicio elegido: la lista original está oculta, así que el aviso del navegador no se vería.
+       Se muestra el aviso del formulario y se marca la tarjeta (el envío sigue bloqueado como siempre). */
+    (function(){
+      const sel = document.getElementById('servicio');
+      if(!sel) return;
+      sel.addEventListener('invalid', function(e){
+        if(!sel.classList.contains('auro-oculto')) return;
+        e.preventDefault();
+        sel.classList.add('field-error');
+        setStatus('err', '<i class="bi bi-exclamation-circle me-1"></i> Revise la información: elija el servicio que necesita.');
+        document.getElementById('auroServiciosChips')?.scrollIntoView({behavior:'smooth', block:'center'});
       });
     })();
 
