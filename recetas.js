@@ -3463,7 +3463,60 @@
     return edad >= 0 && edad <= 130 ? String(edad) : '';
   }
 
-  function auroRecetaFormatearEdad(valor, fechaNacimiento){
+  /* AUROSANAX RECETAS 3.6 - EDAD EXACTA Y CONFIGURABLE + DATOS DE MENORES (03/12/2026)
+     - Edad a la FECHA DE EMISIÓN de la receta (no a hoy): una reimpresión no cambia la edad.
+     - Menores de 2 años: siempre en meses y días ("4 meses 12 días", "1 año 3 meses").
+     - Configuración «documentos_edad_formato»: ANIOS (por defecto) / ANIOS_MESES / COMPLETA.
+     - Palabras completas, sin siglas. */
+  function auroRecetaPartesFecha_(valor){
+    const raw = String(valor || '').trim();
+    let m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(m) return {a:Number(m[1]), m:Number(m[2]), d:Number(m[3])};
+    m = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if(m) return {a:Number(m[3]), m:Number(m[2]), d:Number(m[1])};
+    return null;
+  }
+
+  function auroRecetaHoyPartes_(){
+    const p = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Guayaquil', year:'numeric', month:'2-digit', day:'2-digit'})
+      .formatToParts(new Date()).reduce((acc, x) => { acc[x.type] = x.value; return acc; }, {});
+    return {a:Number(p.year), m:Number(p.month), d:Number(p.day)};
+  }
+
+  function auroRecetaEdadDetalle(fechaNacimiento, fechaReferencia){
+    const n = auroRecetaPartesFecha_(fechaNacimiento);
+    if(!n || !n.a || !n.m || !n.d) return null;
+    const h = auroRecetaPartesFecha_(fechaReferencia) || auroRecetaHoyPartes_();
+    let anios = h.a - n.a, meses = h.m - n.m, dias = h.d - n.d;
+    if(dias < 0){ meses -= 1; dias += new Date(h.a, h.m - 1, 0).getDate(); }
+    if(meses < 0){ anios -= 1; meses += 12; }
+    if(anios < 0 || anios > 130) return null;
+    return {anios, meses, dias};
+  }
+
+  function auroRecetaFormatoEdadConfig(){
+    const v = String((window.auroConfiguracionCentro || {}).documentos_edad_formato || '').trim().toUpperCase();
+    return (v === 'ANIOS_MESES' || v === 'COMPLETA') ? v : 'ANIOS';
+  }
+
+  function auroRecetaTextoEdad(det, formato){
+    const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+    const partes = [];
+    if(det.anios === 0){
+      if(det.meses) partes.push(pl(det.meses, 'mes', 'meses'));
+      if(det.dias || !det.meses) partes.push(pl(det.dias, 'día', 'días'));
+      return partes.join(' ');
+    }
+    partes.push(pl(det.anios, 'año', 'años'));
+    if((det.anios < 2 || formato !== 'ANIOS') && det.meses) partes.push(pl(det.meses, 'mes', 'meses'));
+    if(formato === 'COMPLETA' && det.dias) partes.push(pl(det.dias, 'día', 'días'));
+    return partes.join(' ');
+  }
+
+  function auroRecetaFormatearEdad(valor, fechaNacimiento, fechaReferencia){
+    const detalle = auroRecetaEdadDetalle(fechaNacimiento, fechaReferencia);
+    if(detalle) return auroRecetaTextoEdad(detalle, auroRecetaFormatoEdadConfig());
+
     let edad = String(valor ?? '').trim();
 
     if(!edad){
@@ -3474,6 +3527,66 @@
     if(!numero) return '—';
 
     return `${numero} años`;
+  }
+
+  /* Menores de 18: Cédula / NUI (o «En trámite»), y una línea con representante y peso.
+     Reglas en Configuración:
+       receta_menores_representante: MENORES_12 (por defecto: menores de 12 siempre;
+         de 12 a 17 solo si en Pediatría consta quién lo acompaña hoy) / TODOS_MENORES / NUNCA
+       receta_menores_peso: MENORES_12 (por defecto) / TODOS_MENORES / NUNCA
+     Adultos: nada cambia. */
+  function auroRecetaDatosMenor_(r, p){
+    try{
+      const det = auroRecetaEdadDetalle(p.fecha_nacimiento, r?.fecha);
+      let anios = det ? det.anios : NaN;
+      if(!det){
+        const n = Number(String(p.edad || '').match(/\d{1,3}/)?.[0]);
+        if(Number.isFinite(n) && /a(ñ|n)o/i.test(String(p.edad || ''))) anios = n;
+      }
+      if(!Number.isFinite(anios) || anios >= 18) return null;
+
+      const cfg = window.auroConfiguracionCentro || {};
+      const regla = v => String(v || '').trim().toUpperCase();
+      const reglaRep = ['TODOS_MENORES','NUNCA'].includes(regla(cfg.receta_menores_representante)) ? regla(cfg.receta_menores_representante) : 'MENORES_12';
+      const reglaPeso = ['TODOS_MENORES','NUNCA'].includes(regla(cfg.receta_menores_peso)) ? regla(cfg.receta_menores_peso) : 'MENORES_12';
+
+      let extra = null;
+      try{
+        if(window.AurosanaxPediatria && typeof window.AurosanaxPediatria.datosReceta === 'function'){
+          extra = window.AurosanaxPediatria.datosReceta(r) || null;
+        }
+      }catch(_){ extra = null; }
+      extra = extra || {};
+
+      const t = v => String(v ?? '').replace(/\s+/g, ' ').trim();
+      const rep = extra.representante || {};
+      const representante = {
+        nombre: t(rep.nombre) || t([p.representante_nombres, p.representante_apellidos].filter(Boolean).join(' ')),
+        parentesco: t(rep.parentesco || p.representante_parentesco),
+        documento: t(rep.documento || p.representante_numero_documento)
+      };
+      const acompanante = {nombre: t(extra.acompanante?.nombre), parentesco: t(extra.acompanante?.parentesco)};
+
+      let mostrarPersona = false;
+      if(reglaRep === 'TODOS_MENORES') mostrarPersona = true;
+      else if(reglaRep === 'MENORES_12') mostrarPersona = anios < 12 || !!acompanante.nombre;
+
+      let persona = null;
+      if(mostrarPersona){
+        if(representante.nombre) persona = {etiqueta:'Representante', ...representante};
+        else if(acompanante.nombre) persona = {etiqueta:'Acompañante', ...acompanante, documento:''};
+      }
+
+      const mostrarPeso = reglaPeso === 'TODOS_MENORES' || (reglaPeso === 'MENORES_12' && anios < 12);
+      const pesoNum = Number(String(extra.peso_kg || '').replace(',', '.'));
+      const peso = mostrarPeso && Number.isFinite(pesoNum) && pesoNum > 0
+        ? String(Math.round(pesoNum * 100) / 100).replace('.', ',') + ' kg'
+        : '';
+
+      return {anios, persona, peso};
+    }catch(error){
+      return null;
+    }
   }
 
   function auroRecetaCompletarPacienteParaImpresion(r){
@@ -3534,7 +3647,8 @@
 
     p.edad = auroRecetaFormatearEdad(
       pBase.edad || r?.paciente_edad || pEncontrado.edad || '',
-      p.fecha_nacimiento
+      p.fecha_nacimiento,
+      r?.fecha
     );
 
     return p;
@@ -4202,7 +4316,19 @@
     const medico = auroRecetaMedicoEmisor(r);
 
     const nombre = p.nombre || 'Paciente no seleccionado';
-    const cedula = p.cedula || '—';
+    const datosMenor = esAdministrativo ? null : auroRecetaDatosMenor_(r, p);
+    const esPasaporte = /pasaporte/i.test(String(p.tipo_documento || ''));
+    const etiquetaCedula = esPasaporte ? 'Pasaporte' : (datosMenor ? 'Cédula / NUI' : 'Cédula');
+    const cedulaReal = /^[\s—–-]*$/.test(String(p.cedula || '')) ? '' : String(p.cedula).trim();
+    const cedula = cedulaReal || (datosMenor ? 'En trámite' : '—');
+    const lineaMenor = (() => {
+      if(!datosMenor || (!datosMenor.persona && !datosMenor.peso)) return '';
+      const per = datosMenor.persona;
+      const textoPersona = per
+        ? [per.nombre + (per.parentesco ? ` (${per.parentesco.toLowerCase()})` : ''), per.documento ? `C.I. ${per.documento}` : ''].filter(Boolean).join(' · ')
+        : '';
+      return `<div class="auro-rx-menor-linea">${per ? `<span>${safe(per.etiqueta)}</span><b>${safe(textoPersona)}</b>` : ''}${datosMenor.peso ? `<span class="auro-rx-menor-peso">Peso</span><b>${safe(datosMenor.peso)}</b>` : ''}</div>`;
+    })();
     const edad = p.edad || '—';
     const telefono = p.telefono || p.whatsapp || '—';
     const sexo = auroRecetaSexoVisual(p.sexo || p.genero || '');
@@ -4265,7 +4391,7 @@
           <div style="grid-column:1/-1"><span>Diagnóstico</span>${diagnosticosRepresentacion}</div>`
       : `
           <div class="auro-rx-dato auro-rx-paciente"><span>Paciente</span><b>${safe(nombre)}</b></div>
-          <div class="auro-rx-dato auro-rx-cedula"><span>Cédula</span><b>${safe(cedula)}</b></div>
+          <div class="auro-rx-dato auro-rx-cedula"><span>${safe(etiquetaCedula)}</span><b>${safe(cedula)}</b></div>
           <div class="auro-rx-dato auro-rx-sexo"><span>Sexo</span><b>${safe(sexo)}</b></div>
           <div class="auro-rx-dato auro-rx-edad"><span>Edad</span><b>${safe(edad)}</b></div>
           <div class="auro-rx-dato auro-rx-fecha"><span>Fecha de emisión</span><b>${safe(fechaVisual(r.fecha))}</b></div>
@@ -4288,9 +4414,9 @@
           .modo-paciente .auro-receta-grid .auro-rx-paciente{grid-column:1/4}
           .modo-paciente .auro-receta-grid .auro-rx-cedula{grid-column:4/6}
           .modo-paciente .auro-receta-grid .auro-rx-sexo{grid-column:6/7}
-          .modo-paciente .auro-receta-grid .auro-rx-edad{grid-column:7/8}
-          .modo-paciente .auro-receta-grid .auro-rx-fecha{grid-column:8/10}
-          .modo-paciente .auro-receta-grid .auro-rx-numero{grid-column:10/13;border-right:0}
+          .modo-paciente .auro-receta-grid .auro-rx-edad{grid-column:7/9}
+          .modo-paciente .auro-receta-grid .auro-rx-fecha{grid-column:9/11}
+          .modo-paciente .auro-receta-grid .auro-rx-numero{grid-column:11/13;border-right:0}
           .modo-paciente .auro-receta-grid .auro-rx-especialidad{grid-column:1/5;border-top:1px solid #eef2f7;margin-top:2px;padding-top:6px}
           .modo-paciente .auro-receta-grid .auro-rx-medico{grid-column:5/9;border-top:1px solid #eef2f7;margin-top:2px;padding-top:6px}
           .modo-paciente .auro-receta-grid .auro-rx-registro{grid-column:9/13;border-top:1px solid #eef2f7;margin-top:2px;padding-top:6px;padding-left:12px;border-right:0}
@@ -4300,6 +4426,11 @@
           .modo-paciente .auro-rx-cedula b,.modo-paciente .auro-rx-sexo b,.modo-paciente .auro-rx-edad b,.modo-paciente .auro-rx-fecha b,.modo-paciente .auro-rx-registro b{white-space:nowrap;overflow-wrap:normal;word-break:normal;font-size:9.2px!important}
           .modo-paciente .auro-rx-numero b{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;font-size:8.8px!important;letter-spacing:-.035em}
           .auro-rx-alergias-linea{display:inline-grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:8px;max-width:100%;width:fit-content;box-sizing:border-box;margin:0 0 7px;padding:5px 9px;border:1px solid #efd8e6;border-left:3px solid #8b1e5a;border-radius:8px;background:#fffafb}
+          .auro-rx-menor-linea{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px;margin:0 0 5px;padding:4px 9px;border:1px solid #efd8e6;border-left:3px solid #8b1e5a;border-radius:8px;background:#fff;break-inside:avoid;page-break-inside:avoid}
+          .auro-rx-menor-linea span{color:#8b1e5a;font-size:7.8px;font-weight:900;text-transform:uppercase;letter-spacing:.025em;white-space:nowrap}
+          .auro-rx-menor-linea b{color:#1f2937;font-size:9.5px;line-height:1.25;font-weight:800;overflow-wrap:anywhere}
+          .auro-rx-menor-linea .auro-rx-menor-peso{margin-left:6px;padding-left:9px;border-left:1px solid #efd8e6}
+          .auro-rx-menor-linea .auro-rx-menor-peso:first-child{margin-left:0;padding-left:0;border-left:0}
           .auro-rx-alergias-linea span{color:#8b1e5a;font-size:7.8px;font-weight:900;text-transform:uppercase;letter-spacing:.025em;white-space:nowrap}
           .auro-rx-alergias-linea b{color:#1f2937;font-size:9.5px;line-height:1.25;font-weight:800;overflow-wrap:anywhere}
           .modo-paciente .auro-rx-alergias-linea{display:grid;grid-template-columns:auto minmax(0,1fr) auto;width:100%;align-items:center}
@@ -4350,6 +4481,7 @@
           <div class="auro-receta-title"><b>RECETA MÉDICA</b>${esAdministrativo ? `<span class="badge-auro ${estadoClass}">${safe(r.estado || 'Emitida')}</span>` : ''}</div>
         </div>
         <div class="auro-receta-grid">${datosPaciente}</div>
+        ${lineaMenor}
         ${!esAdministrativo ? `<div class="auro-rx-alergias-linea"><span>Antecedentes de alergias</span><b>${safe(alergias)}</b><div class="auro-rx-vigencia"><strong>Vigencia para dispensación:</strong> 3 días desde la prescripción</div></div>` : ''}
         <div class="auro-receta-section auro-rx-tratamiento-section"><h4>Tratamiento prescrito</h4><div class="auro-receta-box">${auroRecetaMedicamentosPacienteHTML(r.medicamento)}</div></div>
         ${!esAdministrativo ? `<div class="auro-rx-cuadrantes-inferiores">
@@ -4528,10 +4660,10 @@
           font-size:9px!important;
         }
 
-        .auro-media-receta .modo-paciente .auro-receta-grid .auro-rx-paciente{grid-column:1/5!important}
-        .auro-media-receta .modo-paciente .auro-receta-grid .auro-rx-cedula{grid-column:5/7!important}
-        .auro-media-receta .modo-paciente .auro-receta-grid .auro-rx-sexo{grid-column:7/8!important}
-        .auro-media-receta .modo-paciente .auro-receta-grid .auro-rx-edad{grid-column:8/9!important}
+        .auro-media-receta .modo-paciente .auro-receta-grid .auro-rx-paciente{grid-column:1/4!important}
+        .auro-media-receta .modo-paciente .auro-receta-grid .auro-rx-cedula{grid-column:4/6!important}
+        .auro-media-receta .modo-paciente .auro-receta-grid .auro-rx-sexo{grid-column:6/7!important}
+        .auro-media-receta .modo-paciente .auro-receta-grid .auro-rx-edad{grid-column:7/9!important}
         .auro-media-receta .modo-paciente .auro-receta-grid .auro-rx-fecha{grid-column:9/11!important}
         .auro-media-receta .modo-paciente .auro-receta-grid .auro-rx-numero{grid-column:11/13!important;border-right:0!important}
         .auro-media-receta .modo-paciente .auro-receta-grid .auro-rx-especialidad{grid-column:1/5!important;border-top:1px solid #eef2f7!important;margin-top:1px!important;padding-top:3px!important}
@@ -4568,6 +4700,23 @@
         }
 
         .auro-media-receta .auro-rx-alergias-linea b{
+          font-size:8.3px!important;
+          line-height:1.12!important;
+        }
+
+        .auro-media-receta .auro-rx-menor-linea{
+          margin:0 0 3px!important;
+          padding:2px 6px!important;
+          column-gap:5px!important;
+          border-radius:6px!important;
+          flex:0 0 auto!important;
+        }
+
+        .auro-media-receta .auro-rx-menor-linea span{
+          font-size:7px!important;
+        }
+
+        .auro-media-receta .auro-rx-menor-linea b{
           font-size:8.3px!important;
           line-height:1.12!important;
         }
