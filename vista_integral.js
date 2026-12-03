@@ -4204,6 +4204,12 @@
       obstetriciaVistaHTML(),false
     );
 
+    /* Pediatría: resumen limpio que entrega pediatria.js (solo datos reales de esta atención). */
+    const pediatria = seccion(
+      'Pediatría','bi-balloon-heart',
+      (function(){ try{ return paresHTMLClinico(window.AurosanaxPediatria?.resumenPares?.() || [],'avi-obstetricia-grid'); }catch(_e){ return ''; } })(),false
+    );
+
     const diagnosticos = seccion(
       'Diagnósticos','bi-journal-medical',
       diagnosticosVistaHTML(),true
@@ -4254,7 +4260,7 @@
         : '')+
       '<div data-avi-fuente-identidad style="font-size:11px;color:#64748b;padding:4px 12px"></div>'+
       '<div class="avi-clinical-divider"><span>Resumen clínico de la consulta</span></div>'+
-      anamnesis+antecedentes+examen+obstetricia+diagnosticos+plan+ordenesDocumentos+indicacionesLegacy+recetas+
+      anamnesis+antecedentes+examen+obstetricia+pediatria+diagnosticos+plan+ordenesDocumentos+indicacionesLegacy+recetas+
       '<div data-avi-documentos="'+esc(idAtencion)+'"></div>';
 
     /*
