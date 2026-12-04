@@ -333,7 +333,7 @@ async function postSimple(accion,data){
   catch(e){if(e&&e.name==='AbortError')throw new Error('El servidor no confirmó en 30 segundos. Puede que sí se haya guardado: revise y vuelva a intentar (no se duplica).');throw e}
   finally{if(reloj)clearTimeout(reloj)}
   let j=null;try{j=await r.json()}catch(_){}
-  if(!j||j.success===false){const er=new Error((j&&j.message)||'El servidor no confirmó el guardado. Vuelva a intentar.');er.code=txt(j&&j.code);er.sinAccion=!!(j&&/acci[oó]n no (v[aá]lida|reconocida|soportada)|no existe la acci/i.test(txt(j.message)));throw er}
+  if(!j||j.success===false){const er=new Error((j&&j.message)||'El servidor no confirmó el guardado. Vuelva a intentar.');er.code=txt(j&&j.code);er.sinAccion=!!(j&&/acci[oó]n( post| get)? no (v[aá]lida|reconocida|soportada)|no existe la acci/i.test(txt(j.message)));throw er}
   return j
 }
 /* Atención finalizada: corrección con motivo, igual que Plan y Pediatría. */
