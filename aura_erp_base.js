@@ -1,9 +1,10 @@
 /* ============================================================
-   AUROSANAX · aura_erp_base.js · 1.0.0 (04/12/2026) · BORRADOR
+   AUROSANAX · aura_erp_base.js · 1.1.0 (04/12/2026) · BORRADOR
    PIEZAS COMUNES del asistente de voz del ERP, COPIADAS (no enlazadas) de:
      · iasynplataform asistente/js/motor.js 1.0  (commit 0883932) → AsisMotor  · sin cambios
      · iasynplataform asistente/js/voz.js   1.0  (commit 0883932) → AsisVoz    · + mejoras Aura web b35:
          esSi/esNo («sí» de muchas formas) y aviso de silencio en Android (cb.nada('silencio'))
+       1.1.0: + escucharSeguido() = escucharAuto de Aura web 1.3.2 (conversación corrida; en iPhone sin repetir «Te escucho»)
        La RECETA DE iPHONE (escucharIOS/arrancarIOS) queda EXACTAMENTE igual.
      · iasynplataform asistente/js/fechas.js 1.0 (commit 0883932) → AsisFechas · sin cambios
    No llama al script. No guarda nada. Para quitarlo: borrar su <script>.
@@ -191,6 +192,16 @@
         u.onend = empezar; u.onerror = empezar; synth.speak(u); dep('voz: «Te escucho»'); setTimeout(empezar, 2500); } catch (e) { empezar(); }
     } else empezar();
   }
+  /* AUROSANAX (de Aura web 1.3.2, escucharAuto): CONVERSACIÓN CORRIDA. Después de que Aura habla vuelve a escuchar
+     sola. En iPhone NO repite «Te escucho»: abre un reconocedor NUEVO 0,4 s después (misma receta: sin stop/abort);
+     si falló 2 veces seguidas o el micrófono sigue ocupado, avisa cb.nada('pausa-ios') para que se toque «Hablar». */
+  V.escucharSeguido = function (cb) {
+    cb = cb || {};
+    if (!RS || !IOS) return V.escuchar(cb);
+    if (V.ocupado || V.fallosSeguidos >= 2) { if (cb.nada) cb.nada('pausa-ios'); return; }
+    (cb.estado || function () {})('prepara', 'Preparándome para escucharte…');
+    setTimeout(function () { arrancarIOS(cb); }, 400);
+  };
   function arrancarIOS(cb) {
     var est = cb.estado || function () {}, mia = ++sesion, r, ult = '', alts = [], tCambio = 0, procesado = false, oyoAlgo = false, vigila = null;
     try { r = new RS(); } catch (e) { est('teclado', 'Usa el 🎙️ de tu teclado para dictarme'); return; }
