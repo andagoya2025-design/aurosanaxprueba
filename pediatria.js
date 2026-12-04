@@ -18,7 +18,7 @@
 (function(){
 'use strict';
 const MODULO='AUROSANAX_PEDIATRIA_V1';
-const VERSION='20261203_pediatria_v1_3_0';
+const VERSION='20261203_pediatria_v1_4_0';
 let registroActual=null,cargando=false,guardando=false,ultimoIdAtencion='',contextoSeleccionado=null;
 let fichaServidor={paciente:null,historia:null},cambiosUsuario=false,firmaBase='',firmaBaseNacimiento='',firmaBaseRepresentante='',historialPaciente=[],cargaSeq=0,cargaPendiente=false,errorBoton='';
 const $=id=>document.getElementById(id), txt=v=>String(v??'').trim();
@@ -32,7 +32,7 @@ function getV(id){const e=ctl(id);if(!e)return '';return e.type==='checkbox'?!!e
 function setV(id,v){const e=ctl(id);if(!e)return;if(e.type==='checkbox')e.checked=!!v;else e.value=v==null?'':v}
 function setT(id,v,x='—'){const e=ctl(id);if(e)e.textContent=txt(v)||x}
 function api(){try{return txt((typeof API_URL!=='undefined'&&API_URL)||window.API_URL||'')}catch(_){return txt(window.API_URL||'')}}
-function usuarioActual(){try{if(typeof window.obtenerUsuarioActual==='function'){const u=window.obtenerUsuarioActual();return txt(u?.nombre||u?.nombre_completo||u?.usuario||u)}const u=window.usuarioActualERP||window.usuarioActual||{};return txt(u.nombre||u.nombre_completo||u.usuario)||'AUROSANAX ERP'}catch(_){return 'AUROSANAX ERP'}}
+function usuarioActual(){try{/* 1.4.0: primero quien inició sesión */const sg=window.AUROSANAX_SEGURIDAD;const us=sg&&typeof sg.obtenerUsuario==='function'?(sg.obtenerUsuario()||{}):{};const nm=txt(us.nombre_completo||us.nombre||[us.nombres,us.apellidos].filter(Boolean).join(' ')||us.usuario||us.correo);if(nm)return nm}catch(_){}try{if(typeof window.obtenerUsuarioActual==='function'){const u=window.obtenerUsuarioActual();return txt(u?.nombre||u?.nombre_completo||u?.usuario||u)}const u=window.usuarioActualERP||window.usuarioActual||{};return txt(u.nombre||u.nombre_completo||u.usuario)||'AUROSANAX ERP'}catch(_){return 'AUROSANAX ERP'}}
 
 /* ---------------- Contexto: paciente y atención activos ---------------- */
 function pacienteMaestroId(){const e=$('hcPacienteSelect');return{disponible:!!e,id:txt(e?.value)}}
@@ -367,7 +367,22 @@ function construir(){
 /* 1.3.0: si el servidor no responde en 30 s, se avisa en vez de quedar «Guardando…» sin fin.
    Reintentar es seguro: el servidor guarda UNA sola fila por atención. */
 const ESPERA_GUARDADO_MS=30000;
+function tokenSesion(){try{const sg=window.AUROSANAX_SEGURIDAD;if(sg&&typeof sg.obtenerToken==='function')return txt(sg.obtenerToken())}catch(_){}try{return txt(sessionStorage.getItem('aurosanax_seguridad_token'))}catch(_){return ''}}
+/* 1.4.0: Pediatría en atención finalizada = corrección con motivo, igual que los demás módulos.
+   El servidor decide (SCRIB 93); con el SCRIB 92 todo sigue igual que antes. */
 async function post(accion,data){
+  if(accion==='guardarPediatria'||accion==='editarPediatria'){
+    const base=Object.assign({},data,{token:tokenSesion()});
+    try{return await postSimple(accion,base)}catch(e){
+      if(!e||!['AURO_MOTIVO_REQUERIDO','AURO_EXCEPCION_REQUERIDA'].includes(e.code)||typeof window.auroSolicitarMotivoCorreccionClinica!=='function')throw e;
+      const m=await window.auroSolicitarMotivoCorreccionClinica({excepcional:e.code==='AURO_EXCEPCION_REQUERIDA'});
+      if(!m)throw new Error('La atención está finalizada: la corrección necesita un motivo. No se guardó.');
+      return await postSimple(accion,Object.assign(base,m))
+    }
+  }
+  return postSimple(accion,data)
+}
+async function postSimple(accion,data){
   const url=api();if(!url)throw new Error('No está configurada la dirección del servidor.');
   let r,ctrl=null,reloj=null;
   try{ctrl=typeof AbortController==='function'?new AbortController():null;if(ctrl)reloj=setTimeout(()=>ctrl.abort(),ESPERA_GUARDADO_MS);
@@ -375,7 +390,7 @@ async function post(accion,data){
   catch(e){if(e&&e.name==='AbortError')throw new Error('El servidor no confirmó en 30 segundos. Puede que sí se haya guardado: revise y vuelva a intentar (no se duplica).');throw e}
   finally{if(reloj)clearTimeout(reloj)}
   let j=null;try{j=await r.json()}catch(_){}
-  if(!j||j.success===false)throw new Error((j&&j.message)||'El servidor no confirmó el guardado. Vuelva a intentar.');
+  if(!j||j.success===false){const er=new Error((j&&j.message)||'El servidor no confirmó el guardado. Vuelva a intentar.');er.code=txt(j&&j.code);throw er}
   return j
 }
 async function getJSON(accion,params){
@@ -463,7 +478,10 @@ function pintarContexto(c){
   setT('pedCtxPaciente',c.nombre_paciente||c.id_paciente);setT('pedCtxEdad',e?.texto);setT('pedCtxEtapa',etapaPorEdad(e));setT('pedCtxConsulta',c.numero_consulta?`N.º ${c.numero_consulta}`:'');
   ctl('pedAlertaAtencion')?.classList.toggle('show',!c.id_atencion||!c.id_paciente);
   const adulto=!!e&&e.anios>=18;ctl('pedAlertaAdulto')?.classList.toggle('show',adulto);$('pediatria')?.querySelector('.ped-shell')?.classList.toggle('ped-adulto',adulto);
-  const pf=Object.assign({},p,fichaServidor.paciente||{});const doc=txt(pf.numero_documento||pf.cedula||pf.documento);ctl('pedAlertaDocumento')?.classList.toggle('show',!!c.id_paciente&&!!txt(pf.nombres||pf.nombre||pf.nombre_completo)&&!doc);
+  const pf=Object.assign({},p,fichaServidor.paciente||{});const doc=txt(pf.numero_documento||pf.cedula||pf.documento);const avD=ctl('pedAlertaDocumento');if(avD){avD.classList.toggle('show',!!c.id_paciente&&!!txt(pf.nombres||pf.nombre||pf.nombre_completo)&&!doc);
+    /* 1.4.0: el plazo de 90 días solo se menciona si el bebé aún está dentro de él. */
+    const plazo=e&&e.dias<90?`inscripción ordinaria: quedan ${90-e.dias} ${90-e.dias===1?'día':'días'} del plazo de 90 días`:(e?'ya pasó el plazo ordinario de 90 días: corresponde inscripción extraordinaria':'inscripción ordinaria: hasta los 90 días de nacido');
+    avD.innerHTML='<i class="bi bi-person-vcard me-1"></i>El niño aún no tiene número de identidad (NUI) registrado. Complételo en la ficha del paciente cuando lo inscriban ('+plazo+').'}
   return e
 }
 function moduloActivo(){try{return !window.AuroModulos||window.AuroModulos.activo('pediatria')}catch(_){return true}}

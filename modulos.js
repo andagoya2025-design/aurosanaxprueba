@@ -1,5 +1,6 @@
 /* ============================================================
-   AUROSANAX · modulos.js · 1.1.0 (03/12/2026)
+   AUROSANAX · modulos.js · 1.2.0 (03/12/2026)
+   1.2.0: interruptor de Mastología.
    1.1.0: tarjeta «Recetas y documentos» (edad, representante y peso en recetas de menores).
    Encender / suspender módulos de la historia clínica desde Configuración.
    - Vale para toda la clínica. Por defecto TODOS encendidos.
@@ -15,6 +16,7 @@ if(window.AuroModulos)return;
 const MODULOS=[
   {id:'obstetricia',panel:'hc_obstetricia',nombre:'Obstetricia',icono:'bi-person-hearts',desc:'Control prenatal por atención.'},
   {id:'pediatria',panel:'hc_pediatria',nombre:'Pediatría',icono:'bi-balloon-heart',desc:'Niños y adolescentes: crecimiento, desarrollo, vacunas.'},
+  {id:'mastologia',panel:'hc_mastologia',nombre:'Mastología',icono:'bi-gender-female',desc:'Mapa de mamas, BI-RADS, biopsia y tamizaje.'},
   {id:'estetica',panel:'hc_estetica',nombre:'Estética',icono:'bi-stars',desc:'Evaluación estética funcional por atención.'}
 ];
 const txt=v=>String(v??'').trim();
@@ -115,7 +117,7 @@ function pintarTarjetaRecetas(){
   box.innerHTML=`<h5 class="fw-bold mb-1"><i class="bi bi-prescription2 me-2"></i>Recetas y documentos</h5><p class="text-muted mb-3">Cómo sale la edad y qué datos se agregan en la receta de un menor. A los adultos solo les afecta el formato de la edad.</p><div class="arc-lista">${OPC_RECETA.map(o=>{const v=valorReceta(o);return `<div class="arc-item"><div><b>${o.titulo}</b><small>${o.desc}</small></div><select data-clave="${o.clave}" aria-label="${o.titulo}">${o.ops.map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('')}</select></div>`}).join('')}</div>`;
   box.querySelectorAll('select[data-clave]').forEach(sel=>sel.addEventListener('change',()=>guardarReceta(sel.dataset.clave,sel.value,sel)))
 }
-window.AuroModulos={version:'1.1.0',activo,aplicar,cargar,lista:()=>MODULOS.map(m=>({id:m.id,nombre:m.nombre,activo:activo(m.id)}))};
+window.AuroModulos={version:'1.2.0',activo,aplicar,cargar,lista:()=>MODULOS.map(m=>({id:m.id,nombre:m.nombre,activo:activo(m.id)}))};
 function iniciar(){
   aplicar();
   /* VELOCIDAD: usa la configuración que la página ya carga; solo la pide si a los 10 s no llegó. */

@@ -639,19 +639,29 @@
 
   function horaActual(){
     const d = new Date();
-    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
   }
 
   function fechaHora(){
+    /* AUROSANAX Fase 2 (arreglo 1): formato único «yyyy-MM-dd HH:mm:ss». */
     const d = new Date();
-    return d.toLocaleString('es-EC', {
-      year:'numeric',
-      month:'2-digit',
-      day:'2-digit',
-      hour:'2-digit',
-      minute:'2-digit',
-      hour12:false
-    });
+    const p = n => String(n).padStart(2,'0');
+    return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' +
+      p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  /* AUROSANAX Fase 2 (arreglo 2): hora de atención siempre «HH:mm».
+     «8:37:56» → «08:37»; «16:00 - 16:30» (cita) → «16:00»; vacío → vacío. */
+  function horaUnificadaAtencion(valor){
+    const s = String(valor == null ? '' : valor).trim();
+    if(!s) return '';
+    const iso = s.match(/^1899-12-3[01][ T](\d{2}):(\d{2})/);
+    if(iso) return iso[1] + ':' + iso[2];
+    const m = s.match(/(\d{1,2}):(\d{2})/);
+    if(!m) return s;
+    const h = Number(m[1]);
+    if(h > 23) return s;
+    return String(h).padStart(2,'0') + ':' + m[2];
   }
 
   function fechaVisual(fecha){
@@ -1040,12 +1050,12 @@
           id_historia: atencion.id_historia || obtenerIdHistoriaActual(atencion.id_paciente) || '',
           id_medico: atencion.id_medico || '',
           fecha_atencion: accionAtencion === 'guardarAtencion' ? (atencion.fecha_atencion || fechaHoyISO()) : (atencion.fecha_atencion ?? ''),
-          hora_atencion: accionAtencion === 'guardarAtencion' ? (atencion.hora_atencion || horaActual()) : (atencion.hora_atencion ?? ''),
+          hora_atencion: accionAtencion === 'guardarAtencion' ? (horaUnificadaAtencion(atencion.hora_atencion) || horaActual()) : (atencion.hora_atencion ?? ''),
           tipo_atencion: atencion.tipo_atencion || '',
           estado_atencion: atencion.estado_atencion || 'Abierta',
           creado_por: atencion.creado_por || usuarioActual(),
           creado_en: atencion.creado_en || fechaHora(),
-          actualizado_en: atencion.actualizado_en || fechaHora()
+          actualizado_en: fechaHora()
         }
       };
 
@@ -1054,6 +1064,11 @@
       if(accionAtencion === 'editarAtencion'){
         delete payload.data.fecha_atencion;
         delete payload.data.hora_atencion;
+        /* AUROSANAX Fase 2 (arreglo 1): al editar o finalizar NO se reenvían
+           creado_en ni creado_por. Antes se reenviaba la hora leída de la hoja
+           y Google la devolvía corrida 5 horas (19:21 → 14:21). */
+        delete payload.data.creado_en;
+        delete payload.data.creado_por;
       }
 
       if(contextoVigente && !contextoVigente()) return {success:false,message:"El contexto cambió"};
@@ -1345,6 +1360,13 @@
   }
 
   function usuarioActual(){
+    /* AUROSANAX Fase 2 (arreglo 4): quien inició sesión; «AUROSANAX ERP» solo si no hay sesión. */
+    try{
+      const seg = window.AUROSANAX_SEGURIDAD;
+      const u = seg && typeof seg.obtenerUsuario === 'function' ? (seg.obtenerUsuario() || {}) : {};
+      const nombre = String(u.nombre_completo || u.nombre || [u.nombres, u.apellidos].filter(Boolean).join(' ') || u.usuario || u.correo || '').trim();
+      if(nombre) return nombre;
+    }catch(_e){}
     return 'AUROSANAX ERP';
   }
 
@@ -1671,6 +1693,7 @@
       'hc_gineco',
       'hc_obstetricia',
       'hc_pediatria',
+      'hc_mastologia',
       'hc_estetica',
       'hc_diagnostico',
       'hc_plan',
@@ -2029,9 +2052,9 @@
       fechaAtencion = String(
         cita.fecha_deseada || cita.fecha_cita || cita.fecha || fechaHoyISO()
       ).slice(0,10);
-      horaAtencion = String(
+      horaAtencion = horaUnificadaAtencion(
         cita.hora_deseada || cita.hora_inicio || cita.hora || horaActual()
-      ).trim();
+      ) || horaActual();
 
       if(!idMedico){
         alert('La cita seleccionada no tiene un id_medico válido. Revise la cita en Agenda.');
@@ -3804,6 +3827,7 @@
       'hc_gineco',
       'hc_obstetricia',
       'hc_pediatria',
+      'hc_mastologia',
       'hc_estetica',
       'hc_diagnostico',
       'hc_plan',

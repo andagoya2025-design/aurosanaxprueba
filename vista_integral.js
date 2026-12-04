@@ -4212,6 +4212,12 @@
       (function(){ try{ return paresHTMLClinico(window.AurosanaxPediatria?.resumenPares?.() || [],'avi-obstetricia-grid'); }catch(_e){ return ''; } })(),false
     );
 
+    /* Mastología: resumen de mastologia.js. Si aún no se leyó, se completa abajo con UNA lectura. */
+    const mastologiaVI = moduloApagadoVI('mastologia') ? '' : seccion(
+      'Mastología','bi-gender-female',
+      (function(){ try{ return paresHTMLClinico(window.AurosanaxMastologia?.resumenPares?.() || [],'avi-obstetricia-grid'); }catch(_e){ return ''; } })(),false
+    );
+
     const diagnosticos = seccion(
       'Diagnósticos','bi-journal-medical',
       diagnosticosVistaHTML(),true
@@ -4262,7 +4268,7 @@
         : '')+
       '<div data-avi-fuente-identidad style="font-size:11px;color:#64748b;padding:4px 12px"></div>'+
       '<div class="avi-clinical-divider"><span>Resumen clínico de la consulta</span></div>'+
-      anamnesis+antecedentes+examen+obstetricia+pediatria+diagnosticos+plan+ordenesDocumentos+indicacionesLegacy+recetas+
+      anamnesis+antecedentes+examen+obstetricia+pediatria+'<div data-avi-mastologia>'+mastologiaVI+'</div>'+diagnosticos+plan+ordenesDocumentos+indicacionesLegacy+recetas+
       '<div data-avi-documentos="'+esc(idAtencion)+'"></div>';
 
     /*
@@ -4281,6 +4287,17 @@
     );
 
     completarDocumentosVistaIntegral(idAtencion);
+    /* Mastología: si la pestaña no se abrió, se lee una vez (solo esta atención) y se pinta su sección. */
+    if(!mastologiaVI && !moduloApagadoVI('mastologia') && window.AurosanaxMastologia && typeof window.AurosanaxMastologia.prepararParaInforme === 'function'){
+      window.AurosanaxMastologia.prepararParaInforme(idAtencion).then(function(ok){
+        if(!ok) return;
+        const caja = overlay.querySelector('[data-avi-mastologia]');
+        if(!caja) return;
+        let html = '';
+        try{ html = seccion('Mastología','bi-gender-female',paresHTMLClinico(window.AurosanaxMastologia.resumenPares() || [],'avi-obstetricia-grid'),false); }catch(_e){}
+        if(html) caja.innerHTML = html;
+      }).catch(function(){});
+    }
     completarOrdenesFormalesVista(idAtencion,a,overlay).catch(function(e){console.warn(MODULO,'No se pudo mostrar órdenes formales.',e);});
 
     const contextBox = overlay.querySelector('[data-avi-contexto]');
