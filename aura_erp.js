@@ -1,6 +1,15 @@
 /* ============================================================
-   AUROSANAX · aura_erp.js · 1.1.0 (04/12/2026) · BORRADOR
+   AUROSANAX · aura_erp.js · 1.3.0 (04/12/2026) · BORRADOR
    «Aura» · asistente de voz del ERP · SOLO LECTURA
+   1.3.0 (pedido del usuario 20:49): preguntar sobre TODOS LOS MÓDULOS (antecedentes, alergias, signos vitales y examen
+     físico, obstetricia, pediatría, mastología, ginecología, estética, bioimpedancia, procedimientos, seguimientos,
+     certificados, recomendaciones, consentimientos, documentos firmados) con una TABLA DE MÓDULOS; anamnesis entiende
+     más formas («por qué vino», «qué tenía», «síntomas»…); NUNCA muestra código: limpio() traduce JSON y formatos internos
+     a frases y quita HTML, «undefined», ids. La voz, iPhone, Android y la conversación corrida NO se tocan.
+   1.2.1 (prueba real del usuario): «Hola, soy Aura. Dame resumen de Aníbal Armando Velasco Sánchez» decía «No encontré a
+     SOY DAME ANÍBAL…». Ahora: palabras de relleno (soy, dame, quiero, información, historia…) no son nombre; se quita el
+     saludo de la propia Aura si el micrófono lo captó; «resumen / información / historia de X» = resumen completo del
+     paciente (próxima cita + última consulta: motivo, diagnóstico, plan, próximo control).
    1.2.0 (pedido del usuario tras probar la 1.1.0): datos de la ATENCIÓN de una paciente: receta firmada, atención
      número 1/2/3/última («estación» también), resumen de anamnesis, diagnóstico, plan y órdenes (lectura de la
      historia de ESA paciente, iasynHistorialPaciente, solo al preguntar, 2 min). «Ciérrate Aura», «gracias Aura»,
@@ -27,7 +36,7 @@
 (function () {
   'use strict';
   if (window.AuraERP) return;
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
   var Voz = window.AsisVoz, Fe = window.AsisFechas;
   if (!Voz || !Fe || !window.AsisMotor) { console.warn('AURA ERP: falta aura_erp_base.js'); return; }
   Voz.genero('mujer');
@@ -108,7 +117,14 @@
     'telefono numero celular whatsapp contacto edad anos cedula documento cumple cumpleanos nacio ficha abre abrir datos ella el ese esa ' +
     'receta recetas firmada firmadas firmado firmados firma anamnesis resumen motivo enfermedad actual diagnostico diagnosticos plan planes tratamiento ' +
     'orden ordenes examen examenes laboratorio indicaciones estacion primera primer segunda segundo tercera tercero cuarta uno dos tres cuatro ultima ultimo ' +
-    'medicamentos medicinas pdf documento documentos firmo dio mando le pusiste puso').split(' '));
+    'medicamentos medicinas pdf documento documentos firmo dio mando le pusiste puso ' +
+    'soy dame dime damelo quiero necesito muestrame mostrar muestra ensename puedes podrias das darias informacion info sobre acerca historia clinica ' +
+    'completo completa todo toda resumen resumir resumeme escuchando estoy hazme haz pregunta preguntas ya te ok okey bueno ahora entonces porfavor necesitaria ' +
+    'antecedente antecedentes alergia alergias alergico alergica signos vitales vital presion tension arterial peso talla imc temperatura saturacion frecuencia cardiaca ' +
+    'fisico obstetricia obstetrico embarazo embarazada semanas gestacion fum fpp pediatria pediatrico vacunas vacuna mastologia mama mamas birads ginecologia ginecologico ' +
+    'estetica bioimpedancia procedimiento procedimientos seguimiento seguimientos certificado certificados recomendacion recomendaciones consentimiento consentimientos ' +
+    'cirugias cirugia operaciones operada operado medicacion toma tomando familiares personales quirurgicos sintomas sintoma molestia molestias quejaba tenia vino paso pasa sentia ' +
+    'anamnesia anam firmados modulo modulos').split(' '));
   function palabrasNombre(n) { return norm(n).split(' ').filter(function (w) { return w.length >= 3 && !RELLENO.has(w) && !/^\d+$/.test(w); }); }
   function tokensNombre(n) { return palabrasNombre(n).map(fon); }
   function coincide(q, w) { if (q === w) return 2; if (w.length >= 4 && q.length >= 4 && lev(q, w) <= (w.length >= 7 ? 2 : 1)) return 1.6; if (q.length >= 3 && w.indexOf(q) === 0) return 1.2; return 0; }
@@ -276,44 +292,148 @@
     return fetch(api() + '?accion=iasynHistorialPaciente&id_paciente=' + encodeURIComponent(id) + '&t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { if (!j || j.success !== true || !j.datos) throw new Error((j && j.message) || 'respuesta no válida'); memoHist[id] = { t: Date.now(), d: j.datos }; return j.datos; });
   }
-  function campo(o) { for (var i = 1; i < arguments.length; i++) { var v = txt(o && o[arguments[i]]); if (v) return v; } return ''; }
+  /* 1.3.0 · NUNCA CÓDIGO EN PANTALLA: traduce JSON y formatos internos a frases; quita HTML, «undefined», ids */
+  var ETQ = { fum: 'FUM', fpp: 'FPP', imc: 'IMC', pa: 'PA', fc: 'FC', fr: 'FR', birads: 'BI-RADS', birads_mayor: 'BI-RADS', cie10: 'CIE-10', codigo_cie10: 'CIE-10', peso_kg: 'Peso (kg)', talla_cm: 'Talla (cm)',
+    presion_arterial: 'Presión arterial', frecuencia_cardiaca: 'Frecuencia cardiaca', frecuencia_respiratoria: 'Frecuencia respiratoria', saturacion: 'Saturación', temperatura: 'Temperatura',
+    semanas_gestacion: 'Semanas de gestación', edad_gestacional: 'Edad gestacional', densidad_mamaria: 'Densidad mamaria', antecedentes_gineco_obstetricos: 'Antecedentes gineco-obstétricos' };
+  function etiqueta(k) { k = String(k || ''); if (ETQ[k]) return ETQ[k]; var t = k.replace(/_json$/, '').replace(/_/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); }
+  var PRINCIPAL = ['med', 'patologia', 'nombre', 'descripcion', 'diagnostico', 'medicamento', 'vacuna', 'examen', 'estudio', 'sistema', 'region', 'hallazgo', 'titulo', 'tipo', 'texto', 'valor'];
+  var OCULTA = /^(id|version|_|tipo_registro|modelo_guardado|detalle_json|creado|actualizado|marcado|no_valorado)/i;
+  function aplanar(o, prof) {
+    prof = prof || 0; if (o == null || prof > 4) return '';
+    if (typeof o === 'boolean') return o ? 'sí' : '';
+    if (typeof o !== 'object') return limpioTexto(String(o));
+    if (Array.isArray(o)) return o.map(function (x) { return aplanar(x, prof + 1); }).filter(Boolean).join('; ');
+    if (o.niega === true || /^si|true$/i.test(String(o.niega || ''))) { var resto = Object.keys(o).filter(function (k) { return k !== 'niega' && !OCULTA.test(k); }).map(function (k) { return aplanar(o[k], prof + 1); }).filter(Boolean); if (!resto.length) return 'Niega'; }
+    var ks = Object.keys(o).filter(function (k) { return !OCULTA.test(k) && k !== 'niega'; });
+    var pk = PRINCIPAL.find(function (k) { return ks.indexOf(k) >= 0 && aplanar(o[k], prof + 1); });
+    if (pk) { var otros = ks.filter(function (k) { return k !== pk; }).map(function (k) { return aplanar(o[k], prof + 1); }).filter(function (v) { return v && !/^(no|sí|si|0)$/i.test(v); }); return aplanar(o[pk], prof + 1) + (otros.length ? ' (' + otros.join(', ') + ')' : ''); }
+    var llenas = ks.filter(function (k) { return aplanar(o[k], prof + 1); });
+    if (llenas.length === 1 && aplanar(o[llenas[0]], prof + 1) !== 'sí') return aplanar(o[llenas[0]], prof + 1); /* un solo contenedor (patologicos, medicamentos…): sin etiqueta interna */
+    return llenas.map(function (k) { var v = aplanar(o[k], prof + 1); if (v === 'sí') return etiqueta(k); return etiqueta(k) + ': ' + v; }).join(', ');
+  }
+  function limpioTexto(s) {
+    return String(s).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .replace(/\b(undefined|null|NaN)\b|\[object Object\]/g, '').replace(/\b(ATN|PAC|HCL|MED|REC|USR|CIT|DOC|MAS|PED|ANA|EXF|DIA|PLN|ORD|CER|RCM|CON|PRE|OBS)-(?=[A-Za-z0-9-]*\d)[A-Za-z0-9-]+\b/g, '')
+      .replace(/\b[A-Z0-9]+(?:_[A-Z0-9]+){1,}_V\d+\b(::)?/g, '').replace(/[{}\[\]"]/g, ' ').replace(/\s*([,;:])\s*(?=[,;:]|$)/g, '').replace(/\s+/g, ' ').replace(/^[\s,;:.-]+|[\s,;:-]+$/g, '').trim();
+  }
+  function limpio(v) {
+    if (v == null) return '';
+    if (typeof v === 'object') return aplanar(v);
+    var s = String(v).trim(); if (!s) return '';
+    var m = /^[A-Z0-9_]+_V\d+::([\s\S]*)$/.exec(s); if (m) s = m[1].trim();
+    if (/^[\[{]/.test(s)) { try { return aplanar(JSON.parse(s)); } catch (_) {} }
+    if (/^(true|false)$/i.test(s)) return /^true$/i.test(s) ? 'sí' : '';
+    return limpioTexto(s);
+  }
+  function campo(o) { for (var i = 1; i < arguments.length; i++) { var v = limpio(o && o[arguments[i]]); if (v) return v; } return ''; }
+  /* nombres de medicamentos: «Secnidazol 1 g tableta» (sin vía, dosis ni indicaciones), venga como texto o como lista interna */
+  function nombresMed(v) { var s0 = txt(v), l = null; if (/^\s*[\[{]/.test(s0)) { try { l = JSON.parse(s0); } catch (_) {} }
+    if (l && !Array.isArray(l)) l = [l];
+    if (l) return l.map(function (m) { return m && typeof m === 'object' ? limpio([m.med || m.medicamento || m.nombre || '', m.pres || m.presentacion || ''].join(' ')) : limpio(m); }).filter(Boolean);
+    var t = limpio(v); return t ? [t] : []; }
   function corto(t, n) { t = txt(t).replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n).replace(/\s\S*$/, '') + '…' : t; }
-  function fechaDe(o) { return campo(o, 'fecha_atencion', 'fecha_receta', 'fecha_plan', 'fecha_examen', 'fecha_creacion', 'creado_en').slice(0, 10); }
+  function crudo(o) { for (var i = 1; i < arguments.length; i++) { var v = txt(o && o[arguments[i]]); if (v) return v; } return ''; }
+  function fechaDe(o) { return crudo(o, 'fecha_atencion', 'fecha_receta', 'fecha_plan', 'fecha_examen', 'fecha_creacion', 'fecha', 'firmado_en', 'fecha_firma', 'creado_en').slice(0, 10); }
   var ORD = { primera: 1, primer: 1, uno: 1, '1': 1, segunda: 2, segundo: 2, dos: 2, '2': 2, tercera: 3, tercero: 3, tres: 3, '3': 3, cuarta: 4, cuarto: 4, cuatro: 4, '4': 4, quinta: 5, cinco: 5, '5': 5 };
   function numAtencion(n) { var m = /(atencion|consulta|estacion|cita)( numero| n| no)? (\d{1,2}|primera|primer|uno|segunda|segundo|dos|tercera|tercero|tres|cuarta|cuarto|cuatro|quinta|cinco)\b/.exec(n) || /(primera|segunda|tercera|cuarta|quinta) (atencion|consulta|estacion)/.exec(n);
     if (!m) return /(ultima|ultimo) (atencion|consulta|estacion|vez)|esta atencion|la de hoy/.test(n) ? 'ultima' : 0;
     var w = /^\d|^[a-z]/.test(m[3] || '') && m[3] ? m[3] : m[1]; return ORD[w] || +w || 0; }
   function elegirAtencion(datos, num) {
-    var at = (datos.atenciones || []).slice().sort(function (a, b) { return (fechaDe(a) + campo(a, 'hora_atencion')).localeCompare(fechaDe(b) + campo(b, 'hora_atencion')); });
+    var at = (datos.atenciones || []).slice().sort(function (a, b) { return (fechaDe(a) + crudo(a, 'hora_atencion')).localeCompare(fechaDe(b) + crudo(b, 'hora_atencion')); });
     if (!at.length) return null;
     if (num === 'ultima' || !num) return at[at.length - 1];
-    return at.find(function (a) { return +campo(a, 'numero_consulta') === num; }) || at[num - 1] || null;
+    return at.find(function (a) { return +crudo(a, 'numero_consulta') === num; }) || at[num - 1] || null;
   }
   function deAtencion(lista, a) { var id = txt(a.id_atencion); return (lista || []).filter(function (x) { return txt(x.id_atencion) === id; }); }
+
+  /* 1.3.0 · TABLA DE MÓDULOS: para agregar un módulo basta una fila (hojas del ERP, cómo se pregunta, qué campos decir).
+     «porAtencion»: se toma la consulta pedida (1, 2, última); si no, la fila más reciente del paciente. Columnas por NOMBRE. */
+  var MODS = [
+    { k: 'alergias', nom: 'Alergias', re: /alergi/, hojas: ['historias_clinicas'], paciente: true, campos: ['alergias'], extraPac: ['alergias'] },
+    { k: 'antecedentes', nom: 'Antecedentes', re: /antecedente|cirugias?|operaciones|operad[ao]|medicacion actual|que (medicamentos|medicinas|pastillas) toma|que toma/, hojas: ['historias_clinicas'], paciente: true,
+      campos: ['antecedentes_personales', 'antecedentes_quirurgicos', 'antecedentes_gineco_obstetricos', 'antecedentes_familiares', 'alergias', 'medicacion_actual'], extraPac: ['antecedentes_importantes', 'alergias'] },
+    { k: 'vitales', nom: 'Signos vitales y examen físico', re: /signos? vital|vitales|presion|tension arterial|\bpes(o|aba|a)\b|cuanto pes|\btalla\b|cuanto media|\bimc\b|temperatura|saturacion|frecuencia cardiaca|examen fisico|como estaba (de )?(presion|peso)/, hojas: ['examenes_fisicos', 'preatencion'], porAtencion: true,
+      campos: ['presion_arterial', 'frecuencia_cardiaca', 'frecuencia_respiratoria', 'temperatura', 'saturacion', 'peso_kg', 'talla_cm', 'imc', 'examen_fisico'] },
+    { k: 'obstetricia', nom: 'Obstetricia', re: /obstetric|embaraz|semanas de (gestacion|embarazo)|cuantas semanas|gestacion|\bfum\b|\bfpp\b|fecha probable de parto|control prenatal|gestas/, hojas: ['obstetricia'], porAtencion: true },
+    { k: 'pediatria', nom: 'Pediatría', re: /pediatri|vacuna|crecimiento|desarrollo del (nino|bebe)|percentil/, hojas: ['pediatria'], porAtencion: true },
+    { k: 'mastologia', nom: 'Mastología', re: /mastolog|\bmamas?\b|birads|bi rads|seno|nodulo|biopsia/, hojas: ['mastologia'], porAtencion: true },
+    { k: 'ginecologia', nom: 'Ginecología', re: /ginecolog|papanicolau|colposcop|citologia/, hojas: ['ginecologia'], porAtencion: true },
+    { k: 'estetica', nom: 'Estética', re: /estetic/, hojas: ['estetica_funcional'], porAtencion: true },
+    { k: 'bioimpedancia', nom: 'Bioimpedancia', re: /bioimpedancia|grasa corporal|masa muscular/, hojas: ['bioimpedancia'], porAtencion: true },
+    { k: 'procedimientos', nom: 'Procedimientos', re: /procedimiento/, hojas: ['procedimientos'], porAtencion: true, lista: true },
+    { k: 'seguimientos', nom: 'Seguimientos', re: /seguimiento/, hojas: ['seguimientos'], porAtencion: false, lista: true },
+    { k: 'certificados', nom: 'Certificados', re: /certificad/, hojas: ['certificados'], porAtencion: false, lista: true },
+    { k: 'recomendaciones', nom: 'Recomendaciones', re: /recomendacion|recomendo|indicaciones para (la )?casa/, hojas: ['recomendaciones'], porAtencion: false, lista: true },
+    { k: 'consentimientos', nom: 'Consentimientos', re: /consentimiento/, hojas: ['consentimientos'], porAtencion: false, lista: true },
+    { k: 'firmados', nom: 'Documentos firmados', re: /documentos? firmad|que (documentos|papeles) (tiene )?firmad|todo lo firmado|firmados/, hojas: ['documentos_firmados'], porAtencion: false, lista: true }
+  ];
+  var INTERNA = /^(id_|.*_id$|creado|actualizado|version|modulo_version|estado_registro|nombre_paciente|nombre_medico|numero_consulta|hora_|id$|drive_|.*_folder_id$|sha256|mime|extension|tamano|archivo_url|root_|panel_abierto|controles_json|respuestas_json|id_plantilla|nombre_plantilla|detalle_json|modelo_guardado|creado_por|usuario|token|firma_|.*base64)/;
+  function filaLegible(f, campos, max) {
+    var ks = campos && campos.length ? campos : Object.keys(f || {}).filter(function (k) { return !INTERNA.test(k) && !/^fecha_atencion$/.test(k); });
+    var out = []; ks.forEach(function (k) { if (out.length >= (max || 10)) return; var v = limpio(f[k]); if (!v || /^(no|ninguno|ninguna|n\/a|-|0)$/i.test(v) && !/alergi|antecedente/.test(k)) return; out.push([etiqueta(k), /fecha|^fum$|^fpp$/.test(k) && /^\d{4}-\d{2}-\d{2}/.test(v) ? fechaCorta(v) : corto(v, 260)]); });
+    return out;
+  }
+  function respModulo(c, mod, num, D) {
+    var nom = titulo(c.nombre), bFicha = { t: 'Abrir ficha', f: function () { abrirFicha(c.id); } };
+    var sugs = sug(['cl-anamnesis', '¿Resumen de la anamnesis?'], ['m-antecedentes', '¿Qué antecedentes tiene?'], ['m-vitales', '¿Signos vitales?'], ['cl-receta', '¿Tiene receta firmada?']);
+    marcar('m-' + mod.k);
+    var filas = []; mod.hojas.forEach(function (h) { (D[h] || []).forEach(function (f) { filas.push(f); }); });
+    var a = mod.porAtencion ? elegirAtencion(D, num) : null, sub = '';
+    if (mod.porAtencion && num && a) { filas = filas.filter(function (f) { return txt(f.id_atencion) === txt(a.id_atencion); }); sub = ' · consulta ' + crudo(a, 'numero_consulta') + ' · ' + fechaCorta(fechaDe(a)); }
+    filas.sort(function (x, y) { return (fechaDe(y) + crudo(y, 'actualizado_en', 'creado_en')).localeCompare(fechaDe(x) + crudo(x, 'actualizado_en', 'creado_en')); });
+    var cab = '<p><b>' + esc(c.nombre) + '</b> · ' + esc(mod.nom) + (sub ? ' ' + esc(sub) : '') + '</p>';
+    if (mod.paciente) {
+      var pares = [], vistos = {}; var add = function (lst) { lst.forEach(function (p) { if (vistos[p[0] + p[1]]) return; vistos[p[0] + p[1]] = 1; pares.push(p); }); };
+      if (filas[0]) add(filaLegible(filas[0], mod.campos));
+      var pac = pacPorId(c.id); if (pac && mod.extraPac) add(filaLegible(pac, mod.extraPac));
+      if (mod.k === 'alergias') pares = pares.filter(function (p) { return /alergi/i.test(p[0]); });
+      if (!pares.length) return R(cab + '<p>No tiene ' + esc(mod.nom.toLowerCase()) + ' registrados.</p>', nom + ' no tiene ' + mod.nom.toLowerCase() + ' registrados.', [bFicha], sugs);
+      return R(cab + '<ul><li>' + pares.map(function (p) { return '<b>' + esc(p[0]) + ':</b> ' + esc(p[1]); }).join('</li><li>') + '</li></ul>',
+        mod.nom + ' de ' + nom + '. ' + pares.slice(0, 2).map(function (p) { return p[0] + ': ' + corto(p[1], 110); }).join('. ') + '.', [bFicha], sugs);
+    }
+    if (!filas.length) return R(cab + '<p>No tiene registros de ' + esc(mod.nom.toLowerCase()) + (sub ? ' en esa consulta' : '') + '.</p>', nom + ' no tiene registros de ' + mod.nom.toLowerCase() + (sub ? ' en esa consulta' : '') + '.', [bFicha], sugs);
+    if (mod.lista) {
+      var items = filas.slice(0, 6).map(function (f) { var p = filaLegible(f, null, 6).filter(function (x) { return !/^fecha|^estado|^firmado en|^firmante|^algoritmo|^id equipo/i.test(x[0]); }).slice(0, 3); var est = limpio(f.estado_firma || f.estado);
+        return '<li><b>' + esc(fechaCorta(fechaDe(f)) || '—') + '</b>' + (p.length ? ' · ' + esc(p.map(function (x, i) { return i ? x[0] + ': ' + x[1] : x[1]; }).join(' · ')) : '') + (est ? ' · <i>' + esc(est.toLowerCase()) + '</i>' : '') + '</li>'; }).join('');
+      return R(cab + '<p>' + plural(filas.length, 'registro', 'registros') + ':</p><ul>' + items + '</ul>', nom + ' tiene ' + plural(filas.length, 'registro', 'registros') + ' de ' + mod.nom.toLowerCase() + '. El último es del ' + diaCorto(fechaDe(filas[0]) || hoyISO()) + '.', [bFicha], sugs);
+    }
+    var f0 = filas[0], pr = filaLegible(f0, mod.campos, 10);
+    if (!sub && fechaDe(f0)) sub = ' · ' + fechaCorta(fechaDe(f0));
+    cab = '<p><b>' + esc(c.nombre) + '</b> · ' + esc(mod.nom) + (sub ? ' ' + esc(sub) : '') + '</p>';
+    if (!pr.length) return R(cab + '<p>El registro está vacío.</p>', 'El registro de ' + mod.nom.toLowerCase() + ' está vacío.', [bFicha], sugs);
+    return R(cab + '<ul><li>' + pr.map(function (p) { return '<b>' + esc(p[0]) + ':</b> ' + esc(p[1]); }).join('</li><li>') + '</li></ul>',
+      mod.nom + ' de ' + nom + '. ' + pr.slice(0, 3).map(function (p) { return p[0] + ': ' + corto(p[1], 80); }).join('. ') + '.', [bFicha], sugs);
+  }
   function respClinico(c, tema, num) {
     ctx.tema = 'paciente'; ctx.paciente = c; marcar('cl-' + tema);
     if (!c.id) return R('<b>' + esc(c.nombre) + '</b> aún no tiene ficha (vino por la web), así que no tiene historia clínica.', titulo(c.nombre) + ' aún no tiene historia clínica.', [], []);
     var nom = titulo(c.nombre), bFicha = { t: 'Abrir ficha', f: function () { abrirFicha(c.id); } };
     var sugs = function () { return sug(['cl-anamnesis', '¿Resumen de la anamnesis?'], ['cl-receta', '¿Tiene receta firmada?'], ['cl-dx', '¿Qué diagnóstico tiene?'], ['cl-plan', '¿Cuál es el plan?'], SUG.prox); };
     return cargarHistorial(c.id).then(function (D) {
+      if (/^mod:/.test(tema)) { var md = MODS.find(function (x) { return 'mod:' + x.k === tema; }); return respModulo(c, md, num, D); }
       var a = elegirAtencion(D, num);
       var cab = '<p><b>' + esc(c.nombre) + '</b></p>';
       if (tema === 'receta') {
         var rec = (D.recetas || []).slice().sort(function (x, y) { return fechaDe(y).localeCompare(fechaDe(x)); });
         if (num) rec = a ? deAtencion(rec, a) : [];
-        var fir = (D.documentos_firmados || []).filter(function (d) { return /receta/i.test(campo(d, 'tipo_documento')) || campo(d, 'id_receta'); });
+        var fir = (D.documentos_firmados || []).filter(function (d) { return /receta/i.test(crudo(d, 'tipo_documento')) || crudo(d, 'id_receta'); });
         if (!rec.length && !fir.length) return R(cab + '<p>No tiene recetas' + (num && a ? ' en la consulta ' + esc(campo(a, 'numero_consulta')) : '') + '.</p>', nom + ' no tiene recetas' + (num ? ' en esa consulta' : '') + '.', [bFicha], sugs());
         var grupos = {}, orden = [];
-        rec.forEach(function (r) { var k = campo(r, 'id_receta') || campo(r, 'id_atencion') + fechaDe(r); if (!grupos[k]) { grupos[k] = { id: campo(r, 'id_receta'), at: campo(r, 'id_atencion'), f: fechaDe(r), meds: [] }; orden.push(k); } var md = campo(r, 'medicamento', 'nombre_medicamento'); if (md && grupos[k].meds.length < 4) grupos[k].meds.push(md); });
-        var firmaDe = function (g) { return fir.find(function (d) { return (g.id && campo(d, 'id_receta', 'id_documento_origen') === g.id) || (!g.id && campo(d, 'id_atencion') === g.at); }); };
+        rec.forEach(function (r) { var k = crudo(r, 'id_receta') || crudo(r, 'id_atencion') + fechaDe(r); if (!grupos[k]) { grupos[k] = { id: crudo(r, 'id_receta'), at: crudo(r, 'id_atencion'), f: fechaDe(r), meds: [] }; orden.push(k); } nombresMed(crudo(r, 'medicamento', 'nombre_medicamento', 'medicamentos', 'medicamentos_json')).forEach(function (md) { if (grupos[k].meds.length < 4 && grupos[k].meds.indexOf(md) < 0) grupos[k].meds.push(md); }); });
+        var firmaDe = function (g) { return fir.find(function (d) { return (g.id && crudo(d, 'id_receta', 'id_documento_origen') === g.id) || (!g.id && crudo(d, 'id_atencion') === g.at); }); };
         var items = orden.slice(0, 4).map(function (k) { var g = grupos[k], f = firmaDe(g), ok = f && /firmad/i.test(campo(f, 'estado_firma'));
           return '<li><b>' + esc(fechaCorta(g.f)) + '</b>' + (g.meds.length ? ' · ' + esc(g.meds.join(', ')) : '') + ' · ' + (ok ? '✅ firmada' + (campo(f, 'firmado_en', 'fecha_firma') ? ' el ' + esc(fechaCorta(campo(f, 'firmado_en', 'fecha_firma'))) : '') : '⏳ sin firmar') + '</li>'; }).join('');
         if (!orden.length) items = fir.slice(0, 4).map(function (f) { return '<li>' + esc(fechaCorta(campo(f, 'firmado_en', 'fecha_firma', 'creado_en'))) + ' · ' + esc(campo(f, 'tipo_documento')) + ' · ' + (/firmad/i.test(campo(f, 'estado_firma')) ? '✅ firmada' : '⏳ ' + esc(campo(f, 'estado_firma').toLowerCase() || 'sin firmar')) + '</li>'; }).join('');
         var g0 = grupos[orden[0]], f0 = g0 ? firmaDe(g0) : fir[0], ok0 = f0 && /firmad/i.test(campo(f0, 'estado_firma'));
-        var bts = [bFicha]; var url = f0 && campo(f0, 'archivo_url'); if (ok0 && /^https?:/.test(url)) bts.unshift({ t: 'Ver receta firmada', f: function () { try { window.open(url, '_blank', 'noopener'); } catch (_) {} } });
+        var bts = [bFicha]; var url = f0 && crudo(f0, 'archivo_url'); if (ok0 && /^https?:/.test(url)) bts.unshift({ t: 'Ver receta firmada', f: function () { try { window.open(url, '_blank', 'noopener'); } catch (_) {} } });
         return R(cab + '<p>Recetas' + (num && a ? ' de la consulta ' + esc(campo(a, 'numero_consulta')) : '') + ':</p><ul>' + items + '</ul>',
           'La última receta de ' + nom + (g0 ? ', del ' + diaCorto(g0.f) : '') + (ok0 ? ', está firmada.' : ', todavía no está firmada.'), bts, sugs());
       }
+      if (!a && tema === 'resumen') { var h1 = hoyISO(), nc1 = norm(c.nombre);
+        var p1 = citas().filter(function (x) { return (txt(x.id_paciente) === c.id || norm(nombreCita(x)) === nc1) && fechaCita(x) >= h1 && !CITA_FUERA.test(estadoCita(x)); }).sort(function (x, y) { return (fechaCita(x) + horaInicio(x.hora_deseada)).localeCompare(fechaCita(y) + horaInicio(y.hora_deseada)); })[0];
+        return R(cab + '<ul><li>' + (p1 ? '<b>Próxima cita:</b> ' + esc(diaCorto(fechaCita(p1))) + ', ' + esc(horaInicio(p1.hora_deseada)) : '<b>Próxima cita:</b> no tiene en la agenda') + '</li><li>Aún no tiene consultas registradas.</li></ul>',
+          nom + ' aún no tiene consultas registradas.' + (p1 ? ' Su próxima cita es ' + diaBonito(fechaCita(p1)) + ' ' + horaVoz(p1.hora_deseada) + '.' : ''), [bFicha], sugs()); }
       if (!a) return R(cab + '<p>No encuentro atenciones' + (num && num !== 'ultima' ? ' con el número ' + esc(num) : '') + '.</p>', 'No encuentro esa atención de ' + nom + '.', [bFicha], sugs());
       var nc = campo(a, 'numero_consulta'), cuando = fechaCorta(fechaDe(a)), est = campo(a, 'estado_atencion').toLowerCase();
       var tit = '<p><b>' + esc(c.nombre) + '</b> · consulta ' + esc(nc || '—') + ' · ' + esc(cuando) + (est ? ' (' + esc(est) + ')' : '') + (campo(a, 'nombre_medico') ? ' · ' + esc(campo(a, 'nombre_medico')) : '') + '</p>';
@@ -331,6 +451,12 @@
       /* resumen de la atención */
       var li = []; if (motivo) li.push('<b>Motivo:</b> ' + esc(corto(motivo, 160))); if (dxTxt.length) li.push('<b>Diagnóstico:</b> ' + esc(corto(dxTxt.join('; '), 200))); if (plTxt) li.push('<b>Plan:</b> ' + esc(corto(plTxt, 200))); if (prox) li.push('<b>Próximo control:</b> ' + esc(fechaCorta(prox) || prox)); if (odTxt.length) li.push('<b>Órdenes:</b> ' + odTxt.length);
       var total = (D.atenciones || []).length;
+      if (tema === 'resumen') { var h0 = hoyISO(), ncp = norm(c.nombre);
+        var px = citas().filter(function (x) { return (txt(x.id_paciente) === c.id || norm(nombreCita(x)) === ncp) && fechaCita(x) >= h0 && !CITA_FUERA.test(estadoCita(x)) && !/atendid/.test(estadoCita(x)); })
+          .sort(function (x, y) { return (fechaCita(x) + horaInicio(x.hora_deseada)).localeCompare(fechaCita(y) + horaInicio(y.hora_deseada)); })[0];
+        li.unshift(px ? '<b>Próxima cita:</b> ' + esc(diaCorto(fechaCita(px))) + ', ' + esc(horaInicio(px.hora_deseada)) : '<b>Próxima cita:</b> no tiene en la agenda');
+        tit = '<p><b>' + esc(c.nombre) + '</b>' + (c.doc ? ' (cédula …' + esc(c.doc.slice(-4)) + ')' : '') + ' · ' + plural(total, 'consulta', 'consultas') + '</p><p class="ae-nota">Última consulta: ' + esc(nc || '—') + ' · ' + esc(cuando) + (est ? ' (' + esc(est) + ')' : '') + '</p>';
+        return R(tit + '<ul><li>' + li.join('</li><li>') + '</li></ul>', nom + ' tiene ' + plural(total, 'consulta', 'consultas') + '. ' + (px ? 'Su próxima cita es ' + diaBonito(fechaCita(px)) + ' ' + horaVoz(px.hora_deseada) + '. ' : 'No tiene próxima cita. ') + 'En la última, del ' + diaCorto(fechaDe(a)) + (motivo ? ', el motivo fue ' + corto(motivo, 110) : '') + (dxTxt.length ? ', diagnóstico ' + corto(dxTxt[0], 90) : '') + '.', [bFicha], sugs()); }
       return R(tit + (li.length ? '<ul><li>' + li.join('</li><li>') + '</li></ul>' : '<p>Esa consulta aún no tiene datos clínicos guardados.</p>') + (total > 1 ? '<p class="ae-nota">Tiene ' + total + ' consultas. Pídeme «la consulta 1», «la 2» o «la última».</p>' : ''),
         'La consulta ' + (nc || '') + ' de ' + nom + ' fue el ' + diaCorto(fechaDe(a)) + (est ? ', ' + est : '') + '.' + (motivo ? ' Motivo: ' + corto(motivo, 120) + '.' : '') + (dxTxt.length ? ' Diagnóstico: ' + corto(dxTxt[0], 100) + '.' : ''), [bFicha], sugs());
     }).catch(function () { return R('No pude leer la historia de ' + esc(nom) + ' ahora (revisa el internet). Prueba otra vez en un momento.', 'No pude leer la historia ahora. Prueba otra vez.', [bFicha], []); });
@@ -380,8 +506,11 @@
     var r = entender(texto);
     return r;
   }
+  /* el micrófono a veces capta el saludo de Aura pegado a la pregunta: se quita */
+  var ECO_SALUDO = /^(hola )?(soy aura|ya te estoy escuchando|hazme tu pregunta|hola soy aura|toca hablar y conversamos)( |$)/;
+  function sinSaludo(n) { var antes; do { antes = n; n = n.replace(ECO_SALUDO, '').trim(); } while (n !== antes && n); return n; }
   function entender(texto) {
-    var n = norm(texto);
+    var n0 = norm(texto), n = sinSaludo(n0); if (n !== n0 && n) texto = n;
     if (!n) return R('Dime o escribe tu pregunta. 🙂', '', [], sug(SUG.hoy, SUG.libres, SUG.abiertas));
     var t = ' ' + n + ' ';
     /* 1) respuesta a una pregunta pendiente (sí/no, elegir, «la segunda») */
@@ -412,9 +541,12 @@
     /* 4) quién sigue */
     if (/quien sigue|a quien (atiendo|me toca)|(siguiente|proxima) (paciente|cita)$|quien viene ahora|quien es la siguiente|la que sigue/.test(n)) return respSigue();
     /* 5) datos de una paciente (con nombre o la del tema anterior) */
-    var cl = /receta|\bfirmad|\bfirma de/.test(n) ? 'receta' : /anamnesis|motivo de (la )?consulta|enfermedad actual|resumen de (la )?(anamnesis|historia)/.test(n) ? 'anamnesis' : /diagnostic|cie ?10/.test(n) ? 'dx'
-      : /\bplan\b|tratamiento|indicaciones|proximo control/.test(n) ? 'plan' : /\bordenes?\b|laboratorio|examenes (pedidos|mandados|enviados)/.test(n) ? 'ordenes' : '';
-    var numA = numAtencion(n); if (!cl && numA) cl = 'atencion';
+    var cl = /receta|\bfirmad|\bfirma de/.test(n) ? 'receta' : /anamn|anamnes|\banam\b|motivo|por que (vino|viene|consulto|consulta)|a que vino|que (tenia|le pasa|le paso|sentia|siente)|sintoma|enfermedad actual|historia de la enfermedad|de que se queja|molestia|(resumen|resumen) de (la )?(anamnesis|historia de la enfermedad)/.test(n) ? 'anamnesis' : /diagnostic|cie ?10/.test(n) ? 'dx'
+      : /\bplan\b|tratamiento|indicaciones|proximo control/.test(n) ? 'plan' : /\bordenes?\b|laboratorio|examenes (pedidos|mandados|enviados)/.test(n) ? 'ordenes'
+      : /\bresum|informacion (de|del|sobre)|historia (clinica )?(de|del)|datos (de|del)|que (sabes|hay|tienes) de|todo (de|sobre)/.test(n) ? 'resumen' : '';
+    if (!cl || cl === 'resumen' || (cl === 'receta' && !/receta/.test(n))) { var mdx = MODS.find(function (x) { return x.re.test(n); });
+      if (mdx && !(cl === 'resumen' && !/antecedente|alergi|signos|vital/.test(n)) && !(cl === 'receta' && mdx.k !== 'firmados')) cl = 'mod:' + mdx.k; }
+    var numA = numAtencion(n); if (!cl && numA) cl = 'atencion'; if (cl === 'resumen' && numA) cl = 'atencion';
     if (cl) { var bc = buscarPaciente(texto);
       if (bc.lista.length === 1 && (bc.completo || bc.exacto || !ctx.paciente)) return respClinico(bc.lista[0], cl, numA);
       if (!bc.q.length && ctx.paciente) return respClinico(ctx.paciente, cl, numA);
