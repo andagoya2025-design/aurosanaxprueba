@@ -1,6 +1,10 @@
 /* ============================================================
    AUROSANAX · aura_erp.js · 1.1.0 (04/12/2026) · BORRADOR
    «Aura» · asistente de voz del ERP · SOLO LECTURA
+   1.2.0 (pedido del usuario tras probar la 1.1.0): datos de la ATENCIÓN de una paciente: receta firmada, atención
+     número 1/2/3/última («estación» también), resumen de anamnesis, diagnóstico, plan y órdenes (lectura de la
+     historia de ESA paciente, iasynHistorialPaciente, solo al preguntar, 2 min). «Ciérrate Aura», «gracias Aura»,
+     «chao Aura» (también «Auro») terminan y CIERRAN la ventanita. Si no entiende, ya no pide «nombre y apellido».
    1.1.0 (pedido del usuario tras probar la 1.0.0 con datos reales):
      · globito de consejos que cambia («1 de 4 · toca aquí para empezar»), una vez por sesión, como en aurosanax.com
      · muñeca 2D de cuerpo entero igual a la de aurosanax.com (parpadea, saluda, mueve la boca al hablar)
@@ -23,7 +27,7 @@
 (function () {
   'use strict';
   if (window.AuraERP) return;
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var Voz = window.AsisVoz, Fe = window.AsisFechas;
   if (!Voz || !Fe || !window.AsisMotor) { console.warn('AURA ERP: falta aura_erp_base.js'); return; }
   Voz.genero('mujer');
@@ -101,7 +105,10 @@
     'cita citas consulta consultas control controles atencion atenciones proxima proximo siguiente ultima ultimo vez toca viene vino vuelve regresa ' +
     'paciente pacientes senora senor sra sr dona don dra doctora doctor nina nino bebe hoy manana pasado ayer semana esta este dime decir sabes saber buscar busca ver ' +
     'aura oye hola porfa favor por gracias hora dia fecha agenda agendada agendado lunes martes miercoles jueves viernes sabado domingo ' +
-    'telefono numero celular whatsapp contacto edad anos cedula documento cumple cumpleanos nacio ficha abre abrir datos ella el ese esa').split(' '));
+    'telefono numero celular whatsapp contacto edad anos cedula documento cumple cumpleanos nacio ficha abre abrir datos ella el ese esa ' +
+    'receta recetas firmada firmadas firmado firmados firma anamnesis resumen motivo enfermedad actual diagnostico diagnosticos plan planes tratamiento ' +
+    'orden ordenes examen examenes laboratorio indicaciones estacion primera primer segunda segundo tercera tercero cuarta uno dos tres cuatro ultima ultimo ' +
+    'medicamentos medicinas pdf documento documentos firmo dio mando le pusiste puso').split(' '));
   function palabrasNombre(n) { return norm(n).split(' ').filter(function (w) { return w.length >= 3 && !RELLENO.has(w) && !/^\d+$/.test(w); }); }
   function tokensNombre(n) { return palabrasNombre(n).map(fon); }
   function coincide(q, w) { if (q === w) return 2; if (w.length >= 4 && q.length >= 4 && lev(q, w) <= (w.length >= 7 ? 2 : 1)) return 1.6; if (q.length >= 3 && w.indexOf(q) === 0) return 1.2; return 0; }
@@ -256,8 +263,77 @@
 
   function respAyuda() {
     return R('<p>Puedo decirte, por voz o escrito:</p><ul><li>Tus <b>citas</b>: hoy, mañana, el viernes, esta semana; confirmadas o pendientes; quién sigue.</li><li>Los <b>horarios libres</b>: qué días tienes libres, si hay espacio a una hora, y el <b>enlace del formulario</b>.</li>' +
-      '<li>De una <b>paciente</b>: próxima cita, última consulta, teléfono, edad y cédula.</li><li>Tus <b>atenciones abiertas</b> y cuántos pacientes tienes.</li></ul><p class="ae-nota">Solo leo: no cambio nada. Di «gracias» o «listo» para terminar.</p>',
+      '<li>De una <b>paciente</b>: próxima cita, última consulta, teléfono, edad, cédula, <b>receta firmada</b>, <b>consulta 1, 2 o la última</b>, <b>resumen de anamnesis</b>, diagnóstico, plan y órdenes.</li><li>Tus <b>atenciones abiertas</b> y cuántos pacientes tienes.</li></ul><p class="ae-nota">Solo leo: no cambio nada. Di «gracias» o «listo» para terminar.</p>',
       'Puedo decirte tus citas, quién sigue, tus horarios libres, el enlace del formulario, datos de una paciente y tus atenciones abiertas.', [], sug(SUG.hoy, SUG.libres, SUG.abiertas));
+  }
+
+
+  /* ---------- datos de la ATENCIÓN (1.2.0): lectura de la historia de ESA paciente, solo al preguntar ---------- */
+  var memoHist = {}, lecturasHist = 0;
+  function cargarHistorial(id) {
+    var m = memoHist[id]; if (m && Date.now() - m.t < 120000) return Promise.resolve(m.d);
+    lecturasHist++;
+    return fetch(api() + '?accion=iasynHistorialPaciente&id_paciente=' + encodeURIComponent(id) + '&t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { if (!j || j.success !== true || !j.datos) throw new Error((j && j.message) || 'respuesta no válida'); memoHist[id] = { t: Date.now(), d: j.datos }; return j.datos; });
+  }
+  function campo(o) { for (var i = 1; i < arguments.length; i++) { var v = txt(o && o[arguments[i]]); if (v) return v; } return ''; }
+  function corto(t, n) { t = txt(t).replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n).replace(/\s\S*$/, '') + '…' : t; }
+  function fechaDe(o) { return campo(o, 'fecha_atencion', 'fecha_receta', 'fecha_plan', 'fecha_examen', 'fecha_creacion', 'creado_en').slice(0, 10); }
+  var ORD = { primera: 1, primer: 1, uno: 1, '1': 1, segunda: 2, segundo: 2, dos: 2, '2': 2, tercera: 3, tercero: 3, tres: 3, '3': 3, cuarta: 4, cuarto: 4, cuatro: 4, '4': 4, quinta: 5, cinco: 5, '5': 5 };
+  function numAtencion(n) { var m = /(atencion|consulta|estacion|cita)( numero| n| no)? (\d{1,2}|primera|primer|uno|segunda|segundo|dos|tercera|tercero|tres|cuarta|cuarto|cuatro|quinta|cinco)\b/.exec(n) || /(primera|segunda|tercera|cuarta|quinta) (atencion|consulta|estacion)/.exec(n);
+    if (!m) return /(ultima|ultimo) (atencion|consulta|estacion|vez)|esta atencion|la de hoy/.test(n) ? 'ultima' : 0;
+    var w = /^\d|^[a-z]/.test(m[3] || '') && m[3] ? m[3] : m[1]; return ORD[w] || +w || 0; }
+  function elegirAtencion(datos, num) {
+    var at = (datos.atenciones || []).slice().sort(function (a, b) { return (fechaDe(a) + campo(a, 'hora_atencion')).localeCompare(fechaDe(b) + campo(b, 'hora_atencion')); });
+    if (!at.length) return null;
+    if (num === 'ultima' || !num) return at[at.length - 1];
+    return at.find(function (a) { return +campo(a, 'numero_consulta') === num; }) || at[num - 1] || null;
+  }
+  function deAtencion(lista, a) { var id = txt(a.id_atencion); return (lista || []).filter(function (x) { return txt(x.id_atencion) === id; }); }
+  function respClinico(c, tema, num) {
+    ctx.tema = 'paciente'; ctx.paciente = c; marcar('cl-' + tema);
+    if (!c.id) return R('<b>' + esc(c.nombre) + '</b> aún no tiene ficha (vino por la web), así que no tiene historia clínica.', titulo(c.nombre) + ' aún no tiene historia clínica.', [], []);
+    var nom = titulo(c.nombre), bFicha = { t: 'Abrir ficha', f: function () { abrirFicha(c.id); } };
+    var sugs = function () { return sug(['cl-anamnesis', '¿Resumen de la anamnesis?'], ['cl-receta', '¿Tiene receta firmada?'], ['cl-dx', '¿Qué diagnóstico tiene?'], ['cl-plan', '¿Cuál es el plan?'], SUG.prox); };
+    return cargarHistorial(c.id).then(function (D) {
+      var a = elegirAtencion(D, num);
+      var cab = '<p><b>' + esc(c.nombre) + '</b></p>';
+      if (tema === 'receta') {
+        var rec = (D.recetas || []).slice().sort(function (x, y) { return fechaDe(y).localeCompare(fechaDe(x)); });
+        if (num) rec = a ? deAtencion(rec, a) : [];
+        var fir = (D.documentos_firmados || []).filter(function (d) { return /receta/i.test(campo(d, 'tipo_documento')) || campo(d, 'id_receta'); });
+        if (!rec.length && !fir.length) return R(cab + '<p>No tiene recetas' + (num && a ? ' en la consulta ' + esc(campo(a, 'numero_consulta')) : '') + '.</p>', nom + ' no tiene recetas' + (num ? ' en esa consulta' : '') + '.', [bFicha], sugs());
+        var grupos = {}, orden = [];
+        rec.forEach(function (r) { var k = campo(r, 'id_receta') || campo(r, 'id_atencion') + fechaDe(r); if (!grupos[k]) { grupos[k] = { id: campo(r, 'id_receta'), at: campo(r, 'id_atencion'), f: fechaDe(r), meds: [] }; orden.push(k); } var md = campo(r, 'medicamento', 'nombre_medicamento'); if (md && grupos[k].meds.length < 4) grupos[k].meds.push(md); });
+        var firmaDe = function (g) { return fir.find(function (d) { return (g.id && campo(d, 'id_receta', 'id_documento_origen') === g.id) || (!g.id && campo(d, 'id_atencion') === g.at); }); };
+        var items = orden.slice(0, 4).map(function (k) { var g = grupos[k], f = firmaDe(g), ok = f && /firmad/i.test(campo(f, 'estado_firma'));
+          return '<li><b>' + esc(fechaCorta(g.f)) + '</b>' + (g.meds.length ? ' · ' + esc(g.meds.join(', ')) : '') + ' · ' + (ok ? '✅ firmada' + (campo(f, 'firmado_en', 'fecha_firma') ? ' el ' + esc(fechaCorta(campo(f, 'firmado_en', 'fecha_firma'))) : '') : '⏳ sin firmar') + '</li>'; }).join('');
+        if (!orden.length) items = fir.slice(0, 4).map(function (f) { return '<li>' + esc(fechaCorta(campo(f, 'firmado_en', 'fecha_firma', 'creado_en'))) + ' · ' + esc(campo(f, 'tipo_documento')) + ' · ' + (/firmad/i.test(campo(f, 'estado_firma')) ? '✅ firmada' : '⏳ ' + esc(campo(f, 'estado_firma').toLowerCase() || 'sin firmar')) + '</li>'; }).join('');
+        var g0 = grupos[orden[0]], f0 = g0 ? firmaDe(g0) : fir[0], ok0 = f0 && /firmad/i.test(campo(f0, 'estado_firma'));
+        var bts = [bFicha]; var url = f0 && campo(f0, 'archivo_url'); if (ok0 && /^https?:/.test(url)) bts.unshift({ t: 'Ver receta firmada', f: function () { try { window.open(url, '_blank', 'noopener'); } catch (_) {} } });
+        return R(cab + '<p>Recetas' + (num && a ? ' de la consulta ' + esc(campo(a, 'numero_consulta')) : '') + ':</p><ul>' + items + '</ul>',
+          'La última receta de ' + nom + (g0 ? ', del ' + diaCorto(g0.f) : '') + (ok0 ? ', está firmada.' : ', todavía no está firmada.'), bts, sugs());
+      }
+      if (!a) return R(cab + '<p>No encuentro atenciones' + (num && num !== 'ultima' ? ' con el número ' + esc(num) : '') + '.</p>', 'No encuentro esa atención de ' + nom + '.', [bFicha], sugs());
+      var nc = campo(a, 'numero_consulta'), cuando = fechaCorta(fechaDe(a)), est = campo(a, 'estado_atencion').toLowerCase();
+      var tit = '<p><b>' + esc(c.nombre) + '</b> · consulta ' + esc(nc || '—') + ' · ' + esc(cuando) + (est ? ' (' + esc(est) + ')' : '') + (campo(a, 'nombre_medico') ? ' · ' + esc(campo(a, 'nombre_medico')) : '') + '</p>';
+      var an = deAtencion(D.anamnesis_atenciones, a)[0] || {}, dx = deAtencion(D.diagnosticos, a), pl = deAtencion(D.planes_clinicos, a).slice(-1)[0] || {}, od = deAtencion(D.ordenes_medicas, a);
+      var dxTxt = dx.map(function (d) { var t = campo(d, 'descripcion', 'diagnostico'), k = campo(d, 'cie10', 'codigo_cie10'); return (k ? k + ' ' : '') + t + (/si|true|1|principal/i.test(campo(d, 'principal', 'tipo_diagnostico')) ? ' (principal)' : ''); }).filter(Boolean);
+      var motivo = campo(an, 'motivo_consulta'), enf = campo(an, 'enfermedad_actual', 'narrativa_generada');
+      var plTxt = campo(pl, 'plan_terapeutico', 'indicaciones_paciente', 'plan'), prox = campo(pl, 'proximo_control', 'fecha_proximo_control');
+      var odTxt = od.map(function (o) { return campo(o, 'descripcion', 'examen', 'tipo_orden', 'detalle'); }).filter(Boolean);
+      if (tema === 'anamnesis') { if (!motivo && !enf) return R(tit + '<p>Esa consulta no tiene anamnesis guardada.</p>', 'Esa consulta no tiene anamnesis guardada.', [bFicha], sugs());
+        return R(tit + '<ul>' + (motivo ? '<li><b>Motivo:</b> ' + esc(corto(motivo, 220)) + '</li>' : '') + (enf ? '<li><b>Enfermedad actual:</b> ' + esc(corto(enf, 420)) + '</li>' : '') + '</ul>',
+          'Consulta ' + (nc || '') + ' del ' + diaCorto(fechaDe(a)) + '. Motivo: ' + corto(motivo || enf, 160) + '.', [bFicha], sugs()); }
+      if (tema === 'dx') return R(tit + (dxTxt.length ? '<ul><li>' + dxTxt.slice(0, 5).map(esc).join('</li><li>') + '</li></ul>' : '<p>Sin diagnóstico guardado en esa consulta.</p>'), dxTxt.length ? 'Diagnóstico: ' + corto(dxTxt[0], 140) + '.' : 'Esa consulta no tiene diagnóstico guardado.', [bFicha], sugs());
+      if (tema === 'plan') return R(tit + (plTxt || prox ? '<ul>' + (plTxt ? '<li><b>Plan:</b> ' + esc(corto(plTxt, 400)) + '</li>' : '') + (prox ? '<li><b>Próximo control:</b> ' + esc(fechaCorta(prox) || prox) + '</li>' : '') + '</ul>' : '<p>Sin plan guardado en esa consulta.</p>'), plTxt ? 'Plan: ' + corto(plTxt, 160) + '.' : (prox ? 'Próximo control: ' + fechaCorta(prox) + '.' : 'Esa consulta no tiene plan guardado.'), [bFicha], sugs());
+      if (tema === 'ordenes') return R(tit + (odTxt.length ? '<ul><li>' + odTxt.slice(0, 6).map(function (x) { return esc(corto(x, 120)); }).join('</li><li>') + '</li></ul>' : '<p>Sin órdenes en esa consulta.</p>'), odTxt.length ? 'Tiene ' + plural(odTxt.length, 'orden', 'órdenes') + '. ' + corto(odTxt[0], 100) + '.' : 'Esa consulta no tiene órdenes.', [bFicha], sugs());
+      /* resumen de la atención */
+      var li = []; if (motivo) li.push('<b>Motivo:</b> ' + esc(corto(motivo, 160))); if (dxTxt.length) li.push('<b>Diagnóstico:</b> ' + esc(corto(dxTxt.join('; '), 200))); if (plTxt) li.push('<b>Plan:</b> ' + esc(corto(plTxt, 200))); if (prox) li.push('<b>Próximo control:</b> ' + esc(fechaCorta(prox) || prox)); if (odTxt.length) li.push('<b>Órdenes:</b> ' + odTxt.length);
+      var total = (D.atenciones || []).length;
+      return R(tit + (li.length ? '<ul><li>' + li.join('</li><li>') + '</li></ul>' : '<p>Esa consulta aún no tiene datos clínicos guardados.</p>') + (total > 1 ? '<p class="ae-nota">Tiene ' + total + ' consultas. Pídeme «la consulta 1», «la 2» o «la última».</p>' : ''),
+        'La consulta ' + (nc || '') + ' de ' + nom + ' fue el ' + diaCorto(fechaDe(a)) + (est ? ', ' + est : '') + '.' + (motivo ? ' Motivo: ' + corto(motivo, 120) + '.' : '') + (dxTxt.length ? ' Diagnóstico: ' + corto(dxTxt[0], 100) + '.' : ''), [bFicha], sugs());
+    }).catch(function () { return R('No pude leer la historia de ' + esc(nom) + ' ahora (revisa el internet). Prueba otra vez en un momento.', 'No pude leer la historia ahora. Prueba otra vez.', [bFicha], []); });
   }
 
   /* ---------- entender ---------- */
@@ -269,9 +345,9 @@
     { id: 'ayuda', p: ['que puedes hacer', 'ayuda', 'como funcionas', 'que sabes'], r: '' },
     { id: 'gracias', s: '-', p: ['gracias', 'muchas gracias', 'chao', 'listo gracias'], r: '' }
   ], [], {});
-  var ESCRIBIR = /\b(borra|borrar|borrame|elimina|eliminar|cambia|cambiar|cambiale|modifica|modificar|anula|anular|cancela|cancelar|cancelale|registra|registrar|guarda|guardar|crea|crear|agendame|agendale|ingresa|ingresar|actualiza|actualizar|edita|editar|mueve|mover|reprograma|reprogramar|firma|firmar)\b/;
+  var ESCRIBIR = /\b(borra|borrar|borrame|elimina|eliminar|cambia|cambiar|cambiale|modifica|modificar|anula|anular|cancela|cancelar|cancelale|registra|registrar|guarda|guardar|crea|crear|agendame|agendale|ingresa|ingresar|actualiza|actualizar|edita|editar|mueve|mover|reprograma|reprogramar|firmame|firmale)\b|^(por favor )?(firma|firmar) (la|el|esta|este|mi)\b/;
   /* igual que Aura web 1.3.2 (DESP): termina con «gracias Aura», «gracias, nada más», «eso es todo», «chao Aura»… «gracias» sola NO termina */
-  var FIN = /(gracias|chao|adios|hasta luego).{0,20}(aura|nada mas|eso es todo|eso seria todo)|^(nada mas|eso es todo|eso seria todo|apagate|desactivate|termina(r)? la conversacion|ya no (gracias|nada))/;
+  var FIN = /(gracias|chao|adios|hasta luego|cierrate|cierra).{0,20}(aura|auro|aurora|nada mas|eso es todo|eso seria todo)|^(nada mas|eso es todo|eso seria todo|apagate|desactivate|termina(r)? la conversacion|ya no (gracias|nada)|cierrate|cierra (la )?(ventana|conversacion)|chao|adios)( |$)/;
   var ultimaVoz = '';
   function esEco(n) { if (!ultimaVoz) return false; var a = norm(ultimaVoz).split(' '), b = n.split(' ').filter(function (w) { return w.length > 2; }); if (b.length < 5) return false; return b.filter(function (w) { return a.indexOf(w) >= 0; }).length / b.length >= 0.85; }
   var LIBRES = /libre|disponib|espacio|cupo|hueco|turnos? (libre|disponible)|puedo (dar|agendar) cita|hay (lugar|campo)|tengo (tiempo|hueco)/;
@@ -312,12 +388,12 @@
     if (pend) { var p = pend; pend = null;
       if (p.tipo === 'confirmar') { if (Voz.esSi(texto)) return respPaciente(p.c, p.que); if (Voz.esNo(texto)) return R('Bien. Dime otra vez el nombre, con apellido si puedes.', 'Dime otra vez el nombre, con apellido si puedes.', [], []); }
       if (p.tipo === 'elegir') { var ord = /\b(primer[ao]?|1)\b/.test(n) ? 0 : /\b(segund[ao]|2)\b/.test(n) ? 1 : /\b(tercer[ao]?|3)\b/.test(n) ? 2 : /\b(cuart[ao]|4)\b/.test(n) ? 3 : -1;
-        if (ord >= 0 && p.lista[ord]) return respPaciente(p.lista[ord], p.que);
-        var r0 = buscarEn(p.lista, texto); if (r0) return respPaciente(r0, p.que); } }
+        var elegida = ord >= 0 && p.lista[ord] ? p.lista[ord] : buscarEn(p.lista, texto);
+        if (elegida) { if (/^cl:/.test(p.que)) { var pq = p.que.split(':'); return respClinico(elegida, pq[1], pq[2] === 'ultima' ? 'ultima' : +pq[2] || 0); } return respPaciente(elegida, p.que); } } }
     /* 2) terminar la conversación */
-    if (FIN.test(n)) { conversando = false; return R('Se desactivó la conversación. ¡Que te vaya muy bien! 🌸 Cuando quieras volver a hablar, tócame otra vez.', 'Se desactivará la conversación. ¡Que te vaya muy bien!', [], []); }
+    if (FIN.test(n)) { conversando = false; var rf = R('Se desactivó la conversación. ¡Que te vaya muy bien! 🌸 Cuando quieras volver a hablar, tócame otra vez.', 'Hasta luego. ¡Que te vaya muy bien!', [], []); rf.cerrar = true; return rf; }
     if (esEco(n)) return null;
-    if (/^(gracias|muchas gracias|mil gracias|ok gracias|listo gracias|perfecto gracias|gracias aura)$/.test(n)) return R('¡Con gusto! 😊 ¿Algo más? Para terminar di «Gracias Aura, nada más».', 'Con gusto. ¿Algo más?', [], sug(SUG.hoy, SUG.libres, SUG.abiertas));
+    if (/^(gracias|muchas gracias|mil gracias|ok gracias|listo gracias|perfecto gracias|gracias aura)$/.test(n)) return R('¡Con gusto! 😊 ¿Algo más? Para terminar di «Ciérrate Aura».', 'Con gusto. ¿Algo más?', [], sug(SUG.hoy, SUG.libres, SUG.abiertas));
     if (/abiert|sin finalizar|sin cerrar|por finalizar|pendientes? de (cerrar|finalizar)/.test(n)) return respAbiertas();
     if (ESCRIBIR.test(n)) return R('🔒 Solo puedo <b>leer</b> la información. Para cambiar datos, usa el sistema como siempre.', 'Solo puedo leer la información. Para cambiar datos, usa el sistema como siempre.', [btnAgenda()], sug(SUG.hoy, SUG.abiertas));
     if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|aura|hola aura)( |$)/.test(n) && n.split(' ').length <= 3) return R('¡Hola' + (usuario().nombre_completo ? ', ' + esc(titulo(txt(usuario().nombre_completo).split(' ')[0])) : '') + '! ¿Qué quieres saber?', 'Hola. ¿Qué quieres saber?', [], sug(SUG.hoy, SUG.libres, SUG.abiertas));
@@ -336,6 +412,16 @@
     /* 4) quién sigue */
     if (/quien sigue|a quien (atiendo|me toca)|(siguiente|proxima) (paciente|cita)$|quien viene ahora|quien es la siguiente|la que sigue/.test(n)) return respSigue();
     /* 5) datos de una paciente (con nombre o la del tema anterior) */
+    var cl = /receta|\bfirmad|\bfirma de/.test(n) ? 'receta' : /anamnesis|motivo de (la )?consulta|enfermedad actual|resumen de (la )?(anamnesis|historia)/.test(n) ? 'anamnesis' : /diagnostic|cie ?10/.test(n) ? 'dx'
+      : /\bplan\b|tratamiento|indicaciones|proximo control/.test(n) ? 'plan' : /\bordenes?\b|laboratorio|examenes (pedidos|mandados|enviados)/.test(n) ? 'ordenes' : '';
+    var numA = numAtencion(n); if (!cl && numA) cl = 'atencion';
+    if (cl) { var bc = buscarPaciente(texto);
+      if (bc.lista.length === 1 && (bc.completo || bc.exacto || !ctx.paciente)) return respClinico(bc.lista[0], cl, numA);
+      if (!bc.q.length && ctx.paciente) return respClinico(ctx.paciente, cl, numA);
+      if (bc.lista.length > 1) { pend = { tipo: 'elegir', lista: bc.lista, que: 'cl:' + cl + ':' + numA };
+        return R('¿De cuál paciente? ', '¿De cuál paciente? ' + bc.lista.map(function (c, i) { return (i + 1) + ', ' + titulo(c.nombre); }).join('. ') + '.', bc.lista.map(function (c) { return { t: c.nombre + (c.doc ? ' …' + c.doc.slice(-4) : ''), f: function () { pend = null; mostrar(respClinico(c, cl, numA)); } }; }), []); }
+      if (ctx.paciente && !bc.lista.length) return respClinico(ctx.paciente, cl, numA);
+      return R('¿De qué paciente? Dime su nombre, por ejemplo: «' + (cl === 'receta' ? 'receta firmada de' : cl === 'anamnesis' ? 'resumen de la anamnesis de' : 'la consulta 2 de') + ' Rosa Pérez».', '¿De qué paciente? Dime su nombre.', [], []); }
     var que = /telefono|numero|celular|whatsapp|contacto/.test(n) ? 'tel' : /edad|anos tiene|cumple|nacio|fecha de nacimiento/.test(n) ? 'edad' : /cedula|documento/.test(n) ? 'cedula'
       : /(ultima|ultimo) (consulta|atencion|vez|control|cita)|cuando (fue|vino)|cuando la vi|cuando lo vi/.test(n) ? 'ultima'
       : /proxim|siguiente|le toca|cuando (viene|vuelve|regresa|tiene|es)|tiene cita|su cita|cita de |cita para |control de |cuando la veo|cuando lo veo/.test(t) ? 'proxima' : '';
@@ -355,7 +441,7 @@
           var cab = b.completo ? 'Encontré ' + b.lista.length + ' pacientes parecidas. ¿Cuál?' : 'No encontré a <b>' + esc(dicho) + '</b>. ¿Será alguna de estas?';
           return R(cab, (b.completo ? 'Encontré ' + b.lista.length + ' pacientes parecidas. ¿Cuál?' : 'No encontré a ' + titulo(dicho) + '. ¿Será alguna de estas?') + ' ' + b.lista.map(function (c, i) { return (i + 1) + ', ' + titulo(c.nombre); }).join('. ') + '.',
             b.lista.map(function (c) { return { t: c.nombre + (c.doc ? ' …' + c.doc.slice(-4) : ''), f: function () { pend = null; mostrar(respPaciente(c, que || 'proxima')); } }; }), []); }
-        if (que || !(pideCitas || rango)) return R('No encontré a <b>' + esc(dicho) + '</b>. Dime el nombre y el apellido, o búscala en Pacientes.', 'No encontré a ' + titulo(dicho) + '. Dime el nombre y el apellido.', [{ t: 'Ir a Pacientes', f: function () { ir('pacientes'); } }], sug(SUG.hoy));
+        if (que) return R('No encontré a <b>' + esc(dicho) + '</b>. Dime el nombre y el apellido, o búscala en Pacientes.', 'No encontré a ' + titulo(dicho) + '. Dime el nombre y el apellido.', [{ t: 'Ir a Pacientes', f: function () { ir('pacientes'); } }], sug(SUG.hoy));
       }
     }
     /* 6) citas (con fecha, estado, médico; o seguimiento «¿y mañana?») */
@@ -368,7 +454,7 @@
     if (m && m.id === 'form') return respFormulario();
     if (m && m.id === 'ayuda') return respAyuda();
     if (m && m.id === 'gracias') return R('¡Con gusto! 😊 ¿Algo más?', 'Con gusto. ¿Algo más?', [], []);
-    return R('No entendí bien eso. Puedo decirte tus <b>citas</b>, quién sigue, tus <b>horarios libres</b>, el enlace del <b>formulario</b>, datos de una <b>paciente</b> y tus <b>atenciones abiertas</b>.',
+    return R('No entendí bien eso. Puedo decirte tus <b>citas</b>, quién sigue, tus <b>horarios libres</b>, el <b>formulario</b>, tus <b>atenciones abiertas</b> y, de una <b>paciente</b>: próxima cita, teléfono, <b>receta firmada</b>, <b>consulta 1, 2 o la última</b>, <b>resumen de anamnesis</b>, diagnóstico y plan.',
       'No entendí bien eso. Pregúntame por tus citas, tus horarios libres, una paciente o tus atenciones abiertas.', [], sug(SUG.hoy, SUG.libres, SUG.abiertas));
   }
   function buscarEn(listaC, texto) { var q = tokensNombre(texto), mejor = null, pm = 0;
@@ -425,9 +511,9 @@
     '#auraErpCfg .aum-slider:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:.2s}#auraErpCfg input:checked+.aum-slider{background:#15803d}#auraErpCfg input:checked+.aum-slider:before{transform:translateX(22px)}';
   /* globito de consejos, como en aurosanax.com: una sola vez por sesión, se puede cerrar */
   var CONSEJOS = [['📅', '¿Cuántas citas tienes hoy?', '¿Qué citas tengo hoy?'], ['🕒', '¿Qué días tienes libres?', '¿Qué días tengo libres?'],
-    ['👩', '¿Cuándo le toca a una paciente?', ''], ['📂', '¿Tienes atenciones sin finalizar?', '¿Atenciones abiertas?'], ['✕', 'Para terminar la conversación', '']];
+    ['👩', '¿Cuándo le toca a una paciente?', ''], ['📂', '¿Tienes atenciones sin finalizar?', '¿Atenciones abiertas?'], ['💊', '¿Tiene receta firmada?', '¿Receta firmada de…?'], ['✕', 'Para terminar la conversación', '']];
   var globo = null, iConsejo = 0, tGlobo = null;
-  function pintarGlobo() { var c = CONSEJOS[iConsejo]; globo.querySelector('.ae-gt').innerHTML = '<b>' + c[0] + ' ' + esc(c[1]) + '</b>' + (c[0] === '✕' ? 'Solo di: «Gracias Aura, nada más»' : 'Pregúntame: «' + esc(c[2] || '¿Cuándo le toca a Rosa…?') + '»') + '<small>' + (iConsejo + 1) + ' de ' + CONSEJOS.length + ' · toca aquí para empezar</small>'; }
+  function pintarGlobo() { var c = CONSEJOS[iConsejo]; globo.querySelector('.ae-gt').innerHTML = '<b>' + c[0] + ' ' + esc(c[1]) + '</b>' + (c[0] === '✕' ? 'Solo di: «Ciérrate Aura» o «Gracias Aura»' : 'Pregúntame: «' + esc(c[2] || '¿Cuándo le toca a Rosa…?') + '»') + '<small>' + (iConsejo + 1) + ' de ' + CONSEJOS.length + ' · toca aquí para empezar</small>'; }
   function mostrarGlobo() { try { if (sessionStorage.getItem('aurosanax_aura_erp_globo') === '1') return; sessionStorage.setItem('aurosanax_aura_erp_globo', '1'); } catch (_) {}
     if (!btn.classList.contains('ve') || panel.classList.contains('abierto')) return;
     iConsejo = 0; pintarGlobo(); globo.classList.add('ve'); var n = 0;
@@ -467,8 +553,8 @@
   function abrir(sinVoz) { cerrarGlobo(); var nuevo = !panel.classList.contains('abierto'); panel.classList.add('abierto');
     if (!nuevo || sinVoz) return;
     var hola = Voz.IOS || !Voz.puedeOir
-      ? '¡Hola! Soy <b>Aura</b> 🌸 Pregúntame por tus citas, tus horarios libres, una paciente o tus atenciones abiertas.<br>📱 Toca <b>🎤 Hablar</b> una vez y conversamos seguido.<br>✕ Para terminar di «Gracias Aura, nada más».'
-      : '¡Hola! Soy <b>Aura</b> 🌸 Ya te estoy escuchando: pregúntame por tus citas, tus horarios libres, una paciente o tus atenciones abiertas.<br>🟢 Cuando el botón esté verde, habla.<br>✕ Para terminar di «Gracias Aura, nada más».';
+      ? '¡Hola! Soy <b>Aura</b> 🌸 Pregúntame por tus citas, tus horarios libres, una paciente o tus atenciones abiertas.<br>📱 Toca <b>🎤 Hablar</b> una vez y conversamos seguido.<br>✕ Para terminar di «Ciérrate Aura» o «Gracias Aura».'
+      : '¡Hola! Soy <b>Aura</b> 🌸 Ya te estoy escuchando: pregúntame por tus citas, tus horarios libres, una paciente o tus atenciones abiertas.<br>🟢 Cuando el botón esté verde, habla.<br>✕ Para terminar di «Ciérrate Aura» o «Gracias Aura».';
     if (Voz.IOS || !Voz.puedeOir) { conversando = false; mostrar(R(hola, Voz.puedeOir ? 'Hola, soy Aura. Toca hablar y conversamos.' : '', [], sug(SUG.hoy, SUG.libres, SUG.abiertas))); pintarMic(); return; }
     conversando = true; silencios = 0; reintento = 0; pintarMic();
     mostrar(R(hola, 'Hola, soy Aura. Ya te estoy escuchando, hazme tu pregunta.', [], sug(SUG.hoy, SUG.libres, SUG.abiertas))); }
@@ -481,6 +567,7 @@
     if (r.sug.length) { var tm = document.createElement('div'); tm.className = 'ae-tm'; tm.textContent = 'También puedes preguntarme:'; d.appendChild(tm);
       var s = document.createElement('div'); s.className = 'ae-sgs'; r.sug.forEach(function (x) { var e = document.createElement('button'); e.type = 'button'; e.textContent = x; e.onclick = function () { responder(x); }; s.appendChild(e); }); d.appendChild(s); }
     log.appendChild(d); log.scrollTop = log.scrollHeight;
+    if (r.cerrar) { var cierra = function () { setTimeout(cerrar, 900); }; if (r.voz) { ultimaVoz = r.voz; Voz.hablar(r.voz, cierra); } else cierra(); return; }
     var seguir = function () { if (conversando && panel.classList.contains('abierto')) setTimeout(function () { if (conversando && !Voz.oyendo) escuchar(true); }, 350); else pintarMic(); };
     if (r.voz) { ultimaVoz = r.voz; Voz.hablar(r.voz, seguir); } else seguir();
   }
@@ -540,6 +627,6 @@
     var o = window.showScreen; if (typeof o === 'function' && !o.__auraErp) { var w = function (id) { var r = o.apply(this, arguments); if (id === 'configuracion') setTimeout(pintarCfg, 80); return r; }; w.__auraErp = true; window.showScreen = w; }
   }
   window.AuraERP = { version: VERSION, preguntar: function (t) { return preguntar(t); }, abrir: function () { abrir(); }, cerrar: function () { cerrar(); }, _buscarPaciente: buscarPaciente,
-    _lecturasLibres: function () { return lecturasLibres; }, _conversando: function () { return conversando; } };
+    _lecturasLibres: function () { return lecturasLibres; }, _lecturasHist: function () { return lecturasHist; }, _conversando: function () { return conversando; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
