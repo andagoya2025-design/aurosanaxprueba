@@ -1,6 +1,10 @@
 /* ============================================================
-   AUROSANAX · aura_erp.js · 1.4.0 (04/12/2026) · BORRADOR
+   AUROSANAX · aura_erp.js · 1.4.1 (05/12/2026)
    «Aura» · asistente de voz del ERP · SOLO LECTURA
+   1.4.1 (05/12, prueba real en la principal): 1) SIN PARPADEO: Aura espera a que llegue la configuración del servidor antes
+     de aparecer; si está apagada no aparece ni habla (si la configuración no llega en 10 s, aparece encendida como antes).
+     2) MUÑECA QUE SE MUEVE: se arrastra con el dedo o el mouse, recuerda el lugar en ese equipo; botón ↘ la devuelve a la
+     esquina (lugar por defecto). Un toque normal la abre como siempre. Voz y conversación NO se tocan.
    1.4.0 (mejoras 1 a 6 del 04/12 22:40): MODO DISCRETO (🤫 o «modo discreto»: lo clínico solo en pantalla), BORRAR LA
      CONVERSACIÓN AL CERRAR, RESUMEN DEL DÍA (línea al abrir + «¿cómo está mi día?»), AVISOS (controles de la semana desde
      historias clínicas ya cargadas; embarazadas cerca de la FPP con listarObstetricia solo al preguntar), ABRIR PANTALLAS
@@ -40,7 +44,7 @@
 (function () {
   'use strict';
   if (window.AuraERP) return;
-  var VERSION = '1.4.0';
+  var VERSION = '1.4.1';
   var Voz = window.AsisVoz, Fe = window.AsisFechas;
   if (!Voz || !Fe || !window.AsisMotor) { console.warn('AURA ERP: falta aura_erp_base.js'); return; }
   Voz.genero('mujer');
@@ -604,6 +608,7 @@
     /* 2) terminar la conversación */
     if (FIN.test(n)) { conversando = false; var rf = R('Se desactivó la conversación. ¡Que te vaya muy bien! 🌸 Cuando quieras volver a hablar, tócame otra vez.', 'Hasta luego. ¡Que te vaya muy bien!', [], []); rf.cerrar = true; return rf; }
     if (esEco(n)) return null;
+    if (/(vuelve|regresa|ponte|anda|devuelve(te)?|mueve(te)?) (a )?(tu |la )?(esquina|lugar|sitio)|munec[ao] a la esquina/.test(n)) { try { localStorage.removeItem(POS_KEY); } catch (_) {} aplicarPos(null); return R('↘ Listo, volví a mi esquina.', 'Listo, volví a mi esquina.', [], []); }
     if (/^(gracias|muchas gracias|mil gracias|ok gracias|listo gracias|perfecto gracias|gracias aura)$/.test(n)) return R('¡Con gusto! 😊 ¿Algo más? Para terminar di «Ciérrate Aura».', 'Con gusto. ¿Algo más?', [], sug(SUG.hoy, SUG.libres, SUG.abiertas));
     if (/abiert|sin finalizar|sin cerrar|por finalizar|pendientes? de (cerrar|finalizar)/.test(n)) return respAbiertas();
     if (ESCRIBIR.test(n)) return R('🔒 Solo puedo <b>leer</b> la información. Para cambiar datos, usa el sistema como siempre.', 'Solo puedo leer la información. Para cambiar datos, usa el sistema como siempre.', [btnAgenda()], sug(SUG.hoy, SUG.abiertas));
@@ -736,8 +741,8 @@
     ['👩', '¿Cuándo le toca a una paciente?', ''], ['📂', '¿Tienes atenciones sin finalizar?', '¿Atenciones abiertas?'], ['💊', '¿Tiene receta firmada?', '¿Receta firmada de…?'], ['✕', 'Para terminar la conversación', '']];
   var globo = null, iConsejo = 0, tGlobo = null;
   function pintarGlobo() { var c = CONSEJOS[iConsejo]; globo.querySelector('.ae-gt').innerHTML = '<b>' + c[0] + ' ' + esc(c[1]) + '</b>' + (c[0] === '✕' ? 'Solo di: «Ciérrate Aura» o «Gracias Aura»' : 'Pregúntame: «' + esc(c[2] || '¿Cuándo le toca a Rosa…?') + '»') + '<small>' + (iConsejo + 1) + ' de ' + CONSEJOS.length + ' · toca aquí para empezar</small>'; }
-  function mostrarGlobo() { try { if (sessionStorage.getItem('aurosanax_aura_erp_globo') === '1') return; sessionStorage.setItem('aurosanax_aura_erp_globo', '1'); } catch (_) {}
-    if (!btn.classList.contains('ve') || panel.classList.contains('abierto')) return;
+  function mostrarGlobo() { if (!btn.classList.contains('ve') || panel.classList.contains('abierto')) { if (Date.now() - arranqueCfg < 15000) setTimeout(mostrarGlobo, 1000); return; }
+    try { if (sessionStorage.getItem('aurosanax_aura_erp_globo') === '1') return; sessionStorage.setItem('aurosanax_aura_erp_globo', '1'); } catch (_) {}
     iConsejo = 0; pintarGlobo(); globo.classList.add('ve'); var n = 0;
     tGlobo = setInterval(function () { if (++n >= CONSEJOS.length * 2) { cerrarGlobo(); return; } iConsejo = (iConsejo + 1) % CONSEJOS.length; pintarGlobo(); }, 5000); }
   function cerrarGlobo() { if (tGlobo) clearInterval(tGlobo); tGlobo = null; if (globo) globo.classList.remove('ve'); }
@@ -819,7 +824,9 @@
   /* ---------- encendido / apagado (solo administrador, sin programar) ---------- */
   function cfg() { return window.auroConfiguracionCentro || {}; }
   function activo() { return txt(cfg().asistente_voz_activo).toUpperCase() !== 'NO'; }
-  function actualizarVisible() { if (!btn) return; var ve = conSesion() && activo(); btn.classList.toggle('ve', ve); if (!ve) cerrarGlobo(); if (!ve && panel.classList.contains('abierto')) cerrar(); }
+  var arranqueCfg = Date.now();
+  function configLista() { var c = window.auroConfiguracionCentro; return (c && typeof c === 'object' && Object.keys(c).length > 0) || Date.now() - arranqueCfg > 10000; }
+  function actualizarVisible() { if (!btn) return; var ve = conSesion() && configLista() && activo(); btn.classList.toggle('ve', ve); if (!ve) cerrarGlobo(); if (!ve && panel.classList.contains('abierto')) cerrar(); }
   function pintarCfg() {
     var pantalla = document.getElementById('configuracion'); if (!pantalla) return;
     var box = document.getElementById('auraErpCfg');
@@ -852,6 +859,7 @@
     bDisc = document.createElement('button'); bDisc.type = 'button'; bDisc.id = 'aeDisc'; bDisc.setAttribute('aria-label', 'Modo discreto');
     bDisc.onclick = function () { ponerDiscreto(!discreto()); estado(discreto() ? '🤫 Modo discreto: los datos clínicos solo en pantalla' : '🔊 Modo normal: digo todo en voz alta'); };
     if (vz && vz.parentNode) vz.parentNode.insertBefore(bDisc, vz); pintarDiscreto();
+    moverMuneca(vz);
     var abierto = panel.classList.contains('abierto');
     new MutationObserver(function () {
       var ahora = panel.classList.contains('abierto');
@@ -864,6 +872,38 @@
       abierto = ahora;
     }).observe(panel, { attributes: true, attributeFilter: ['class'] });
   }
+
+  /* 1.4.1 · MUÑECA QUE SE MUEVE: arrastrar (dedo o mouse), recuerda el lugar en este equipo; ↘ vuelve a la esquina */
+  var POS_KEY = 'aurosanax_aura_erp_pos', bEsq = null;
+  function leerPos() { try { var p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); return p && isFinite(p.x) && isFinite(p.y) ? p : null; } catch (_) { return null; } }
+  function aplicarPos(p) {
+    if (!p) { btn.style.left = btn.style.top = ''; btn.style.right = btn.style.bottom = ''; if (bEsq) bEsq.style.display = 'none'; return; }
+    var w = btn.offsetWidth || 66, h = btn.offsetHeight || 121;
+    var x = Math.max(0, Math.min(window.innerWidth - w, p.x * window.innerWidth)), y = Math.max(0, Math.min(window.innerHeight - h, p.y * window.innerHeight));
+    btn.style.left = x + 'px'; btn.style.top = y + 'px'; btn.style.right = 'auto'; btn.style.bottom = 'auto'; if (bEsq) bEsq.style.display = '';
+  }
+  function moverMuneca(vz) {
+    bEsq = document.createElement('button'); bEsq.type = 'button'; bEsq.id = 'aeEsquina'; bEsq.textContent = '↘'; bEsq.title = 'Devolver la muñeca a la esquina'; bEsq.setAttribute('aria-label', 'Devolver la muñeca a la esquina');
+    bEsq.onclick = function () { try { localStorage.removeItem(POS_KEY); } catch (_) {} aplicarPos(null); estado('↘ La muñeca volvió a su esquina'); };
+    if (vz && vz.parentNode) vz.parentNode.insertBefore(bEsq, vz);
+    btn.style.touchAction = 'none';
+    var ini = null, movio = false, recienMovida = false;
+    var abrirOrig = btn.onclick; btn.onclick = function (e) { if (recienMovida) { recienMovida = false; return; } return abrirOrig.call(this, e); };
+    btn.addEventListener('pointerdown', function (e) { if (e.button > 0) return; var r = btn.getBoundingClientRect(); ini = { px: e.clientX, py: e.clientY, x: r.left, y: r.top, id: e.pointerId }; movio = false; });
+    btn.addEventListener('pointermove', function (e) {
+      if (!ini || e.pointerId !== ini.id) return; var dx = e.clientX - ini.px, dy = e.clientY - ini.py;
+      if (!movio && Math.abs(dx) + Math.abs(dy) < 10) return;
+      if (!movio) { movio = true; try { btn.setPointerCapture(e.pointerId); } catch (_) {} cerrarGlobo(); }
+      var w = btn.offsetWidth, h = btn.offsetHeight;
+      btn.style.left = Math.max(0, Math.min(window.innerWidth - w, ini.x + dx)) + 'px'; btn.style.top = Math.max(0, Math.min(window.innerHeight - h, ini.y + dy)) + 'px'; btn.style.right = 'auto'; btn.style.bottom = 'auto';
+      e.preventDefault();
+    });
+    var soltar = function () { if (!ini) return; if (movio) { recienMovida = true; setTimeout(function () { recienMovida = false; }, 400); var r = btn.getBoundingClientRect();
+      try { localStorage.setItem(POS_KEY, JSON.stringify({ x: r.left / window.innerWidth, y: r.top / window.innerHeight })); } catch (_) {} if (bEsq) bEsq.style.display = ''; } ini = null; };
+    btn.addEventListener('pointerup', soltar); btn.addEventListener('pointercancel', soltar);
+    window.addEventListener('resize', function () { aplicarPos(leerPos()); });
+    aplicarPos(leerPos());
+  }
   function iniciar() {
     construir(); extrasUI(); actualizarVisible();
     setTimeout(function () { actualizarVisible(); mostrarGlobo(); }, 4000);
@@ -871,6 +911,6 @@
     var o = window.showScreen; if (typeof o === 'function' && !o.__auraErp) { var w = function (id) { var r = o.apply(this, arguments); if (id === 'configuracion') setTimeout(pintarCfg, 80); return r; }; w.__auraErp = true; window.showScreen = w; }
   }
   window.AuraERP = { version: VERSION, preguntar: function (t) { return preguntar(t); }, abrir: function () { abrir(); }, cerrar: function () { cerrar(); }, _buscarPaciente: buscarPaciente,
-    _lecturasLibres: function () { return lecturasLibres; }, _lecturasHist: function () { return lecturasHist; }, _lecturasObs: function () { return lecturasObs; }, _conversando: function () { return conversando; } };
+    _lecturasLibres: function () { return lecturasLibres; }, _lecturasHist: function () { return lecturasHist; }, _lecturasObs: function () { return lecturasObs; }, _visible: function () { return !!(btn && btn.classList.contains('ve')); }, _conversando: function () { return conversando; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
