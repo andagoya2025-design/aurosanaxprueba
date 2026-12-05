@@ -1,6 +1,10 @@
 /* ============================================================
-   AUROSANAX · aura_erp.js · 1.3.0 (04/12/2026) · BORRADOR
+   AUROSANAX · aura_erp.js · 1.4.0 (04/12/2026) · BORRADOR
    «Aura» · asistente de voz del ERP · SOLO LECTURA
+   1.4.0 (mejoras 1 a 6 del 04/12 22:40): MODO DISCRETO (🤫 o «modo discreto»: lo clínico solo en pantalla), BORRAR LA
+     CONVERSACIÓN AL CERRAR, RESUMEN DEL DÍA (línea al abrir + «¿cómo está mi día?»), AVISOS (controles de la semana desde
+     historias clínicas ya cargadas; embarazadas cerca de la FPP con listarObstetricia solo al preguntar), ABRIR PANTALLAS
+     con la voz, PREPARAR LA SIGUIENTE PACIENTE. La voz, iPhone, Android y la conversación continua NO se tocan.
    1.3.0 (pedido del usuario 20:49): preguntar sobre TODOS LOS MÓDULOS (antecedentes, alergias, signos vitales y examen
      físico, obstetricia, pediatría, mastología, ginecología, estética, bioimpedancia, procedimientos, seguimientos,
      certificados, recomendaciones, consentimientos, documentos firmados) con una TABLA DE MÓDULOS; anamnesis entiende
@@ -36,7 +40,7 @@
 (function () {
   'use strict';
   if (window.AuraERP) return;
-  var VERSION = '1.3.0';
+  var VERSION = '1.4.0';
   var Voz = window.AsisVoz, Fe = window.AsisFechas;
   if (!Voz || !Fe || !window.AsisMotor) { console.warn('AURA ERP: falta aura_erp_base.js'); return; }
   Voz.genero('mujer');
@@ -124,7 +128,8 @@
     'fisico obstetricia obstetrico embarazo embarazada semanas gestacion fum fpp pediatria pediatrico vacunas vacuna mastologia mama mamas birads ginecologia ginecologico ' +
     'estetica bioimpedancia procedimiento procedimientos seguimiento seguimientos certificado certificados recomendacion recomendaciones consentimiento consentimientos ' +
     'cirugias cirugia operaciones operada operado medicacion toma tomando familiares personales quirurgicos sintomas sintoma molestia molestias quejaba tenia vino paso pasa sentia ' +
-    'anamnesia anam firmados modulo modulos').split(' '));
+    'anamnesia anam firmados modulo modulos ' +
+    'embarazadas gestantes estan esta dar luz parir parto cerca proxima proximas proximos van tienen tiene quienes cuales cuantas cuantos lista todas todos programado programados dia').split(' '));
   function palabrasNombre(n) { return norm(n).split(' ').filter(function (w) { return w.length >= 3 && !RELLENO.has(w) && !/^\d+$/.test(w); }); }
   function tokensNombre(n) { return palabrasNombre(n).map(fon); }
   function coincide(q, w) { if (q === w) return 2; if (w.length >= 4 && q.length >= 4 && lev(q, w) <= (w.length >= 7 ? 2 : 1)) return 1.6; if (q.length >= 3 && w.indexOf(q) === 0) return 1.2; return 0; }
@@ -227,6 +232,7 @@
     if (!tel) { var cc = suyas.find(function (x) { return txt(x.whatsapp); }); if (cc) tel = txt(cc.whatsapp); }
     var bts = []; if (c.id) bts.push({ t: 'Abrir ficha', f: function () { abrirFicha(c.id); } });
     var cab = '<p><b>' + esc(c.nombre) + '</b>' + (c.doc ? ' (cédula …' + esc(c.doc.slice(-4)) + ')' : '') + '</p>';
+    if (que === 'tel' || que === 'edad' || que === 'cedula') privada = true;
     if (que === 'tel') { marcar('tel');
       if (!tel) return R(cab + '<p>No tiene teléfono registrado.</p>', nom + ' no tiene teléfono registrado.', bts, sug(SUG.prox, SUG.ult));
       var wa = tel.replace(/\D/g, ''); if (/^0\d{9}$/.test(wa)) wa = '593' + wa.slice(1);
@@ -406,6 +412,7 @@
       mod.nom + ' de ' + nom + '. ' + pr.slice(0, 3).map(function (p) { return p[0] + ': ' + corto(p[1], 80); }).join('. ') + '.', [bFicha], sugs);
   }
   function respClinico(c, tema, num) {
+    privada = true;
     ctx.tema = 'paciente'; ctx.paciente = c; marcar('cl-' + tema);
     if (!c.id) return R('<b>' + esc(c.nombre) + '</b> aún no tiene ficha (vino por la web), así que no tiene historia clínica.', titulo(c.nombre) + ' aún no tiene historia clínica.', [], []);
     var nom = titulo(c.nombre), bFicha = { t: 'Abrir ficha', f: function () { abrirFicha(c.id); } };
@@ -454,6 +461,7 @@
       if (tema === 'resumen') { var h0 = hoyISO(), ncp = norm(c.nombre);
         var px = citas().filter(function (x) { return (txt(x.id_paciente) === c.id || norm(nombreCita(x)) === ncp) && fechaCita(x) >= h0 && !CITA_FUERA.test(estadoCita(x)) && !/atendid/.test(estadoCita(x)); })
           .sort(function (x, y) { return (fechaCita(x) + horaInicio(x.hora_deseada)).localeCompare(fechaCita(y) + horaInicio(y.hora_deseada)); })[0];
+        var alg = limpio((pacPorId(c.id) || {}).alergias) || limpio(((D.historias_clinicas || [])[0] || {}).alergias); if (alg) li.unshift('<b>⚠️ Alergias:</b> ' + esc(alg));
         li.unshift(px ? '<b>Próxima cita:</b> ' + esc(diaCorto(fechaCita(px))) + ', ' + esc(horaInicio(px.hora_deseada)) : '<b>Próxima cita:</b> no tiene en la agenda');
         tit = '<p><b>' + esc(c.nombre) + '</b>' + (c.doc ? ' (cédula …' + esc(c.doc.slice(-4)) + ')' : '') + ' · ' + plural(total, 'consulta', 'consultas') + '</p><p class="ae-nota">Última consulta: ' + esc(nc || '—') + ' · ' + esc(cuando) + (est ? ' (' + esc(est) + ')' : '') + '</p>';
         return R(tit + '<ul><li>' + li.join('</li><li>') + '</li></ul>', nom + ' tiene ' + plural(total, 'consulta', 'consultas') + '. ' + (px ? 'Su próxima cita es ' + diaBonito(fechaCita(px)) + ' ' + horaVoz(px.hora_deseada) + '. ' : 'No tiene próxima cita. ') + 'En la última, del ' + diaCorto(fechaDe(a)) + (motivo ? ', el motivo fue ' + corto(motivo, 110) : '') + (dxTxt.length ? ', diagnóstico ' + corto(dxTxt[0], 90) : '') + '.', [bFicha], sugs()); }
@@ -462,6 +470,74 @@
     }).catch(function () { return R('No pude leer la historia de ' + esc(nom) + ' ahora (revisa el internet). Prueba otra vez en un momento.', 'No pude leer la historia ahora. Prueba otra vez.', [bFicha], []); });
   }
 
+
+  /* ---------- 1.4.0 · día, controles, embarazadas, abrir pantallas, siguiente paciente ---------- */
+  function historias() { return lista('historiasClinicas'); }
+  function citasHoy() { var h = hoyISO(); return citas().filter(function (c) { return fechaCita(c) === h && !CITA_FUERA.test(estadoCita(c)); }).sort(function (a, b) { return horaInicio(a.hora_deseada).localeCompare(horaInicio(b.hora_deseada)); }); }
+  function abiertasN() { return atenciones().filter(function (a) { return ABIERTA.test(txt(a.estado_atencion).toLowerCase()); }).length; }
+  function lineaDia() { var l = citasHoy(), n = abiertasN();
+    return 'Hoy: ' + (l.length ? plural(l.length, 'cita', 'citas') + ', la primera ' + (horaInicio(l[0].hora_deseada) || '—') : 'sin citas') + ' · ' + (n ? plural(n, 'atención abierta', 'atenciones abiertas') : 'sin atenciones abiertas'); }
+  function respDia() {
+    marcar('dia'); ctx.tema = 'citas'; ctx.rango = [hoyISO(), hoyISO(), 'hoy'];
+    var l = citasHoy(), n = abiertasN(), h = hoyISO(), ctl = controles(h, h).length;
+    var voz = (l.length ? 'Hoy tienes ' + plural(l.length, 'cita', 'citas') + ', la primera ' + horaVoz(l[0].hora_deseada) + '. ' : 'Hoy no tienes citas. ') + (n ? 'Tienes ' + plural(n, 'atención abierta', 'atenciones abiertas') + '.' : 'No tienes atenciones abiertas.') + (ctl ? ' Y ' + plural(ctl, 'control programado', 'controles programados') + ' para hoy.' : '');
+    return R('<p><b>Tu día</b> · ' + esc(diaBonito(h).replace(/^hoy, /, '')) + '</p><ul><li>📅 ' + (l.length ? plural(l.length, 'cita', 'citas') + ', la primera a las <b>' + esc(horaInicio(l[0].hora_deseada)) + '</b> (' + esc(nombreCita(l[0]).toUpperCase()) + ')' : 'Sin citas') + '</li><li>📂 ' + (n ? plural(n, 'atención abierta', 'atenciones abiertas') : 'Sin atenciones abiertas') + '</li>' + (ctl ? '<li>🩺 ' + plural(ctl, 'control programado', 'controles programados') + ' para hoy</li>' : '') + '</ul>',
+      voz, [btnAgenda()], sug(SUG.hoy, ['controles', '¿Quién tiene control esta semana?'], SUG.abiertas));
+  }
+  function controles(desde, hasta) {
+    var f = idMedicoFiltro(), out = [];
+    historias().forEach(function (hc) { var pc = txt(hc.proximo_control).slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(pc) || pc < desde || pc > hasta) return; if (f && txt(hc.id_medico) && txt(hc.id_medico) !== f) return;
+      var p = pacPorId(hc.id_paciente); out.push({ fecha: pc, nombre: (p ? nombrePac(p) : txt(hc.nombre_paciente)).toUpperCase(), id: txt(hc.id_paciente) }); });
+    return out.sort(function (a, b) { return a.fecha.localeCompare(b.fecha); });
+  }
+  function respControles(rango) {
+    marcar('controles'); ctx.tema = 'controles';
+    var r = rango || (function () { var h = hoyISO(), d = new Date(), dom = (7 - d.getDay()) % 7; return [h, sumarDias(h, dom), 'esta semana']; })();
+    var l = controles(r[0], r[1]);
+    if (!historias().length) return R('Todavía no se cargan las historias clínicas. Pregúntame otra vez en un momento.', 'Todavía no se cargan las historias. Pregúntame otra vez en un momento.', [], []);
+    if (!l.length) return R('No hay controles programados ' + esc(r[2]) + '.', 'No hay controles programados ' + r[2] + '.', [btnAgenda()], sug(['fpp', '¿Qué embarazadas están por dar a luz?'], SUG.hoy));
+    privada = true;
+    return R('<p>' + esc(mayus1(r[2])) + ' hay <b>' + plural(l.length, 'control programado', 'controles programados') + '</b>:</p><ul>' + l.slice(0, 12).map(function (x) { return '<li><b>' + esc(diaCorto(x.fecha)) + '</b> · ' + esc(x.nombre) + '</li>'; }).join('') + '</ul><p class="ae-nota">Es el «próximo control» anotado en la historia; revisa si ya tienen cita.</p>',
+      mayus1(r[2]) + ' hay ' + plural(l.length, 'control programado', 'controles programados') + '. ' + l.slice(0, 2).map(function (x) { return titulo(x.nombre) + ', ' + diaCorto(x.fecha); }).join('; ') + '.', [btnAgenda()], sug(['fpp', '¿Qué embarazadas están por dar a luz?'], SUG.hoy));
+  }
+  var memoObs = null, memoObsT = 0, lecturasObs = 0;
+  function cargarObstetricia() { if (memoObs && Date.now() - memoObsT < 120000) return Promise.resolve(memoObs); lecturasObs++;
+    return fetch(api() + '?accion=listarObstetricia&t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { memoObs = Array.isArray(d) ? d : (d && Array.isArray(d.data) ? d.data : []); memoObsT = Date.now(); return memoObs; }); }
+  function respFPP(dias) {
+    marcar('fpp'); ctx.tema = 'fpp'; privada = true; dias = dias || 30;
+    return cargarObstetricia().then(function (filas) {
+      var h = hoyISO(), hasta = sumarDias(h, dias), ult = {};
+      filas.forEach(function (f) { var id = txt(f.id_paciente); if (!id) return; var k = crudo(f, 'actualizado_en', 'creado_en', 'fecha_atencion'); if (!ult[id] || k > ult[id].k) ult[id] = { k: k, f: f }; });
+      var l = Object.keys(ult).map(function (id) { var f = ult[id].f, fpp = crudo(f, 'fpp', 'fecha_probable_parto').slice(0, 10); var p = pacPorId(id);
+        return { id: id, fpp: fpp, sem: crudo(f, 'edad_gestacional_semanas', 'semanas_gestacion'), nombre: (p ? nombrePac(p) : txt(f.nombre_paciente)).toUpperCase() }; })
+        .filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x.fpp) && x.fpp >= sumarDias(h, -14) && x.fpp <= hasta; }).sort(function (a, b) { return a.fpp.localeCompare(b.fpp); });
+      if (!l.length) return R('No hay embarazadas con fecha probable de parto en los próximos ' + dias + ' días.', 'No hay embarazadas con fecha probable de parto en los próximos ' + dias + ' días.', [], sug(['controles', '¿Quién tiene control esta semana?'], SUG.hoy));
+      return R('<p><b>' + plural(l.length, 'embarazada', 'embarazadas') + '</b> con fecha probable de parto en los próximos ' + dias + ' días:</p><ul>' + l.slice(0, 10).map(function (x) { return '<li><b>FPP ' + esc(fechaCorta(x.fpp)) + '</b> · ' + esc(x.nombre) + (x.sem ? ' · ' + esc(x.sem) + ' semanas (último control)' : '') + '</li>'; }).join('') + '</ul>',
+        'Hay ' + plural(l.length, 'embarazada', 'embarazadas') + ' cerca de la fecha probable de parto. La primera, ' + titulo(l[0].nombre) + ', el ' + diaCorto(l[0].fpp) + '.', [], sug(['controles', '¿Quién tiene control esta semana?'], SUG.hoy));
+    }).catch(function () { return R('No pude leer la lista de obstetricia ahora. Prueba otra vez en un momento.', 'No pude leer la lista de obstetricia ahora.', [], []); });
+  }
+  var PANTALLAS = [[/agenda|citas/, 'agenda', 'la agenda'], [/pacientes/, 'pacientes', 'Pacientes'], [/configuracion|ajustes/, 'configuracion', 'Configuración'], [/inicio|dashboard|tablero|principal/, 'dashboard', 'el inicio']];
+  function respAbrir(n, texto) {
+    var resto = n.replace(/^(abre|abreme|abrir|muestrame|llevame a|ve a|vamos a|ir a|pasa a)( la| el| los| las)? /, '');
+    if (/^ficha|^historia/.test(resto) || (!PANTALLAS.some(function (x) { return x[0].test(resto); }) && tokensNombre(texto).length)) {
+      var b = buscarPaciente(texto), c = b.lista.length === 1 ? b.lista[0] : (!tokensNombre(texto).length ? ctx.paciente : null);
+      if (c && c.id) { ctx.paciente = c; abrirFicha(c.id); return R('Abriendo la ficha de <b>' + esc(c.nombre) + '</b>.', 'Abriendo la ficha de ' + titulo(c.nombre) + '.', [], []); }
+      if (b.lista.length > 1) return R('¿De cuál paciente? ', '¿De cuál paciente?', b.lista.map(function (x) { return { t: x.nombre, f: function () { ctx.paciente = x; abrirFicha(x.id); } }; }), []);
+      return R('Dime el nombre del paciente para abrir su ficha.', 'Dime el nombre del paciente.', [], []);
+    }
+    var pnt = PANTALLAS.find(function (x) { return x[0].test(resto); });
+    if (!pnt) return null;
+    ir(pnt[1]); return R('Abriendo ' + esc(pnt[2]) + '. 👍', 'Abriendo ' + pnt[2] + '.', [], []);
+  }
+  function respPrepara() {
+    marcar('prepara'); var h = hoyISO(), ya = ahoraHM();
+    var l = citasHoy().filter(function (c) { return !/atendid/.test(estadoCita(c)); }), c = l.find(function (x) { return horaInicio(x.hora_deseada) >= ya; }) || l[0];
+    if (!c) return R('No hay más pacientes en la agenda de hoy.', 'No hay más pacientes en la agenda de hoy.', [btnAgenda()], []);
+    if (!txt(c.id_paciente)) return R('Sigue <b>' + esc(nombreCita(c).toUpperCase()) + '</b> a las ' + esc(horaInicio(c.hora_deseada)) + '. Es paciente nueva (vino por la web): aún no tiene historia.', 'Sigue ' + titulo(nombreCita(c)) + '. Es paciente nueva, aún no tiene historia.', [btnAgenda()], []);
+    var cand = { id: txt(c.id_paciente), nombre: nombreCita(c).toUpperCase(), doc: '' }; ctx.paciente = cand;
+    return respClinico(cand, 'resumen', 0);
+  }
   /* ---------- entender ---------- */
   var MOTOR = window.AsisMotor([
     { id: 'citas', p: ['que citas tengo', 'mis citas', 'agenda de hoy', 'que pacientes tengo', 'quien viene hoy', 'cuantas consultas tengo', 'turnos'], r: '' },
@@ -502,9 +578,15 @@
     return null; }
   function nombreDicho(texto) { return palabrasNombre(texto).join(' ').toUpperCase(); }
 
+  /* 1.4.0 · MODO DISCRETO: lo clínico se muestra en pantalla y en voz solo «Te lo muestro en pantalla» */
+  var privada = false;
+  function discreto() { try { return localStorage.getItem('aurosanax_aura_erp_discreto') === '1'; } catch (_) { return false; } }
+  function ponerDiscreto(si) { try { localStorage.setItem('aurosanax_aura_erp_discreto', si ? '1' : '0'); } catch (_) {} pintarDiscreto(); }
   function preguntar(texto) {
-    var r = entender(texto);
-    return r;
+    privada = false;
+    var r = entender(texto), p = privada;
+    var tapar = function (x) { if (x && p && discreto() && x.voz) x.voz = 'Te lo muestro en pantalla.'; return x; };
+    return r && typeof r.then === 'function' ? r.then(tapar) : tapar(r);
   }
   /* el micrófono a veces capta el saludo de Aura pegado a la pregunta: se quita */
   var ECO_SALUDO = /^(hola )?(soy aura|ya te estoy escuchando|hazme tu pregunta|hola soy aura|toca hablar y conversamos)( |$)/;
@@ -527,6 +609,14 @@
     if (ESCRIBIR.test(n)) return R('🔒 Solo puedo <b>leer</b> la información. Para cambiar datos, usa el sistema como siempre.', 'Solo puedo leer la información. Para cambiar datos, usa el sistema como siempre.', [btnAgenda()], sug(SUG.hoy, SUG.abiertas));
     if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|aura|hola aura)( |$)/.test(n) && n.split(' ').length <= 3) return R('¡Hola' + (usuario().nombre_completo ? ', ' + esc(titulo(txt(usuario().nombre_completo).split(' ')[0])) : '') + '! ¿Qué quieres saber?', 'Hola. ¿Qué quieres saber?', [], sug(SUG.hoy, SUG.libres, SUG.abiertas));
     if (/que (puedes|sabes) hacer|en que me (ayudas|puedes ayudar)|^ayuda$|como funcionas|que te puedo preguntar/.test(n)) return respAyuda();
+    if (/modo discreto|no (lo )?digas en voz alta|habla bajito|en silencio los datos|sin decir los datos/.test(n)) { ponerDiscreto(true); return R('🤫 Modo discreto activado: los datos clínicos te los muestro solo en pantalla.', 'Modo discreto activado.', [], []); }
+    if (/modo normal|quita(r)? el modo discreto|ya puedes decir|habla normal/.test(n)) { ponerDiscreto(false); return R('🔊 Modo normal: vuelvo a decir todo en voz alta.', 'Modo normal activado.', [], []); }
+    if (/^(abre|abreme|abrir|muestrame|llevame a|ve a|vamos a|ir a|pasa a) /.test(n) && !/horario|libre|formulario/.test(n)) { var ra = respAbrir(n, texto); if (ra) return ra; }
+    if (/como (esta|va|viene) (mi|el) dia|resumen del dia|como amanece|que hay (para )?hoy en general|mi dia de hoy/.test(n)) return respDia();
+    if (/que debo saber de (la|el) (que|quien) sigue|preparame (la|el) siguiente|preparar (la|el) siguiente|antes de que entre|(la|el) que sigue que tiene|datos de (la|el) siguiente/.test(n)) return respPrepara();
+    if (/control(es)? (de|para|esta|la)|quien(es)? (tiene|tienen) control|proximos controles/.test(n) && !/ultimo control|proximo control de /.test(n) && !tokensNombre(texto).length) return respControles(rangoFecha(n));
+    if (/dar a luz|por parir|fecha probable de parto|cerca (de|del) parto|embarazadas/.test(n) && !tokensNombre(texto).length) return respFPP(/semana/.test(n) ? 7 : 30);
+    if (/birads|bi rads/.test(n) && /(sin|falta|pendiente).{0,15}biopsia|todas|cuales pacientes|que pacientes/.test(n)) return R('Por ahora puedo decirte el BI-RADS de una paciente («¿tiene mastología Rosa Pérez?»). La lista de todas las pacientes con BI-RADS 4 o 5 sin biopsia necesita una lectura nueva en el script: quedó anotada.', 'Por ahora puedo decirte el BI-RADS de una paciente. La lista completa necesita una mejora en el script; quedó anotada.', [], []);
     if (/que hora es/.test(n)) { var hm = ahoraHM(); return R('Son las <b>' + hm + '</b>.', 'Son las ' + horaSola(hm) + '.', [], []); }
     if (/que (dia|fecha) es (hoy)?|a cuanto estamos|que dia estamos/.test(n)) return R('Hoy es <b>' + esc(diaBonito(hoyISO()).replace(/^hoy, /, '')) + ' de ' + Fe.MESES[new Date().getMonth()] + '</b>.', 'Hoy es ' + diaBonito(hoyISO()).replace(/^hoy, /, '') + '.', [], sug(SUG.hoy));
     if (/formulario|enlace|link|pagina de citas|como (agendan|reservan|sacan cita)|donde (agendan|reservan)/.test(n) && !/paciente /.test(n)) return respFormulario();
@@ -752,13 +842,35 @@
     finally { sw.disabled = false; pintarCfg(); actualizarVisible(); }
   }
 
+
+  /* ---------- 1.4.0 · piezas de pantalla aparte (no cambian la voz ni la conversación) ---------- */
+  var bDisc = null;
+  function pintarDiscreto() { if (!bDisc) return; var d = discreto(); bDisc.textContent = d ? '🤫' : '🗣️'; bDisc.title = d ? 'Modo discreto: lo clínico solo en pantalla (toca para hablar todo)' : 'Modo normal: dice todo en voz alta (toca para modo discreto)'; bDisc.setAttribute('aria-pressed', d ? 'true' : 'false'); }
+  function extrasUI() {
+    if (!panel || bDisc) return;
+    var vz = panel.querySelector('#aeVoz');
+    bDisc = document.createElement('button'); bDisc.type = 'button'; bDisc.id = 'aeDisc'; bDisc.setAttribute('aria-label', 'Modo discreto');
+    bDisc.onclick = function () { ponerDiscreto(!discreto()); estado(discreto() ? '🤫 Modo discreto: los datos clínicos solo en pantalla' : '🔊 Modo normal: digo todo en voz alta'); };
+    if (vz && vz.parentNode) vz.parentNode.insertBefore(bDisc, vz); pintarDiscreto();
+    var abierto = panel.classList.contains('abierto');
+    new MutationObserver(function () {
+      var ahora = panel.classList.contains('abierto');
+      if (ahora && !abierto) { /* al abrir: línea con el día debajo del saludo */
+        setTimeout(function () { var p = log.querySelector('.ae-au'); if (p && !p.querySelector('.ae-dia') && log.querySelectorAll('.ae-au').length === 1 && (citasCargadas() || citas().length)) { var d = document.createElement('p'); d.className = 'ae-nota ae-dia'; d.textContent = '📅 ' + lineaDia(); p.appendChild(d); } }, 0);
+      }
+      if (!ahora && abierto) { /* al cerrar: se borra la conversación (privacidad) */
+        log.innerHTML = ''; estado(''); ctx = { tema: '', paciente: null, rango: null, que: '' }; pend = null; hechas = new Set(); ultimaVoz = '';
+      }
+      abierto = ahora;
+    }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+  }
   function iniciar() {
-    construir(); actualizarVisible();
+    construir(); extrasUI(); actualizarVisible();
     setTimeout(function () { actualizarVisible(); mostrarGlobo(); }, 4000);
     setInterval(actualizarVisible, 1500);
     var o = window.showScreen; if (typeof o === 'function' && !o.__auraErp) { var w = function (id) { var r = o.apply(this, arguments); if (id === 'configuracion') setTimeout(pintarCfg, 80); return r; }; w.__auraErp = true; window.showScreen = w; }
   }
   window.AuraERP = { version: VERSION, preguntar: function (t) { return preguntar(t); }, abrir: function () { abrir(); }, cerrar: function () { cerrar(); }, _buscarPaciente: buscarPaciente,
-    _lecturasLibres: function () { return lecturasLibres; }, _lecturasHist: function () { return lecturasHist; }, _conversando: function () { return conversando; } };
+    _lecturasLibres: function () { return lecturasLibres; }, _lecturasHist: function () { return lecturasHist; }, _lecturasObs: function () { return lecturasObs; }, _conversando: function () { return conversando; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
