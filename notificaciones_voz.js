@@ -12,8 +12,8 @@
 })(typeof window==='object'?window:null, function(w){
   'use strict';
   const d=w.document, PREFIX='aurosanax.notificaciones.v1.', E='aurosanax:';
-  const modules={atenciones:'Atenciones',anamnesis:'Anamnesis',firma:'Firma electrónica',diagnosticos:'Diagnósticos',agenda:'Agenda',pacientes:'Pacientes',examen:'Examen físico',plan:'Plan clínico',recetas:'Recetas',documentos:'Documentos',resultados:'Resultados',obstetricia:'Obstetricia',estetica:'Estética',recomendaciones:'Recomendaciones',historia:'Historia clínica',anamnesis_sin_cambios:'Anamnesis sin cambios',certificados:'Certificados médicos',ordenes:'Órdenes médicas',firma_ordenes:'Firma de órdenes',firma_recomendaciones:'Firma de recomendaciones',firma_certificados:'Firma de certificados'};
-  const nvReady=new Set(['historia','anamnesis_sin_cambios','certificados','ordenes','obstetricia','estetica','pacientes','firma_ordenes','firma_recomendaciones','firma_certificados']);
+  const modules={atenciones:'Atenciones',anamnesis:'Anamnesis',firma:'Firma electrónica',diagnosticos:'Diagnósticos',agenda:'Agenda',pacientes:'Pacientes',examen:'Examen físico',plan:'Plan clínico',recetas:'Recetas',documentos:'Documentos',resultados:'Resultados',obstetricia:'Obstetricia',pediatria:'Pediatría',estetica:'Estética',recomendaciones:'Recomendaciones',historia:'Historia clínica',anamnesis_sin_cambios:'Anamnesis sin cambios',certificados:'Certificados médicos',ordenes:'Órdenes médicas',firma_ordenes:'Firma de órdenes',firma_recomendaciones:'Firma de recomendaciones',firma_certificados:'Firma de certificados'};
+  const nvReady=new Set(['historia','anamnesis_sin_cambios','certificados','ordenes','obstetricia','pediatria','estetica','pacientes','firma_ordenes','firma_recomendaciones','firma_certificados']);
   const ready=new Set(['atenciones','anamnesis','diagnosticos','examen','recetas','firma','recomendaciones',...nvReady]);
   const extraModules=new Set(['diagnosticos','examen']);
   const recetaMessages=Object.freeze({alta:'Receta médica guardada correctamente.',edicion:'Receta médica actualizada correctamente.',plan_pendiente:'Receta guardada. Sincronización con el Plan no confirmada.',no_confirmada:'No se pudo confirmar el guardado de la receta.'});
@@ -429,8 +429,8 @@
     })(e);
   });
   /* AUROSANAX NV INTEGRAL RC2 — candidato local; no publicar sin validación. */
-  const nvKinds=Object.freeze({historia:'historia',sin_cambios:'anamnesis_sin_cambios',certificado:'certificados',orden:'ordenes',obstetricia:'obstetricia',estetica:'estetica',paciente:'pacientes',firma_orden:'firma_ordenes',firma_recomendacion:'firma_recomendaciones',firma_certificado:'firma_certificados'});
-  const nvTexts=Object.freeze({historia:'Historia clínica',certificado:'Certificado médico',orden:'Orden médica',obstetricia:'Registro de Obstetricia',estetica:'Registro de Estética',paciente:'Paciente'});
+  const nvKinds=Object.freeze({historia:'historia',sin_cambios:'anamnesis_sin_cambios',certificado:'certificados',orden:'ordenes',obstetricia:'obstetricia',pediatria:'pediatria',estetica:'estetica',paciente:'pacientes',firma_orden:'firma_ordenes',firma_recomendacion:'firma_recomendaciones',firma_certificado:'firma_certificados'});
+  const nvTexts=Object.freeze({historia:'Historia clínica',certificado:'Certificado médico',orden:'Orden médica',obstetricia:'Registro de Obstetricia',pediatria:'Registro de Pediatría',estetica:'Registro de Estética',paciente:'Paciente'});
   let nvOps=new Map(),nvDone=new Set(),nvInc=0,nvPending=[],nvDeferred=[],nvWake=null;
   const nvId=x=>typeof x==='string'&&x.length<=160&&x.trim()===x&&x.length>0;
   function nvPermission(kind){try{return w.AUROSANAX_SEGURIDAD.tienePermiso(kind==='paciente'?'pacientes':'historia_clinica',w.AUROSANAX_SEGURIDAD.obtenerUsuario())===true;}catch{return false;}}

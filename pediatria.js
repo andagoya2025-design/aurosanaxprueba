@@ -10,6 +10,9 @@
    - Sin cambios reales, no envía nada.
    No repite datos de otros módulos:
    - Peso, talla, IMC y signos vitales: se LEEN de Examen físico.
+   - 1.5.0 (08/12/2026): perímetro cefálico también se LEE de Examen físico;
+     carnet único (suma las vacunas de Antecedentes); esquema MSP de referencia (la doctora
+     lo valida); edad_meses entera; aviso por voz al guardar (si notificaciones lo permite).
    - Nacimiento: se guarda UNA vez en la historia clínica.
    - Representante: se guarda en la ficha del paciente.
    Las puntuaciones z (OMS) y la clasificación son SUGERENCIAS:
@@ -18,7 +21,7 @@
 (function(){
 'use strict';
 const MODULO='AUROSANAX_PEDIATRIA_V1';
-const VERSION='20261203_pediatria_v1_4_0';
+const VERSION='20261208_pediatria_v1_5_0';
 let registroActual=null,cargando=false,guardando=false,ultimoIdAtencion='',contextoSeleccionado=null;
 let fichaServidor={paciente:null,historia:null},cambiosUsuario=false,firmaBase='',firmaBaseNacimiento='',firmaBaseRepresentante='',historialPaciente=[],cargaSeq=0,cargaPendiente=false,errorBoton='';
 const $=id=>document.getElementById(id), txt=v=>String(v??'').trim();
@@ -143,7 +146,7 @@ const HITOS=[
   {hasta:216,titulo:'5 años o más',items:['Rendimiento escolar adecuado','Socializa con sus pares','Sin problemas de conducta referidos','Actividad física regular']}
 ];
 const SIGNOS_PELIGRO=[['no_bebe','No puede beber ni tomar el pecho'],['vomita_todo','Vomita todo'],['convulsiones','Convulsiones'],['letargico','Letárgico o inconsciente'],['tiraje','Tiraje subcostal'],['estridor','Estridor en reposo'],['deshidratacion','Signos de deshidratación'],['fiebre_rn','Fiebre o hipotermia en menor de 2 meses']];
-const VACUNAS=['BCG','Hepatitis B (recién nacido)','Rotavirus','Neumococo conjugada','Pentavalente','Polio (IPV / bOPV)','SRP (sarampión, rubéola, paperas)','Varicela','Fiebre amarilla','DPT (refuerzo)','Influenza','Hepatitis A','HPV','dT','Otra'];
+const VACUNAS=['BCG','Hepatitis B (recién nacido)','Rotavirus','Neumococo conjugada','Hexavalente','Pentavalente','Polio (IPV / bOPV)','SRP (sarampión, rubéola, paperas)','Varicela','Fiebre amarilla','DPT (refuerzo)','Influenza','Hepatitis A','HPV','dT','Otra'];
 
 /* ---------------- Pantalla ---------------- */
 function estilos(){if($('auroPediatriaCSS'))return;const s=document.createElement('style');s.id='auroPediatriaCSS';s.textContent=`
@@ -230,7 +233,7 @@ function renderizar(){
 <div class="ped-panel"><div class="ped-title"><i class="bi bi-graph-up"></i>Crecimiento<span class="ped-note">Tablas OMS · sugerencia, decide el médico</span></div>
 <div class="row g-3 mb-2"><div class="col-md-3"><label class="form-label fw-bold">Peso (kg)</label><input id="pedPesoLectura" class="form-control" readonly placeholder="De Examen físico"></div>
 <div class="col-md-3"><label class="form-label fw-bold">Talla (cm)</label><input id="pedTallaLectura" class="form-control" readonly placeholder="De Examen físico"></div>
-<div class="col-md-3"><label class="form-label fw-bold">Perímetro cefálico (cm)</label><input id="pedPc" type="number" step="0.1" min="20" max="65" class="form-control"></div>
+<div class="col-md-3"><label class="form-label fw-bold">Perímetro cefálico (cm)</label><input id="pedPc" type="number" step="0.1" min="20" max="65" class="form-control" readonly placeholder="De Examen físico"></div>
 <div class="col-md-3 d-flex align-items-end"><button type="button" class="ped-soft w-100" id="pedBtnCalcular"><i class="bi bi-calculator me-1"></i>Calcular</button></div></div>
 <div id="pedAvisoMedidas" class="ped-alert warn"><i class="bi bi-info-circle me-1"></i>Registre peso y talla en Examen físico para calcular el crecimiento.</div>
 <div class="ped-z"><div class="ped-item" id="pedZBoxPE"><small>Peso / edad</small><b id="pedZPE">—</b></div><div class="ped-item" id="pedZBoxTE"><small>Talla / edad</small><b id="pedZTE">—</b></div><div class="ped-item" id="pedZBoxPT"><small>Peso / talla</small><b id="pedZPT">—</b></div><div class="ped-item" id="pedZBoxIMC"><small>IMC / edad</small><b id="pedZIMC">—</b></div><div class="ped-item" id="pedZBoxPC"><small>PC / edad</small><b id="pedZPC">—</b></div></div>
@@ -273,7 +276,7 @@ ${chk('pedSospechaMaltrato','Sospecha de violencia o maltrato')}
   $('pedBtnCalcular')?.addEventListener('click',()=>{calcularCrecimiento(true);cambiosUsuario=true});
   $('pedBtnAgregarVacuna')?.addEventListener('click',()=>{agregarFilaVacuna({fecha:fechaHoy(),lugar:'Este establecimiento'});cambiosUsuario=true});
   $('pedBtnCarnet')?.addEventListener('click',mostrarCarnet);
-  llenarDosis();$('pedDosisMed')?.addEventListener('change',pintarDosis);$('hcPeso')?.addEventListener('input',pintarDosis);
+  llenarDosis();$('pedDosisMed')?.addEventListener('change',pintarDosis);$('hcPeso')?.addEventListener('input',pintarDosis);$('hcPerimetroCefalico')?.addEventListener('change',()=>{try{if($('pediatria')&&contextoActual().id_atencion)calcularCrecimiento(false)}catch(_){}});
   sec.addEventListener('change',ev=>{const id=ev.target?.id||'';if(id.startsWith('pedSigno_'))pintarAlertas();if(id==='pedSospechaMaltrato')pintarAlertas();if(id==='pedPc')calcularCrecimiento(false)});
   sec.addEventListener('input',ev=>{const e=ev.target;if(e&&e.matches('input,select,textarea')&&!e.readOnly&&!e.disabled&&!e.closest('.ped-dosis')){cambiosUsuario=true;pintarBarra()}});
   sec.addEventListener('change',ev=>{const e=ev.target;if(e&&e.matches('input,select,textarea')&&!e.readOnly&&!e.disabled&&!e.closest('.ped-dosis')){cambiosUsuario=true;pintarBarra()}});
@@ -301,7 +304,7 @@ function pintarHitos(meses,guardados){
 function hitosPantalla(){const box=ctl('pedHitos');const items=[...(box?.querySelectorAll('label.ped-check')||[])].map((l,i)=>({texto:txt(l.textContent),logrado:!!ctl('pedHito_'+i)?.checked}));return{rango:box?.dataset.rango||'',items,valoracion:getV('pedDesarrolloValor'),nota:getV('pedDesarrolloNota')}}
 
 /* ---------------- Crecimiento ---------------- */
-function medidasExamen(){return{peso:txt($('hcPeso')?.value).replace(',','.'),talla:txt($('hcTalla')?.value).replace(',','.')}}
+function medidasExamen(){return{peso:txt($('hcPeso')?.value).replace(',','.'),talla:txt($('hcTalla')?.value).replace(',','.'),pc:txt($('hcPerimetroCefalico')?.value).replace(',','.')}}
 function claseZ(z){if(typeof z!=='number')return '';if(z<-2)return 'bajo';if(z>2)return 'alto';return 'normal'}
 function pintarZ(z){
   const m=[['pedZPE','pedZBoxPE','z_peso_edad'],['pedZTE','pedZBoxTE','z_talla_edad'],['pedZPT','pedZBoxPT','z_peso_talla'],['pedZIMC','pedZBoxIMC','z_imc_edad'],['pedZPC','pedZBoxPC','z_pc_edad']];
@@ -310,7 +313,7 @@ function pintarZ(z){
 let zActual={};
 function calcularCrecimiento(forzarSugerencia){
   const c=contextoActual(),p=c.paciente||{};const e=edadDesde(p.fecha_nacimiento||$('hcNacimiento')?.value,c.fecha_atencion);
-  const med=medidasExamen();setV('pedPesoLectura',med.peso);setV('pedTallaLectura',med.talla);
+  const med=medidasExamen();setV('pedPesoLectura',med.peso);setV('pedTallaLectura',med.talla);if(med.pc)setV('pedPc',med.pc);
   ctl('pedAvisoMedidas')?.classList.toggle('show',!(parseFloat(med.peso)>0&&parseFloat(med.talla)>0));
   if(!e){pintarZ({});return {}}
   const z=calcularZ({sexo:p.sexo||$('hcSexo')?.value,meses:e.meses,peso:med.peso,talla:med.talla,pc:getV('pedPc')});
@@ -341,9 +344,44 @@ function mostrarCarnet(){
   const c=contextoActual();const filas=[];
   const todos=historialPaciente.filter(r=>txt(r.id_atencion)!==c.id_atencion).concat([{fecha_atencion:c.fecha_atencion,numero_consulta:c.numero_consulta,vacunas_aplicadas_json:vacunasPantalla(),proximo_control:txt(window.historiaActual?.proximo_control)}]);
   todos.forEach(r=>parseJSON(r.vacunas_aplicadas_json,[]).forEach(v=>filas.push(v)));
+  unirVacunasAntecedentes(filas);
   filas.sort((a,b)=>txt(a.fecha).localeCompare(txt(b.fecha)));
   const controles=todos.filter(r=>txt(r.fecha_atencion)).map(r=>`<li>${esc(fechaISO(r.fecha_atencion))} · consulta ${esc(r.numero_consulta||'—')}${txt(r.proximo_control)?` · próximo control ${esc(fechaISO(r.proximo_control))}`:''}</li>`).join('');
-  box.innerHTML=`<div class="ped-item"><small>Vacunas registradas</small>${filas.length?`<table class="ped-vac-table"><tbody>${filas.map(v=>`<tr><td>${esc(v.vacuna)}</td><td>${esc(v.dosis)}</td><td>${esc(fechaISO(v.fecha))}</td><td>${esc(v.lote)}</td><td>${esc(v.lugar)}</td></tr>`).join('')}</tbody></table>`:'<div class="ped-muted">Sin vacunas registradas en Pediatría.</div>'}<small class="mt-2">Controles</small><ul class="mb-0">${controles||'<li>—</li>'}</ul></div>`
+  box.innerHTML=`<div class="ped-item"><small>Vacunas registradas</small>${filas.length?`<table class="ped-vac-table"><tbody>${filas.map(v=>`<tr><td>${esc(v.vacuna)}</td><td>${esc(v.dosis)}</td><td>${esc(fechaISO(v.fecha))}</td><td>${esc(v.lote)}</td><td>${esc(v.lugar)}</td></tr>`).join('')}</tbody></table>`:'<div class="ped-muted">Sin vacunas registradas (Pediatría ni Antecedentes).</div>'}${filas.some(v=>v.origen==='Antecedentes')?'<div class="ped-muted">Las marcadas «Antecedentes» vienen de Antecedentes personales: se muestran aquí, no se copian.</div>':''}${htmlEsquema(filas)}<small class="mt-2">Controles</small><ul class="mb-0">${controles||'<li>—</li>'}</ul></div>`
+}
+
+/* 1.5.0: CARNET ÚNICO. Las vacunas de Antecedentes personales (mismo paciente, ya cargadas en pantalla)
+   se MUESTRAN junto a las de Pediatría. Solo lectura: no se copian ni se guardan otra vez. */
+const VAC_ANTECEDENTES=[['Covid','COVID-19',4],['Hpv','HPV',3],['HepB','Hepatitis B',3],['Influenza','Influenza',2],['Tdpa','dT / Tdap',2],['Neumococo','Neumococo',2],['Srp','SRP (sarampión, rubéola, paperas)',2],['Varicela','Varicela',2],['FiebreAmarilla','Fiebre amarilla',1]];
+function vacunasAntecedentes(){
+  const out=[];if(!$('hcVacSrpAdm1')&&!$('hcVacCovidAdm1'))return out;
+  VAC_ANTECEDENTES.forEach(([k,nombre,n])=>{for(let i=1;i<=n;i++){
+    const f=txt($('hcVac'+k+'Adm'+i)?.value),ap=!!$('hcVac'+k+'Apl'+i)?.checked;
+    if(f||ap)out.push({vacuna:nombre,dosis:i+'.ª',fecha:fechaISO(f)||f,lote:'',lugar:'Antecedentes',origen:'Antecedentes'})}});
+  return out
+}
+function claveVac(v){return [txt(v.vacuna).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*\)/,'').trim().slice(0,6),fechaISO(v.fecha)||txt(v.fecha)].join('|')}
+function unirVacunasAntecedentes(lista){
+  try{const ya=new Set(lista.map(claveVac));vacunasAntecedentes().forEach(v=>{const k=claveVac(v);if(!ya.has(k)){ya.add(k);lista.push(v)}})}catch(_){}
+  return lista
+}
+/* 1.5.0: ESQUEMA MSP Ecuador (roll-up oct. 2025) como REFERENCIA. BORRADOR: la doctora lo valida.
+   Solo muestra qué dosis se ven registradas; no marca «vacunas al día» ni decide nada. */
+const ESQUEMA_MSP=[
+  [0,'BCG',/bcg/,1],[0,'Hepatitis B (hasta 7.º día)',/hepatitis b/,1],
+  [2,'Rotavirus',/rota/,1],[2,'Hexavalente',/hexa|penta/,1],[2,'Neumococo PCV13',/neumoc/,1],
+  [4,'Rotavirus',/rota/,2],[4,'Hexavalente',/hexa|penta/,2],[4,'Neumococo PCV13',/neumoc/,2],
+  [6,'Hexavalente',/hexa|penta/,3],[6,'Neumococo PCV13',/neumoc/,3],[6,'Influenza pediátrica',/influenza/,1],[7,'Influenza pediátrica (7–11 meses)',/influenza/,2],
+  [12,'SRP',/srp|sarampi/,1],[12,'Fiebre amarilla',/amarilla/,1],[15,'Varicela',/varicela/,1],
+  [18,'Hexavalente / DPT (4.ª)',/hexa|penta|dpt/,4],[18,'SRP',/srp|sarampi/,2],
+  [60,'DPT (refuerzo)',/dpt|hexa|penta/,5],[108,'HPV',/hpv|papiloma/,1],[180,'dT',/\bdt\b|dt \/|tdap/,1]];
+function htmlEsquema(filas){
+  try{
+    const c=contextoActual(),e=edadDesde((c.paciente||{}).fecha_nacimiento||$('hcNacimiento')?.value,c.fecha_atencion||fechaHoy());if(!e||e.anios>=18)return '';
+    const m=Math.floor(e.mesesCal),nom=v=>txt(v.vacuna).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+    const items=ESQUEMA_MSP.filter(x=>x[0]<=m+6).map(([edad,vac,re,dosis])=>{const n=filas.filter(v=>re.test(nom(v))).length;const est=n>=dosis?'✅ registrada':(edad<=m?'⚠️ no registrada':'⏳ próxima');return `<tr><td>${edad<24?edad+' m':Math.round(edad/12)+' a'}</td><td>${esc(vac)}${dosis>1?' · '+dosis+'.ª':''}</td><td>${est}</td></tr>`}).join('');
+    return items?`<small class="mt-2">Esquema MSP (referencia · borrador, lo valida la doctora)</small><table class="ped-vac-table"><tbody>${items}</tbody></table><div class="ped-muted">Solo compara con lo registrado. La decisión es de la doctora.</div>`:''
+  }catch(_){return ''}
 }
 
 /* ---------------- Datos y guardado ---------------- */
@@ -358,7 +396,7 @@ function signos(){const o={};SIGNOS_PELIGRO.forEach(([k])=>{o[k]=!!getV('pedSign
 function construir(){
   const c=contextoActual(),e=edadDesde((c.paciente||{}).fecha_nacimiento||$('hcNacimiento')?.value,c.fecha_atencion);const z=calcularCrecimiento(false);
   return{id_pediatria:txt(registroActual?.id_pediatria),id_atencion:c.id_atencion,numero_consulta:c.numero_consulta,id_paciente:c.id_paciente,nombre_paciente:c.nombre_paciente,id_historia:c.id_historia,id_medico:c.id_medico,nombre_medico:c.nombre_medico,fecha_atencion:c.fecha_atencion,hora_atencion:c.hora_atencion,tipo_atencion:c.tipo_atencion,
-    edad_texto:e?.texto||'',edad_meses:e?e.meses:'',etapa:etapaPorEdad(e),acompanante_nombre:getV('pedAcompNombre'),acompanante_parentesco:getV('pedAcompParentesco'),perimetro_cefalico_cm:getV('pedPc'),
+    edad_texto:e?.texto||'',edad_meses:e?Math.floor(e.mesesCal):'',etapa:etapaPorEdad(e),acompanante_nombre:getV('pedAcompNombre'),acompanante_parentesco:getV('pedAcompParentesco'),perimetro_cefalico_cm:getV('pedPc'),
     z_peso_edad:z.z_peso_edad??'',z_talla_edad:z.z_talla_edad??'',z_peso_talla:z.z_peso_talla??'',z_imc_edad:z.z_imc_edad??'',z_pc_edad:z.z_pc_edad??'',estado_nutricional:getV('pedEstadoNutricional'),
     desarrollo_json:JSON.stringify(hitosPantalla()),alimentacion_json:JSON.stringify(alimentacion()),signos_alarma_json:JSON.stringify(signos()),vacunas_aplicadas_json:JSON.stringify(vacunasPantalla()),vacunas_al_dia:getV('pedVacunasAlDia'),
     sospecha_maltrato:getV('pedSospechaMaltrato')?'Sí':'No',form094_generado:getV('pedForm094'),observaciones:getV('pedObservaciones'),
@@ -420,7 +458,10 @@ async function guardar(){
   if(!cambiosUsuario||(!cambiaNac&&!cambiaRep&&!cambiaPed)){cambiosUsuario=false;notificar('No hay cambios en Pediatría. No se realizó ningún guardado.','info');return{success:true,sin_cambios:true}}
   guardando=true;botonGuardar('guardando');const hechos=[];
   try{
-    if(cambiaPed){const r=construir();const j=await post(r.id_pediatria?'editarPediatria':'guardarPediatria',r);r.id_pediatria=txt(j.id||r.id_pediatria);registroActual=Object.assign({},registroActual||{},r);firmaBase=firma();hechos.push('Pediatría')}
+    if(cambiaPed){const r=construir();const nvAccion=r.id_pediatria?'edicion':'alta';let nv=null;try{nv=window.AURO_NOTIFICACIONES?.nvBegin?.('pediatria',nvAccion,txt(r.id_pediatria))}catch(_){}
+      const j=await post(r.id_pediatria?'editarPediatria':'guardarPediatria',r);r.id_pediatria=txt(j.id||r.id_pediatria);registroActual=Object.assign({},registroActual||{},r);firmaBase=firma();hechos.push('Pediatría');
+      /* 1.5.0: aviso por voz SOLO si el servidor confirmó (mismo camino que Obstetricia). */
+      try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'pediatria',action:nvAccion,success:j?.success!==false,confirmed:!!txt(j?.id||j?.id_pediatria||r.id_pediatria),id:txt(j?.id||j?.id_pediatria||r.id_pediatria),attention:txt(r.id_atencion)})}catch(_){}}
     if(cambiaRep){await post('editarPaciente',Object.assign({id_paciente:cA.id_paciente},representante()));firmaBaseRepresentante=fR;hechos.push('representante');try{const p=cA.paciente;if(p&&typeof p==='object')Object.assign(p,representante());if(fichaServidor.paciente)Object.assign(fichaServidor.paciente,representante())}catch(_){}}
     if(cambiaNac){if(!cA.id_historia)throw new Error('No se encontró la historia clínica del paciente para guardar los datos del nacimiento.');await post('editarHistoriaClinica',Object.assign({id_historia:cA.id_historia,id_paciente:cA.id_paciente},nacimiento()));firmaBaseNacimiento=fN;actualizarHistoriaLocal(cA.id_historia,nacimiento());hechos.push('nacimiento')}
     cambiosUsuario=false;notificar('Se guardó correctamente: '+hechos.join(', ')+'.','success');botonGuardar('ok','Pediatría guardada ✓');
@@ -607,7 +648,7 @@ function datosCarnet(){
   const p=Object.assign({},c.paciente||{},fichaServidor.paciente||{});
   const e=edadDesde(p.fecha_nacimiento||$('hcNacimiento')?.value,c.fecha_atencion||fechaHoy());
   const todos=historialPaciente.filter(r=>txt(r.id_atencion)!==c.id_atencion).concat(c.id_atencion&&ultimoIdAtencion===c.id_atencion?[Object.assign({},registroActual||{},{id_atencion:c.id_atencion,fecha_atencion:c.fecha_atencion,numero_consulta:c.numero_consulta,vacunas_aplicadas_json:vacunasPantalla(),estado_nutricional:getV('pedEstadoNutricional'),perimetro_cefalico_cm:getV('pedPc'),vacunas_al_dia:getV('pedVacunasAlDia')})]:[]);
-  const vacunas=[];todos.forEach(r=>parseJSON(r.vacunas_aplicadas_json,[]).forEach(v=>{if(txt(v.vacuna))vacunas.push(v)}));
+  const vacunas=[];todos.forEach(r=>parseJSON(r.vacunas_aplicadas_json,[]).forEach(v=>{if(txt(v.vacuna))vacunas.push(v)}));unirVacunasAntecedentes(vacunas);
   vacunas.sort((a,b)=>txt(a.fecha).localeCompare(txt(b.fecha)));
   const controles=todos.filter(r=>txt(r.fecha_atencion)).map(r=>({fecha:fechaISO(r.fecha_atencion),consulta:txt(r.numero_consulta),estado_nutricional:txt(r.estado_nutricional),perimetro_cefalico_cm:txt(r.perimetro_cefalico_cm),edad:txt(r.edad_texto)})).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   const ultimo=todos.filter(r=>txt(r.vacunas_al_dia)).sort((a,b)=>fechaISO(a.fecha_atencion).localeCompare(fechaISO(b.fecha_atencion))).pop();
