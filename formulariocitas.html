@@ -195,11 +195,11 @@
 
   </style>
   <link rel="stylesheet" href="iasyn-capa.css?v=1.0.0"> <!-- AUROSANAX Fase 1: estilo de mensajes. Para deshacer: quitar esta línea. -->
-  <script src="iasyn-capa.js?v=1.1.1"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
+  <script src="iasyn-capa.js?v=1.9.0"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="iasyn-marca.css?v=1.0.1"> <!-- AUROSANAX Fase 2: diseño élite (de IASYN 2.6.1). Para deshacer: quitar esta línea. -->
+  <link rel="stylesheet" href="iasyn-marca.css?v=1.9.0"> <!-- AUROSANAX Fase 2: diseño élite (de IASYN 2.6.1). Para deshacer: quitar esta línea. -->
 </head>
 <body>
   <div class="page">
@@ -412,11 +412,13 @@
             <p>Los datos ingresados en este formulario se utilizan para identificar al paciente, gestionar la solicitud de cita, coordinar la atención y comunicarse respecto de la reserva.</p>
             <p>La información será tratada de forma confidencial y únicamente para las finalidades relacionadas con la gestión de la cita y la atención correspondiente, conforme a la normativa ecuatoriana aplicable sobre protección de datos personales.</p>
             <p>El titular puede ejercer los derechos reconocidos por la normativa de protección de datos a través de los canales oficiales de atención de AurosanaxMedic.</p>
+            <p><a href="privacidad.html" target="_blank" rel="noopener">Ver la política de privacidad completa</a> · <a href="terminos.html" target="_blank" rel="noopener">Términos de uso</a></p>
             <button type="button" class="privacy-close" onclick="cerrarAvisoPrivacidad()">Cerrar</button>
           </div>
         </div>
 
         <div class="demo" id="pieCentroFormulario">© 2026 AurosanaxMedic · Formulario web de citas · Privacidad y protección de datos</div>
+        <div class="demo auro-legal-enlaces" style="text-align:center"><a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · <a href="terminos.html" target="_blank" rel="noopener">Términos de uso</a></div>
       </main>
     </div>
   </div>
@@ -1045,7 +1047,7 @@ async function apiGet(accion, params){
         console.error(e);
         selServicio.innerHTML = '<option value="">Error cargando servicios</option>';
         selServicio.disabled = false;
-        setStatus('err','<i class="bi bi-exclamation-triangle me-1"></i> No se pudieron cargar los servicios del médico seleccionado. Revise Apps Script o la implementación.');
+        setStatus('err','<i class="bi bi-exclamation-triangle me-1"></i> No se pudieron cargar los servicios del médico seleccionado. Revise su internet y pulse «Actualizar horarios».');
       }
     }
 

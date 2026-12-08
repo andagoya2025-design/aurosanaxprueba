@@ -185,3 +185,42 @@ html.iasyn-con-marca .hero{background:var(--iasyn-degradado) !important;}
 .iasyn-recuperar summary{cursor:pointer;font-weight:700;color:#334155}
 .iasyn-recuperar ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:#475569}
 .iasyn-cons-admin{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:14px}
+
+/* ---------- AUROSANAX 07/12/2026 · Revisión premium (de IASYN 2.13.1) · SOLO ESTILO ----------
+   Franja de Configuración, etiquetas, avisos flotantes y tarjetas de números en celular
+   con los colores de la clínica. «Dashboard» NO cambia. Para deshacer: borrar este bloque. */
+/* Franja superior de Configuración/Secretaría: clara, con el color de la clínica (antes negra con amarillo). */
+body .iasyn-banner,body .auro-banner{background:linear-gradient(135deg,#fff,var(--iasyn-suave,#fff7fb)) !important;color:var(--iasyn-texto,#1f2937) !important;
+  border:1px solid rgba(var(--iasyn-c1-rgb,139,30,90),.16) !important;border-left:4px solid var(--iasyn-c1,#8b1e5a) !important;box-shadow:var(--iasyn-sombra,0 10px 28px rgba(17,24,39,.06)) !important;}
+body .iasyn-banner b,body .auro-banner b{color:var(--iasyn-c1,#8b1e5a) !important;letter-spacing:.02em;}
+body .iasyn-banner small,body .auro-banner small{color:#64748b !important;}
+/* Etiquetas de estado (antes azules): color de la clínica. */
+body .readonly-pill{background:var(--iasyn-suave,#fff7fb) !important;border-color:rgba(var(--iasyn-c1-rgb,139,30,90),.22) !important;color:var(--iasyn-c1,#8b1e5a) !important;
+  box-shadow:0 6px 16px rgba(var(--iasyn-c1-rgb,139,30,90),.08) !important;}
+/* Avisos flotantes en celular: tarjeta ancha abajo. */
+@media (max-width:576px){
+  .iasyn-pastilla{left:12px;right:12px;bottom:14px;transform:none;max-width:none;border-radius:16px;padding:12px 14px;font-size:13.5px;line-height:1.4;align-items:flex-start;}
+  .iasyn-pastilla>i{margin-top:2px;flex:0 0 auto;}
+}
+/* Tarjetas de números en celular: 2 por fila, más bajas (Dashboard, secretaría, configuración). */
+@media (max-width:576px){
+  .row:has(>[class*="col-md"]>.cardx.stat){display:flex;flex-wrap:wrap;}
+  .row>[class*="col-md"]:has(>.cardx.stat){flex:0 0 50%;max-width:50%;}
+  .row>[class*="col-md"]:has(>.cardx.stat):last-child:nth-child(odd){flex:0 0 100%;max-width:100%;}
+  body .cardx.stat{min-height:0 !important;padding:12px !important;gap:10px !important;flex-direction:column;align-items:flex-start !important;border-radius:20px !important;}
+  body .cardx.stat .stat-icon{width:36px !important;height:36px !important;border-radius:12px !important;font-size:16px;}
+  body .cardx.stat small{font-size:12px !important;line-height:1.25;}
+  body .cardx.stat h3{font-size:22px !important;margin:2px 0 0 !important;overflow-wrap:anywhere;}
+}
+/* Enlaces legales en el pie (privacidad y términos). */
+.auro-legal-enlaces{display:block;margin-top:6px;font-size:12px}
+.auro-legal-enlaces a{color:var(--iasyn-c1,#8b1e5a);font-weight:700;text-decoration:none}
+.auro-legal-enlaces a:hover{text-decoration:underline}
+/* 1.9.0 · Tarjetas de números del Dashboard: todos los números a la MISMA altura en computadora
+   (antes cada tarjeta centraba su contenido y, como unos títulos ocupan 2 líneas y otros 1, los números quedaban escalonados). */
+@media (min-width:577px){
+  body .cardx.stat{align-items:flex-start !important;}
+  body .cardx.stat .stat-icon{margin-top:2px;}
+  body .cardx.stat small{display:block;min-height:2.7em;line-height:1.35;}
+  body .cardx.stat h3{margin:4px 0 0 !important;line-height:1.1;}
+}

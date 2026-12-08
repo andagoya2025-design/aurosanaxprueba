@@ -16,14 +16,22 @@
  * 10) Lecturas que salen a la vez viajan juntas en 1 pedido (SCRIB 83)
  * NO incluye: choque de citas (AUROSANAX ya usa disponibilidad), marca blanca,
  * instalador. Para desactivar todo: quitar el <script src="iasyn-capa.js">.
+ * 1.2.0 (07/12/2026 · PAQUETE ACORDADO):
+ * 13) Sin pase no se piden datos: en las pantallas internas, si no hay sesión, las lecturas
+ *     no salen (la pantalla ya va al ingreso). Públicas: formulario de citas, resultados,
+ *     ingreso, instalador, privacidad y términos. Freno: localStorage auro_frenar_lecturas = 'no'.
+ * 14) Volver a la pantalla pedida después de ingresar (asistente comercial).
+ * 15) Actualización automática (version.json), al final del archivo.
  * ============================================================ */
 (function (w, d) {
   'use strict';
   if (w.__iasynCapa) return;
-  w.__iasynCapa = 'auro-1.1.1';
+  w.__iasynCapa = 'auro-1.2.0';
 
   var PAGINA = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   var PUBLICA = /formulariocitas|resultados|login|asistente_comercial/.test(PAGINA);
+  /* 1.2.0 · pantallas que pueden leer sin sesión (el resto espera el ingreso) */
+  var LECTURA_LIBRE = /formulariocitas|resultados|login|instalacion|privacidad|terminos/.test(PAGINA);
   var API = String(w.API_URL || (w.IASYN_CONFIG && w.IASYN_CONFIG.apiUrl) || '').trim();
   
   function txt(v) { return String(v == null ? '' : v).trim(); }
@@ -211,6 +219,31 @@
   var enCurso = {};
   var fetchNativo = w.fetch ? w.fetch.bind(w) : null;
 
+  /* ============ 13) 1.2.0 · SIN PASE NO SE PIDEN DATOS ============
+     La bitácora (23/11–07/12) mostró que al abrir el ERP sin haber entrado
+     (pestaña nueva o ícono) salían 5–7 lecturas sin pase antes de ir al ingreso.
+     Ahora esas lecturas no salen: la pantalla recibe «Ingrese de nuevo» y sigue
+     su camino al ingreso. Guardar NUNCA se frena aquí. */
+  function sinPaseNoSale() {
+    if (LECTURA_LIBRE) return false;
+    try { if (String(localStorage.getItem('auro_frenar_lecturas') || '').toLowerCase() === 'no') return false; } catch (_e) {}
+    return true;
+  }
+  function respuestaSinPase() {
+    var cuerpo = JSON.stringify({ success: false, ok: false, sesion_requerida: true, data: [], message: 'Ingrese de nuevo para ver la información.' });
+    try { return Promise.resolve(new Response(cuerpo, { status: 200, headers: { 'Content-Type': 'application/json' } })); }
+    catch (_e) { return Promise.reject(new Error('Ingrese de nuevo para ver la información.')); }
+  }
+
+  /* ============ 14) 1.2.0 · VOLVER A LA PANTALLA PEDIDA DESPUÉS DE INGRESAR ============ */
+  try {
+    var volverA = txt(sessionStorage.getItem('auro_volver_a') || '');
+    if (volverA && token() && !PUBLICA && /^[a-z0-9_\-]+\.html$/i.test(volverA) && volverA.toLowerCase() !== PAGINA) {
+      sessionStorage.removeItem('auro_volver_a');
+      w.location.replace(volverA);
+    }
+  } catch (_eV) {}
+
   /* ============ 12) 2.5.0 · LECTURAS QUE SALEN JUNTAS → 1 PEDIDO ============
      Al abrir una atención, los módulos piden decenas de lecturas casi a la vez.
      Las que salen dentro de la misma ventana corta (25 ms) se mandan juntas en
@@ -329,6 +362,7 @@
       try {
         if (metodo === 'GET' && typeof recurso === 'string') {
           var t = token();
+          if (!t && sinPaseNoSale()) return respuestaSinPase();
           if (t && !/[?&]auro_sesion=/.test(recurso)) recurso += (recurso.indexOf('?') === -1 ? '?' : '&') + 'auro_sesion=' + encodeURIComponent(t);
           var juntada = juntarLectura(recurso, opciones);
           if (juntada) return juntada;
@@ -734,4 +768,79 @@
       }, 120);
     }, true);
   });
+})(window, document);
+
+/* ============ 15) 1.2.0 · ACTUALIZACIÓN AUTOMÁTICA (como IASYN 2.15.0, adaptada a AUROSANAX) ============
+ * Mira version.json (sin caché) al abrir, al volver a la pestaña y cada 15 min.
+ * Si hay una versión más nueva:
+ *  - recién abierta la pantalla, o al volver a ella, y sin nada escrito → «✨ Actualizando…» y recarga sola (una vez por versión);
+ *  - si se escribió algo, Aura está abierta, hay una ventana abierta o se está usando → botón «Actualizar ahora» (nunca se pierde lo escrito).
+ * AUROSANAX usa ?v= con fecha en cada archivo: la recarga trae la página nueva (?v= de la página) y ella trae sus archivos nuevos.
+ * REGLA al subir: cambiar version.json + AURO_VERSION (aquí abajo) + ?v= de iasyn-capa.js en las pantallas.
+ * Numeración que sube: 1.9.0 → 1.9.1 (arreglo) → 1.10.0 (mejora).
+ * Freno: localStorage auro_actualizar_solo = 'no' (solo muestra el botón). */
+(function (w, d) {
+  'use strict';
+  var AURO_VERSION = '1.9.0';
+  w.AUROSANAX_VERSION = AURO_VERSION;
+  if (!w.fetch || w.__auroActualizador) return; w.__auroActualizador = true;
+  function mayor(a, b) {
+    var x = String(a).split('.'), y = String(b).split('.');
+    for (var i = 0; i < Math.max(x.length, y.length); i++) { var n = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0); if (n) return n > 0; }
+    return false;
+  }
+  var abierta = Date.now(), volvio = 0, escribio = false;
+  d.addEventListener('input', function (e) { if (e && e.isTrusted !== false) escribio = true; }, true);
+  function ocupado() {
+    if (escribio) return true;
+    try {
+      var p = d.getElementById('auraErpPanel'); if (p && p.classList.contains('abierto')) return true;
+      if (w.speechSynthesis && w.speechSynthesis.speaking) return true;
+      if (d.querySelector('.modal.show,.modalx.show,.modalx.open,.modalx.active,[role="dialog"][aria-modal="true"]:not([hidden])')) return true;
+    } catch (_e) {}
+    return false;
+  }
+  function soloBoton() { try { return String(localStorage.getItem('auro_actualizar_solo') || '').toLowerCase() === 'no'; } catch (_e) { return false; } }
+  function irA(v) { try { var u = new URL(w.location.href); u.searchParams.set('v', v); w.location.replace(u.toString()); } catch (e) { w.location.reload(); } }
+  function cinta(texto, boton, v) {
+    var id = 'auroVerNueva', b = d.getElementById(id);
+    if (!b) {
+      b = d.createElement(boton ? 'button' : 'div'); b.id = id; if (boton) b.type = 'button';
+      b.setAttribute('role', 'status');
+      b.style.cssText = 'position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));margin:0 auto;width:max-content;max-width:94vw;z-index:2147483000;' +
+        'border:0;border-radius:999px;padding:12px 20px;cursor:' + (boton ? 'pointer' : 'default') + ';color:#fff;' +
+        'font:700 14px/1.2 var(--iasyn-letra,Inter,system-ui,sans-serif);background:var(--iasyn-c1,#8b1e5a);' +
+        'box-shadow:0 12px 30px rgba(var(--iasyn-c1-rgb,139,30,90),.35),0 2px 6px rgba(17,24,39,.12)';
+      (d.body || d.documentElement).appendChild(b);
+    }
+    b.textContent = texto;
+    if (boton) b.onclick = function () { b.textContent = '✨ Actualizando…'; irA(v); };
+  }
+  function revisar() {
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var v = j && String(j.version || ''); if (!v || !mayor(v, AURO_VERSION)) return;
+      var clave = 'auro_recargado', ya = '';
+      try { ya = sessionStorage.getItem(clave) || ''; } catch (e) {}
+      var momento = (Date.now() - abierta < 20000) || (volvio && Date.now() - volvio < 20000);
+      if (ya === v || !momento || ocupado() || soloBoton()) { cinta('✨ Hay una versión nueva · Actualizar ahora', true, v); return; }
+      try { sessionStorage.setItem(clave, v); } catch (e) {}
+      cinta('✨ Actualizando…', false, v);
+      setTimeout(function () { irA(v); }, 700);
+    }).catch(function () {});
+  }
+  /* Versión visible arriba, junto al nombre (solo texto; no cambia nada más). */
+  function ponerVersion() {
+    try {
+      var marca = d.querySelector('.brand'); if (!marca || d.getElementById('auroVersionMarca')) return;
+      var caja = marca.querySelector(':scope > div:not(.brand-logo)') || marca;
+      var v = d.createElement('span'); v.id = 'auroVersionMarca'; v.textContent = 'v' + AURO_VERSION;
+      v.title = 'Versión del sistema AUROSANAX';
+      v.style.cssText = 'display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font:700 10.5px/1.4 var(--iasyn-letra,Inter,system-ui,sans-serif);' +
+        'letter-spacing:.03em;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.32)';
+      caja.appendChild(d.createElement('br')); caja.appendChild(v);
+    } catch (_e) {}
+  }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', ponerVersion); else ponerVersion();
+  setTimeout(revisar, 3000); setInterval(revisar, 15 * 60000);
+  d.addEventListener('visibilitychange', function () { if (!d.hidden) { volvio = Date.now(); revisar(); } });
 })(window, document);

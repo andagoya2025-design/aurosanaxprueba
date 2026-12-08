@@ -1,6 +1,11 @@
 /* ============================================================
-   AUROSANAX · aura_erp.js · 1.4.1 (05/12/2026)
+   AUROSANAX · aura_erp.js · 1.5.0 (07/12/2026)
    «Aura» · asistente de voz del ERP · SOLO LECTURA
+   1.5.0 (prueba real del usuario 07/12 22:56): 1) «¿cuántas atenciones/consultas tiene <paciente>?» → cuenta sus consultas
+     (primera, última y último diagnóstico). 2) «su consulta 1» sin nombre usa la paciente de la conversación. 3) «¿cuántas
+     consultas/atenciones he hecho este mes?» → cuenta las ATENCIONES (no las citas): hoy, ayer, esta semana, semana pasada,
+     este mes, mes pasado/anterior, un mes por su nombre, este año; «¿y el mes anterior?» sigue el tema. 4) «la consulta 1
+     de María» con María Estefanía en la conversación → se queda con ella. Voz, iPhone, Android y conversación NO se tocan.
    1.4.1 (05/12, prueba real en la principal): 1) SIN PARPADEO: Aura espera a que llegue la configuración del servidor antes
      de aparecer; si está apagada no aparece ni habla (si la configuración no llega en 10 s, aparece encendida como antes).
      2) MUÑECA QUE SE MUEVE: se arrastra con el dedo o el mouse, recuerda el lugar en ese equipo; botón ↘ la devuelve a la
@@ -44,7 +49,7 @@
 (function () {
   'use strict';
   if (window.AuraERP) return;
-  var VERSION = '1.4.1';
+  var VERSION = '1.5.0';
   var Voz = window.AsisVoz, Fe = window.AsisFechas;
   if (!Voz || !Fe || !window.AsisMotor) { console.warn('AURA ERP: falta aura_erp_base.js'); return; }
   Voz.genero('mujer');
@@ -133,6 +138,7 @@
     'estetica bioimpedancia procedimiento procedimientos seguimiento seguimientos certificado certificados recomendacion recomendaciones consentimiento consentimientos ' +
     'cirugias cirugia operaciones operada operado medicacion toma tomando familiares personales quirurgicos sintomas sintoma molestia molestias quejaba tenia vino paso pasa sentia ' +
     'anamnesia anam firmados modulo modulos ' +
+    'hecho hice hicimos atendi atendimos atendido llevo llevamos realice realizado realizadas tuve tuvimos veces anterior ano hasta ' +
     'embarazadas gestantes estan esta dar luz parir parto cerca proxima proximas proximos van tienen tiene quienes cuales cuantas cuantos lista todas todos programado programados dia').split(' '));
   function palabrasNombre(n) { return norm(n).split(' ').filter(function (w) { return w.length >= 3 && !RELLENO.has(w) && !/^\d+$/.test(w); }); }
   function tokensNombre(n) { return palabrasNombre(n).map(fon); }
@@ -423,6 +429,14 @@
     var sugs = function () { return sug(['cl-anamnesis', '¿Resumen de la anamnesis?'], ['cl-receta', '¿Tiene receta firmada?'], ['cl-dx', '¿Qué diagnóstico tiene?'], ['cl-plan', '¿Cuál es el plan?'], SUG.prox); };
     return cargarHistorial(c.id).then(function (D) {
       if (/^mod:/.test(tema)) { var md = MODS.find(function (x) { return 'mod:' + x.k === tema; }); return respModulo(c, md, num, D); }
+      if (tema === 'cuantas') { /* 1.5.0 · cuántas consultas tiene */
+        var ats = (D.atenciones || []).slice().sort(function (x, y) { return (fechaDe(x) + crudo(x, 'hora_atencion')).localeCompare(fechaDe(y) + crudo(y, 'hora_atencion')); });
+        if (!ats.length) return R('<p><b>' + esc(c.nombre) + '</b> aún no tiene consultas registradas.</p>', nom + ' aún no tiene consultas registradas.', [bFicha], sugs());
+        var ul = ats[ats.length - 1], dxu = deAtencion(D.diagnosticos, ul).map(function (d) { var k = campo(d, 'cie10', 'codigo_cie10'); return (k ? k + ' ' : '') + campo(d, 'descripcion', 'diagnostico'); }).filter(Boolean);
+        var abN = ats.filter(function (x) { return ABIERTA.test(campo(x, 'estado_atencion').toLowerCase()); }).length;
+        return R('<p><b>' + esc(c.nombre) + '</b> tiene <b>' + plural(ats.length, 'consulta', 'consultas') + '</b>.</p><ul>' + (ats.length > 1 ? '<li><b>Primera:</b> ' + esc(fechaCorta(fechaDe(ats[0]))) + '</li>' : '') + '<li><b>Última:</b> ' + esc(fechaCorta(fechaDe(ul))) + (campo(ul, 'estado_atencion') ? ' (' + esc(campo(ul, 'estado_atencion').toLowerCase()) + ')' : '') + '</li>' + (dxu.length ? '<li><b>Último diagnóstico:</b> ' + esc(corto(dxu[0], 140)) + '</li>' : '') + (abN ? '<li>📂 ' + plural(abN, 'abierta', 'abiertas') + '</li>' : '') + '</ul><p class="ae-nota">Pídeme «la consulta 1», «la 2» o «la última».</p>',
+          nom + ' tiene ' + plural(ats.length, 'consulta', 'consultas') + '. La última fue el ' + diaCorto(fechaDe(ul)) + (dxu.length ? ', con diagnóstico ' + corto(dxu[0], 90) : '') + '.', [bFicha], sugs());
+      }
       var a = elegirAtencion(D, num);
       var cab = '<p><b>' + esc(c.nombre) + '</b></p>';
       if (tema === 'receta') {
@@ -542,6 +556,44 @@
     var cand = { id: txt(c.id_paciente), nombre: nombreCita(c).toUpperCase(), doc: '' }; ctx.paciente = cand;
     return respClinico(cand, 'resumen', 0);
   }
+  /* ---------- 1.5.0 · cuántas consultas hice (atenciones, no citas) y paciente de la conversación ---------- */
+  function rangoPasado(n) {
+    var h = hoyISO(), d = new Date(), t = ' ' + n + ' ', p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+    var lunes = sumarDias(h, -((d.getDay() + 6) % 7));
+    if (/ hoy /.test(t)) return [h, h, 'hoy'];
+    if (/ ayer /.test(t)) { var y = sumarDias(h, -1); return [y, y, 'ayer']; }
+    if (/ (semana pasada|semana anterior) /.test(t)) return [sumarDias(lunes, -7), sumarDias(lunes, -1), 'la semana pasada'];
+    if (/ (esta semana|la semana) /.test(t)) return [lunes, h, 'esta semana'];
+    if (/ (mes pasado|mes anterior|ultimo mes) /.test(t)) { var a = new Date(d.getFullYear(), d.getMonth() - 1, 1), z = new Date(d.getFullYear(), d.getMonth(), 0); return [Fe.iso(a), Fe.iso(z), 'el mes pasado (' + Fe.MESES[a.getMonth()] + ')']; }
+    if (/ (este ano|el ano|en el ano|del ano) /.test(t)) return [d.getFullYear() + '-01-01', h, 'este año'];
+    for (var i = 0; i < 12; i++) { var mn = norm(Fe.MESES[i]); if (t.indexOf(' ' + mn + ' ') >= 0) { var an = i > d.getMonth() ? d.getFullYear() - 1 : d.getFullYear();
+      return [an + '-' + p2(i + 1) + '-01', Fe.iso(new Date(an, i + 1, 0)) < h ? Fe.iso(new Date(an, i + 1, 0)) : h, 'en ' + Fe.MESES[i]]; } }
+    return [d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-01', h, 'este mes'];
+  }
+  var HICE = /(he hecho|hice|hicimos|hemos hecho|atendi|atendimos|he atendido|hemos atendido|llevo|llevamos|realice|realizamos|he realizado|tuve|tuvimos|van|se hicieron|se atendieron)/;
+  function pideProductividad(n) {
+    if (!/cuant[oa]s (consultas|atenciones|pacientes)/.test(n) && !/numero de (consultas|atenciones)/.test(n)) return false;
+    if (/ (tiene|ha tenido|lleva|tuvo|le (he )?(hice|hecho)|le hicimos|vino|ha venido) /.test(' ' + n + ' ')) return false;
+    return HICE.test(n) || /(mes (pasado|anterior)|semana (pasada|anterior)|este ano|ayer)/.test(n) || /cuant[oa]s atenciones/.test(n);
+  }
+  function respProductividad(r) {
+    marcar('prod'); ctx.tema = 'prod';
+    var l = atenciones().filter(function (a) { var f = txt(a.fecha_atencion).slice(0, 10); return f >= r[0] && f <= r[1]; });
+    var fin = l.filter(function (a) { return /finaliz|cerrad/i.test(txt(a.estado_atencion)); }).length, abi = l.filter(function (a) { return ABIERTA.test(txt(a.estado_atencion).toLowerCase()); }).length;
+    var pacs = {}; l.forEach(function (a) { pacs[txt(a.id_paciente) || txt(a.nombre_paciente)] = 1; }); var np = Object.keys(pacs).length;
+    var pasado = r[1] < hoyISO(), quien = pasado ? 'hubo' : idMedicoFiltro() ? 'llevas' : (l.length === 1 ? 'va' : 'van');
+    var et = r[2], Et = mayus1(et);
+    if (!l.length) return R(Et + ' no hay consultas registradas.', Et + ' no hay consultas registradas.', [], sug(['prod-ant', '¿Y el mes anterior?'], SUG.hoy));
+    return R('<p>' + esc(Et) + ' ' + quien + ' <b>' + plural(l.length, 'consulta', 'consultas') + '</b>' + (np && np !== l.length ? ' de ' + plural(np, 'paciente', 'pacientes') : '') + '.</p><ul><li>✅ ' + plural(fin, 'finalizada', 'finalizadas') + '</li>' + (abi ? '<li>📂 ' + plural(abi, 'abierta', 'abiertas') + '</li>' : '') + '</ul><p class="ae-nota">Cuento las atenciones (consultas hechas), no las citas de la agenda.</p>',
+      Et + ' ' + quien + ' ' + plural(l.length, 'consulta', 'consultas') + (np && np !== l.length ? ', de ' + plural(np, 'paciente', 'pacientes') : '') + '. ' + plural(fin, 'finalizada', 'finalizadas') + (abi ? ' y ' + plural(abi, 'abierta', 'abiertas') : '') + '.', [], sug(['prod-ant', '¿Y el mes anterior?'], SUG.abiertas));
+  }
+  /* la paciente de la conversación si el nombre dicho le corresponde («la consulta 1 de María» hablando de María Estefanía) */
+  function esDeLaConversacion(texto) {
+    var c = ctx.paciente, q = tokensNombre(texto); if (!c || !q.length) return false;
+    var toks = c.toks || norm(c.nombre).split(' ').map(fon);
+    return q.every(function (t) { return toks.some(function (w) { return coincide(t, w) >= 1.2; }); });
+  }
+
   /* ---------- entender ---------- */
   var MOTOR = window.AsisMotor([
     { id: 'citas', p: ['que citas tengo', 'mis citas', 'agenda de hoy', 'que pacientes tengo', 'quien viene hoy', 'cuantas consultas tengo', 'turnos'], r: '' },
@@ -631,6 +683,8 @@
 
     var rango = rangoFecha(n), horaP = horaDe(n);
     var esSeguimiento = /^(y|e|y para|y el|y la|y los|y las|y de|y en|tambien|y que tal)( |$)/.test(n) || (n.split(' ').length <= 3 && !!rango);
+    /* 1.5.0 · cuántas consultas hice (atenciones) y su seguimiento «¿y el mes anterior?» */
+    if (pideProductividad(n) || (ctx.tema === 'prod' && /^(y|e|y en|y el|y la|y de)( |$)/.test(n) && /mes|semana|ano|ayer|hoy|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre/.test(n))) return respProductividad(rangoPasado(n));
     /* 3) horarios libres */
     if (LIBRES.test(n) || (esSeguimiento && ctx.tema === 'libres' && (rango || horaP))) return respLibres(rango, horaP);
     /* 4) quién sigue */
@@ -642,7 +696,9 @@
     if (!cl || cl === 'resumen' || (cl === 'receta' && !/receta/.test(n))) { var mdx = MODS.find(function (x) { return x.re.test(n); });
       if (mdx && !(cl === 'resumen' && !/antecedente|alergi|signos|vital/.test(n)) && !(cl === 'receta' && mdx.k !== 'firmados')) cl = 'mod:' + mdx.k; }
     var numA = numAtencion(n); if (!cl && numA) cl = 'atencion'; if (cl === 'resumen' && numA) cl = 'atencion';
+    if (/cuant[oa]s (atenciones|consultas|veces|controles)|numero de (atenciones|consultas)/.test(n) && !pideProductividad(n) && !/ (tengo|tenemos|hay|me tocan?|agendad[ao]s?) /.test(' ' + n + ' ')) { cl = 'cuantas'; numA = 0; }
     if (cl) { var bc = buscarPaciente(texto);
+      if (bc.lista.length > 1 && esDeLaConversacion(texto)) return respClinico(ctx.paciente, cl, numA); /* 1.5.0 */
       if (bc.lista.length === 1 && (bc.completo || bc.exacto || !ctx.paciente)) return respClinico(bc.lista[0], cl, numA);
       if (!bc.q.length && ctx.paciente) return respClinico(ctx.paciente, cl, numA);
       if (bc.lista.length > 1) { pend = { tipo: 'elegir', lista: bc.lista, que: 'cl:' + cl + ':' + numA };
@@ -659,6 +715,7 @@
       var b = buscarPaciente(texto);
       if (!b.q.length && que && ctx.paciente && (que !== 'proxima' || !(pideCitas || rango))) return respPaciente(ctx.paciente, que);
       if (b.q.length && !med) {
+        if (b.lista.length > 1 && esDeLaConversacion(texto)) return respPaciente(ctx.paciente, que || 'proxima'); /* 1.5.0 */
         if (b.lista.length === 1 && (b.completo || b.exacto)) return respPaciente(b.lista[0], que || 'proxima');
         var dicho = nombreDicho(texto);
         if (b.lista.length === 1) { pend = { tipo: 'confirmar', c: b.lista[0], que: que || 'proxima' };
