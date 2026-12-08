@@ -1,6 +1,9 @@
 /* ============================================================
-   AUROSANAX · aura_erp.js · 1.5.0 (07/12/2026) · BORRADOR (aura_erp_borrador.js)
+   AUROSANAX · aura_erp.js · 1.6.0 (08/12/2026) · BORRADOR (aura_erp_borrador.js)
    «Aura» · asistente de voz del ERP · SOLO LECTURA
+   1.6.0 (BORRADOR): 1) «¿cuántas pacientes nuevas este mes / el mes pasado / esta semana?» (por fecha de registro),
+     con seguimiento «¿y el mes pasado?». 2) «¿cuántos niños / pacientes pediátricos tengo?» (menores de 18 por fecha de
+     nacimiento). Sin lecturas nuevas al servidor. Voz, iPhone, Android y conversación NO se tocan.
    1.5.0 (prueba real del usuario 07/12 22:56): 1) «¿cuántas atenciones/consultas tiene <paciente>?» → cuenta sus consultas
      (primera, última y último diagnóstico). 2) «su consulta 1» sin nombre usa la paciente de la conversación. 3) «¿cuántas
      consultas/atenciones he hecho este mes?» → cuenta las ATENCIONES (no las citas): hoy, ayer, esta semana, semana pasada,
@@ -49,7 +52,7 @@
 (function () {
   'use strict';
   if (window.AuraERP) return;
-  var VERSION = '1.5.0';
+  var VERSION = '1.6.0';
   var Voz = window.AsisVoz, Fe = window.AsisFechas;
   if (!Voz || !Fe || !window.AsisMotor) { console.warn('AURA ERP: falta aura_erp_base.js'); return; }
   Voz.genero('mujer');
@@ -576,6 +579,26 @@
     if (/ (tiene|ha tenido|lleva|tuvo|le (he )?(hice|hecho)|le hicimos|vino|ha venido) /.test(' ' + n + ' ')) return false;
     return HICE.test(n) || /(mes (pasado|anterior)|semana (pasada|anterior)|este ano|ayer)/.test(n) || /cuant[oa]s atenciones/.test(n);
   }
+  /* 1.6.0 · pacientes nuevas por período (fecha de registro) y niños registrados: lee la lista que ya está en la página */
+  /* fecha de la hoja en cualquier forma («2026-05-30», «30/5/2026 11:22:32», fecha completa) → «2026-05-30» */
+  function isoDe(v) { var t = txt(v); if (!t) return ''; var m;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(t.slice(0, 10)) && !/T\d/.test(t)) return t.slice(0, 10);
+    if ((m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) return m[3] + '-' + (m[2].length < 2 ? '0' : '') + m[2] + '-' + (m[1].length < 2 ? '0' : '') + m[1];
+    var d = new Date(t); return isNaN(d) ? '' : Fe.iso(d); }
+  function respNuevos(r) {
+    marcar('nuevos'); ctx.tema = 'nuevos';
+    var l = pacientes().filter(function (x) { var f = isoDe(x.fecha_registro || x.creado_en); return f && f >= r[0] && f <= r[1]; });
+    var et = r[2], Et = mayus1(et), pasado = r[1] < hoyISO();
+    if (!l.length) return R(Et + ' no hay pacientes nuevas registradas.', Et + ' no hay pacientes nuevas registradas.', [], sug(['nuevos-ant', '¿Y el mes pasado?'], SUG.hoy));
+    var nombres = l.slice(0, 5).map(function (x) { return esc(nombrePac(x)); });
+    return R('<p>' + esc(Et) + ' ' + (pasado ? 'se registraron' : (l.length === 1 ? 'se registró' : 'se registraron')) + ' <b>' + plural(l.length, 'paciente nueva', 'pacientes nuevas') + '</b>.</p>' + (nombres.length ? '<ul>' + nombres.map(function (n) { return '<li>' + n + '</li>'; }).join('') + (l.length > 5 ? '<li>…</li>' : '') + '</ul>' : '') + '<p class="ae-nota">Cuento por la fecha de registro de la paciente.</p>',
+      Et + ' ' + (l.length === 1 ? 'se registró una paciente nueva.' : 'se registraron ' + l.length + ' pacientes nuevas.'), [], sug(['nuevos-ant', '¿Y el mes pasado?'], SUG.abiertas));
+  }
+  function respNinos() {
+    marcar('ninos'); ctx.tema = 'ninos'; var h = hoyISO();
+    var l = pacientes().filter(function (x) { var f = isoDe(x.fecha_nacimiento); if (!f) return false; var a = Number(h.slice(0, 4)) - Number(f.slice(0, 4)) - (h.slice(5) < f.slice(5) ? 1 : 0); return a >= 0 && a < 18; });
+    return R('Tienes <b>' + plural(l.length, 'paciente menor de 18 años', 'pacientes menores de 18 años') + '</b> registrados.', 'Tienes ' + plural(l.length, 'paciente menor de 18 años', 'pacientes menores de 18 años') + '.', [], sug(SUG.hoy));
+  }
   function respProductividad(r) {
     marcar('prod'); ctx.tema = 'prod';
     var l = atenciones().filter(function (a) { var f = txt(a.fecha_atencion).slice(0, 10); return f >= r[0] && f <= r[1]; });
@@ -677,8 +700,11 @@
     if (/que hora es/.test(n)) { var hm = ahoraHM(); return R('Son las <b>' + hm + '</b>.', 'Son las ' + horaSola(hm) + '.', [], []); }
     if (/que (dia|fecha) es (hoy)?|a cuanto estamos|que dia estamos/.test(n)) return R('Hoy es <b>' + esc(diaBonito(hoyISO()).replace(/^hoy, /, '')) + ' de ' + Fe.MESES[new Date().getMonth()] + '</b>.', 'Hoy es ' + diaBonito(hoyISO()).replace(/^hoy, /, '') + '.', [], sug(SUG.hoy));
     if (/formulario|enlace|link|pagina de citas|como (agendan|reservan|sacan cita)|donde (agendan|reservan)/.test(n) && !/paciente /.test(n)) return respFormulario();
+    /* 1.6.0 · pacientes nuevas por período y niños */
+    if ((/(pacientes?|personas) nuev[oa]s|nuev[oa]s pacientes|cuant[oa]s nuev[oa]s/.test(n) && /cuant|numero|hay|tengo|tenemos|tuve|tuvimos|llegaron|vinieron|entraron|registr/.test(n) && !/como (registro|registrar|creo|crear|agrego|agregar|ingreso|ingresar)/.test(n)) || (ctx.tema === 'nuevos' && /^(y|e|y en|y el|y la|y de)( |$)/.test(n) && /mes|semana|ano|ayer|hoy|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre/.test(n))) return respNuevos(rangoPasado(n));
+    if (/cuant[oa]s (ninos|ninas|nenes|bebes|menores)|pacientes (pediatricos|de pediatria|menores de edad)|cuant[oa]s pacientes (ninos|menores)/.test(n)) return respNinos();
     if (/cuant[oa]s pacientes (tengo|hay|registrad)|total de pacientes|numero de pacientes/.test(n)) { marcar('pacs');
-      var P = pacientes(), mes = hoyISO().slice(0, 7), nuevos = P.filter(function (x) { return txt(x.fecha_registro || x.creado_en).slice(0, 7) === mes; }).length;
+      var P = pacientes(), mes = hoyISO().slice(0, 7), nuevos = P.filter(function (x) { return isoDe(x.fecha_registro || x.creado_en).slice(0, 7) === mes; }).length;
       return R('Tienes <b>' + plural(P.length, 'paciente registrado', 'pacientes registrados') + '</b>' + (nuevos ? ', ' + plural(nuevos, 'nuevo', 'nuevos') + ' este mes' : '') + '.', 'Tienes ' + plural(P.length, 'paciente registrado', 'pacientes registrados') + (nuevos ? ', ' + nuevos + ' nuevos este mes' : '') + '.', [{ t: 'Ir a Pacientes', f: function () { ir('pacientes'); } }], sug(SUG.hoy, SUG.abiertas)); }
 
     var rango = rangoFecha(n), horaP = horaDe(n);
