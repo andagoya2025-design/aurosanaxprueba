@@ -777,11 +777,11 @@
  *  - si se escribió algo, Aura está abierta, hay una ventana abierta o se está usando → botón «Actualizar ahora» (nunca se pierde lo escrito).
  * AUROSANAX usa ?v= con fecha en cada archivo: la recarga trae la página nueva (?v= de la página) y ella trae sus archivos nuevos.
  * REGLA al subir: cambiar version.json + AURO_VERSION (aquí abajo) + ?v= de iasyn-capa.js en las pantallas.
- * Numeración que sube: 1.9.0 → 1.9.1 (arreglo) → 1.10.0 (mejora) → 1.11.0 (08/12: Aura 1.7.0, BI-RADS 4/5 sin biopsia).
+ * Numeración que sube: 1.9.0 → 1.9.1 (arreglo) → 1.10.0 (mejora) → 1.11.0 (08/12: Aura 1.7.0, BI-RADS 4/5 sin biopsia) → 1.11.1 (número del script visible).
  * Freno: localStorage auro_actualizar_solo = 'no' (solo muestra el botón). */
 (function (w, d) {
   'use strict';
-  var AURO_VERSION = '1.11.0';
+  var AURO_VERSION = '1.11.1';
   w.AUROSANAX_VERSION = AURO_VERSION;
   if (!w.fetch || w.__auroActualizador) return; w.__auroActualizador = true;
   function mayor(a, b) {
@@ -838,7 +838,26 @@
       v.style.cssText = 'display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font:700 10.5px/1.4 var(--iasyn-letra,Inter,system-ui,sans-serif);' +
         'letter-spacing:.03em;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.32)';
       caja.appendChild(d.createElement('br')); caja.appendChild(v);
+      ponerScript(v);
     } catch (_e) {}
+  }
+  /* 1.11.1 · Número del script junto a la versión: «v1.11.1 · Script 95» (pregunta pública auroScriptVersion,
+     1 vez por pestaña; si el script es viejo y no responde, no se muestra nada). */
+  function ponerScript(v) {
+    if (/formulariocitas|resultados/i.test(location.pathname)) return; /* pantallas de pacientes: sin número del script */
+    var clave = 'auro_scrib_numero';
+    function pintar(n) { if (n) { v.textContent = 'v' + AURO_VERSION + ' · Script ' + n; v.title = 'Versión del sistema AUROSANAX · número del script (SCRIB) que está trabajando'; } }
+    try { var g = sessionStorage.getItem(clave); if (g) { pintar(g); return; } } catch (_e) {}
+    setTimeout(function () {
+      var api = String(w.API_URL || (w.AUROSANAX_CONFIG && w.AUROSANAX_CONFIG.API_URL) || (w.IASYN_CONFIG && w.IASYN_CONFIG.apiUrl) || '').trim();
+      if (!api) return;
+      fetch(api + (api.indexOf('?') === -1 ? '?' : '&') + 'accion=auroScriptVersion&t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        var n = j && j.success && parseInt(j.scrib, 10);
+        if (!n) return;
+        try { sessionStorage.setItem(clave, String(n)); } catch (_e) {}
+        pintar(String(n));
+      }).catch(function () {});
+    }, 2500);
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', ponerVersion); else ponerVersion();
   setTimeout(revisar, 3000); setInterval(revisar, 15 * 60000);
