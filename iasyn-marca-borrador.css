@@ -216,3 +216,11 @@ body .readonly-pill{background:var(--iasyn-suave,#fff7fb) !important;border-colo
 .auro-legal-enlaces{display:block;margin-top:6px;font-size:12px}
 .auro-legal-enlaces a{color:var(--iasyn-c1,#8b1e5a);font-weight:700;text-decoration:none}
 .auro-legal-enlaces a:hover{text-decoration:underline}
+/* 1.9.0 · Tarjetas de números del Dashboard: todos los números a la MISMA altura en computadora
+   (antes cada tarjeta centraba su contenido y, como unos títulos ocupan 2 líneas y otros 1, los números quedaban escalonados). */
+@media (min-width:577px){
+  body .cardx.stat{align-items:flex-start !important;}
+  body .cardx.stat .stat-icon{margin-top:2px;}
+  body .cardx.stat small{display:block;min-height:2.7em;line-height:1.35;}
+  body .cardx.stat h3{margin:4px 0 0 !important;line-height:1.1;}
+}
