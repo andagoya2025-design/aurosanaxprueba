@@ -1,6 +1,9 @@
 /* ============================================================
-   AUROSANAX · aura_erp.js · 1.6.0 (08/12/2026) · BORRADOR (aura_erp_borrador.js)
+   AUROSANAX · aura_erp.js · 1.7.0 (08/12/2026) · BORRADOR (aura_erp_borrador.js)
    «Aura» · asistente de voz del ERP · SOLO LECTURA
+   1.7.0: «¿qué pacientes tienen BI-RADS 4 o 5 sin biopsia?» → lista (lectura nueva del SCRIB 95,
+     listarMastologiaBiradsSinBiopsia, solo con sesión y solo al preguntar). Si el script aún no la tiene, lo dice
+     con calma. Voz, iPhone, Android y conversación NO se tocan.
    1.6.0 (BORRADOR): 1) «¿cuántas pacientes nuevas este mes / el mes pasado / esta semana?» (por fecha de registro),
      con seguimiento «¿y el mes pasado?». 2) «¿cuántos niños / pacientes pediátricos tengo?» (menores de 18 por fecha de
      nacimiento). Sin lecturas nuevas al servidor. Voz, iPhone, Android y conversación NO se tocan.
@@ -52,7 +55,7 @@
 (function () {
   'use strict';
   if (window.AuraERP) return;
-  var VERSION = '1.6.0';
+  var VERSION = '1.7.0';
   var Voz = window.AsisVoz, Fe = window.AsisFechas;
   if (!Voz || !Fe || !window.AsisMotor) { console.warn('AURA ERP: falta aura_erp_base.js'); return; }
   Voz.genero('mujer');
@@ -538,6 +541,24 @@
         'Hay ' + plural(l.length, 'embarazada', 'embarazadas') + ' cerca de la fecha probable de parto. La primera, ' + titulo(l[0].nombre) + ', el ' + diaCorto(l[0].fpp) + '.', [], sug(['controles', '¿Quién tiene control esta semana?'], SUG.hoy));
     }).catch(function () { return R('No pude leer la lista de obstetricia ahora. Prueba otra vez en un momento.', 'No pude leer la lista de obstetricia ahora.', [], []); });
   }
+  /* 1.7.0 · BI-RADS 4/5 sin biopsia (lectura del SCRIB 95, solo al preguntar) */
+  var memoBir = null, memoBirT = 0;
+  function cargarBirads() { if (memoBir && Date.now() - memoBirT < 120000) return Promise.resolve(memoBir);
+    return fetch(api() + '?accion=listarMastologiaBiradsSinBiopsia&t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) { if (d && d.success && Array.isArray(d.data)) { memoBir = d; memoBirT = Date.now(); } return d || {}; }); }
+  function respBirads() {
+    marcar('birads'); ctx.tema = 'birads'; privada = true;
+    return cargarBirads().then(function (d) {
+      if (d && d.sesion_requerida) return R('Para ver esa lista necesito que la sesión esté activa. Vuelve a ingresar y pregúntame otra vez.', 'Necesito que vuelvas a ingresar para ver esa lista.', [], []);
+      if (!d || !d.success || !Array.isArray(d.data)) return R('Esa lista necesita el script nuevo (SCRIB 95). Cuando lo pegues, te la doy.', 'Esa lista necesita el script nuevo. Cuando lo pegues, te la doy.', [], []);
+      var l = d.data;
+      if (!l.length) return R(d.hoja === false ? 'Todavía no hay registros de Mastología.' : '✅ No hay pacientes con BI-RADS 4 o 5 sin biopsia registrada.', d.hoja === false ? 'Todavía no hay registros de Mastología.' : 'No hay pacientes con BI-RADS 4 o 5 sin biopsia registrada.', [], []);
+      return R('<p><b>' + plural(l.length, 'paciente', 'pacientes') + '</b> con BI-RADS 4 o 5 <b>sin biopsia registrada</b>:</p><ul>' + l.slice(0, 12).map(function (x) {
+          var p = pacPorId(x.id_paciente), nom = (p ? nombrePac(p) : txt(x.nombre_paciente)).toUpperCase();
+          return '<li><b>BI-RADS ' + esc(txt(x.birads).replace(/^BI-?RADS\s*/i, '')) + '</b> · ' + esc(nom) + (x.fecha_atencion ? ' · ' + esc(fechaCorta(x.fecha_atencion)) : '') + '</li>'; }).join('') + '</ul><p class="ae-nota">Es lo anotado en Mastología. Si la biopsia se hizo, regístrala en su consulta y deja de salir aquí.</p>',
+        'Hay ' + plural(l.length, 'paciente', 'pacientes') + ' con BI-RADS 4 o 5 sin biopsia registrada. ' + l.slice(0, 2).map(function (x) { var p = pacPorId(x.id_paciente); return titulo(p ? nombrePac(p) : x.nombre_paciente) + ', BI-RADS ' + txt(x.birads).replace(/^BI-?RADS\s*/i, ''); }).join('; ') + '.', [], []);
+    }).catch(function () { return R('No pude leer la lista de Mastología ahora. Prueba otra vez en un momento.', 'No pude leer la lista de Mastología ahora.', [], []); });
+  }
   var PANTALLAS = [[/agenda|citas/, 'agenda', 'la agenda'], [/pacientes/, 'pacientes', 'Pacientes'], [/configuracion|ajustes/, 'configuracion', 'Configuración'], [/inicio|dashboard|tablero|principal/, 'dashboard', 'el inicio']];
   function respAbrir(n, texto) {
     var resto = n.replace(/^(abre|abreme|abrir|muestrame|llevame a|ve a|vamos a|ir a|pasa a)( la| el| los| las)? /, '');
@@ -696,7 +717,7 @@
     if (/que debo saber de (la|el) (que|quien) sigue|preparame (la|el) siguiente|preparar (la|el) siguiente|antes de que entre|(la|el) que sigue que tiene|datos de (la|el) siguiente/.test(n)) return respPrepara();
     if (/control(es)? (de|para|esta|la)|quien(es)? (tiene|tienen) control|proximos controles/.test(n) && !/ultimo control|proximo control de /.test(n) && !tokensNombre(texto).length) return respControles(rangoFecha(n));
     if (/dar a luz|por parir|fecha probable de parto|cerca (de|del) parto|embarazadas/.test(n) && !tokensNombre(texto).length) return respFPP(/semana/.test(n) ? 7 : 30);
-    if (/birads|bi rads/.test(n) && /(sin|falta|pendiente).{0,15}biopsia|todas|cuales pacientes|que pacientes/.test(n)) return R('Por ahora puedo decirte el BI-RADS de una paciente («¿tiene mastología Rosa Pérez?»). La lista de todas las pacientes con BI-RADS 4 o 5 sin biopsia necesita una lectura nueva en el script: quedó anotada.', 'Por ahora puedo decirte el BI-RADS de una paciente. La lista completa necesita una mejora en el script; quedó anotada.', [], []);
+    if (/birads|bi rads/.test(n) && /(sin|falta|pendiente|no tiene|no tienen).{0,20}biopsia|todas|cuales pacientes|que pacientes|quien(es)? tiene|cuant[oa]s pacientes|lista de/.test(n)) return respBirads();
     if (/que hora es/.test(n)) { var hm = ahoraHM(); return R('Son las <b>' + hm + '</b>.', 'Son las ' + horaSola(hm) + '.', [], []); }
     if (/que (dia|fecha) es (hoy)?|a cuanto estamos|que dia estamos/.test(n)) return R('Hoy es <b>' + esc(diaBonito(hoyISO()).replace(/^hoy, /, '')) + ' de ' + Fe.MESES[new Date().getMonth()] + '</b>.', 'Hoy es ' + diaBonito(hoyISO()).replace(/^hoy, /, '') + '.', [], sug(SUG.hoy));
     if (/formulario|enlace|link|pagina de citas|como (agendan|reservan|sacan cita)|donde (agendan|reservan)/.test(n) && !/paciente /.test(n)) return respFormulario();
