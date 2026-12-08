@@ -1,6 +1,10 @@
 /* ============================================================
-   AUROSANAX · aura_erp.js · 1.7.0 (08/12/2026)
+   AUROSANAX · aura_erp.js · 1.8.0 (08/12/2026)
    «Aura» · asistente de voz del ERP · SOLO LECTURA
+   1.8.0: MÁS RÁPIDA. 1) Las lecturas de Aura van con «aura=1» y el SCRIB 96 las guarda ~2 min en la memoria
+     temporal de Google (se borra al guardar cualquier cosa). 2) Al tocar la muñeca, Aura adelanta la lectura de la
+     paciente abierta en Historia y de la siguiente de la agenda. 3) Nombres repetidos POR VOZ: «1, María Pérez,
+     cédula terminada en 5678». Voz, escuchar, iPhone, Android y conversación NO se tocan.
    1.7.0: «¿qué pacientes tienen BI-RADS 4 o 5 sin biopsia?» → lista (lectura nueva del SCRIB 95,
      listarMastologiaBiradsSinBiopsia, solo con sesión y solo al preguntar). Si el script aún no la tiene, lo dice
      con calma. Voz, iPhone, Android y conversación NO se tocan.
@@ -55,7 +59,7 @@
 (function () {
   'use strict';
   if (window.AuraERP) return;
-  var VERSION = '1.7.0';
+  var VERSION = '1.8.0';
   var Voz = window.AsisVoz, Fe = window.AsisFechas;
   if (!Voz || !Fe || !window.AsisMotor) { console.warn('AURA ERP: falta aura_erp_base.js'); return; }
   Voz.genero('mujer');
@@ -311,7 +315,7 @@
   function cargarHistorial(id) {
     var m = memoHist[id]; if (m && Date.now() - m.t < 120000) return Promise.resolve(m.d);
     lecturasHist++;
-    return fetch(api() + '?accion=iasynHistorialPaciente&id_paciente=' + encodeURIComponent(id) + '&t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    return fetch(api() + '?accion=iasynHistorialPaciente&aura=1&id_paciente=' + encodeURIComponent(id) + '&t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { if (!j || j.success !== true || !j.datos) throw new Error((j && j.message) || 'respuesta no válida'); memoHist[id] = { t: Date.now(), d: j.datos }; return j.datos; });
   }
   /* 1.3.0 · NUNCA CÓDIGO EN PANTALLA: traduce JSON y formatos internos a frases; quita HTML, «undefined», ids */
@@ -526,7 +530,7 @@
   }
   var memoObs = null, memoObsT = 0, lecturasObs = 0;
   function cargarObstetricia() { if (memoObs && Date.now() - memoObsT < 120000) return Promise.resolve(memoObs); lecturasObs++;
-    return fetch(api() + '?accion=listarObstetricia&t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    return fetch(api() + '?accion=listarObstetricia&aura=1&t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (d) { memoObs = Array.isArray(d) ? d : (d && Array.isArray(d.data) ? d.data : []); memoObsT = Date.now(); return memoObs; }); }
   function respFPP(dias) {
     marcar('fpp'); ctx.tema = 'fpp'; privada = true; dias = dias || 30;
@@ -544,7 +548,7 @@
   /* 1.7.0 · BI-RADS 4/5 sin biopsia (lectura del SCRIB 95, solo al preguntar) */
   var memoBir = null, memoBirT = 0;
   function cargarBirads() { if (memoBir && Date.now() - memoBirT < 120000) return Promise.resolve(memoBir);
-    return fetch(api() + '?accion=listarMastologiaBiradsSinBiopsia&t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    return fetch(api() + '?accion=listarMastologiaBiradsSinBiopsia&aura=1&t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (d) { if (d && d.success && Array.isArray(d.data)) { memoBir = d; memoBirT = Date.now(); } return d || {}; }); }
   function respBirads() {
     marcar('birads'); ctx.tema = 'birads'; privada = true;
@@ -749,7 +753,7 @@
       if (bc.lista.length === 1 && (bc.completo || bc.exacto || !ctx.paciente)) return respClinico(bc.lista[0], cl, numA);
       if (!bc.q.length && ctx.paciente) return respClinico(ctx.paciente, cl, numA);
       if (bc.lista.length > 1) { pend = { tipo: 'elegir', lista: bc.lista, que: 'cl:' + cl + ':' + numA };
-        return R('¿De cuál paciente? ', '¿De cuál paciente? ' + bc.lista.map(function (c, i) { return (i + 1) + ', ' + titulo(c.nombre); }).join('. ') + '.', bc.lista.map(function (c) { return { t: c.nombre + (c.doc ? ' …' + c.doc.slice(-4) : ''), f: function () { pend = null; mostrar(respClinico(c, cl, numA)); } }; }), []); }
+        return R('¿De cuál paciente? ', '¿De cuál paciente? ' + bc.lista.map(function (c, i) { return vozOpcion(c, i); }).join('. ') + '.', bc.lista.map(function (c) { return { t: c.nombre + (c.doc ? ' …' + c.doc.slice(-4) : ''), f: function () { pend = null; mostrar(respClinico(c, cl, numA)); } }; }), []); }
       if (ctx.paciente && !bc.lista.length) return respClinico(ctx.paciente, cl, numA);
       return R('¿De qué paciente? Dime su nombre, por ejemplo: «' + (cl === 'receta' ? 'receta firmada de' : cl === 'anamnesis' ? 'resumen de la anamnesis de' : 'la consulta 2 de') + ' Rosa Pérez».', '¿De qué paciente? Dime su nombre.', [], []); }
     var que = /telefono|numero|celular|whatsapp|contacto/.test(n) ? 'tel' : /edad|anos tiene|cumple|nacio|fecha de nacimiento/.test(n) ? 'edad' : /cedula|documento/.test(n) ? 'cedula'
@@ -770,7 +774,7 @@
             [{ t: '✅ Sí', f: function () { responder('sí'); } }, { t: '❌ No', f: function () { responder('no'); } }], []); }
         if (b.lista.length > 1) { pend = { tipo: 'elegir', lista: b.lista, que: que || 'proxima' };
           var cab = b.completo ? 'Encontré ' + b.lista.length + ' pacientes parecidas. ¿Cuál?' : 'No encontré a <b>' + esc(dicho) + '</b>. ¿Será alguna de estas?';
-          return R(cab, (b.completo ? 'Encontré ' + b.lista.length + ' pacientes parecidas. ¿Cuál?' : 'No encontré a ' + titulo(dicho) + '. ¿Será alguna de estas?') + ' ' + b.lista.map(function (c, i) { return (i + 1) + ', ' + titulo(c.nombre); }).join('. ') + '.',
+          return R(cab, (b.completo ? 'Encontré ' + b.lista.length + ' pacientes parecidas. ¿Cuál?' : 'No encontré a ' + titulo(dicho) + '. ¿Será alguna de estas?') + ' ' + b.lista.map(function (c, i) { return vozOpcion(c, i); }).join('. ') + '.',
             b.lista.map(function (c) { return { t: c.nombre + (c.doc ? ' …' + c.doc.slice(-4) : ''), f: function () { pend = null; mostrar(respPaciente(c, que || 'proxima')); } }; }), []); }
         if (que) return R('No encontré a <b>' + esc(dicho) + '</b>. Dime el nombre y el apellido, o búscala en Pacientes.', 'No encontré a ' + titulo(dicho) + '. Dime el nombre y el apellido.', [{ t: 'Ir a Pacientes', f: function () { ir('pacientes'); } }], sug(SUG.hoy));
       }
@@ -1014,7 +1018,26 @@
     setInterval(actualizarVisible, 1500);
     var o = window.showScreen; if (typeof o === 'function' && !o.__auraErp) { var w = function (id) { var r = o.apply(this, arguments); if (id === 'configuracion') setTimeout(pintarCfg, 80); return r; }; w.__auraErp = true; window.showScreen = w; }
   }
-  window.AuraERP = { version: VERSION, preguntar: function (t) { return preguntar(t); }, abrir: function () { abrir(); }, cerrar: function () { cerrar(); }, _buscarPaciente: buscarPaciente,
+  /* 1.8.0 · nombres repetidos por voz: «1, María Pérez, cédula terminada en 5678» */
+  function vozOpcion(c, i) {
+    var d = txt(c && c.doc).replace(/\D/g, '');
+    return (i + 1) + ', ' + titulo(c.nombre) + (d.length >= 4 ? ', cédula terminada en ' + d.slice(-4).split('').join(' ') : '');
+  }
+  /* 1.8.0 · adelantar: al tocar la muñeca, leer ya la paciente abierta en Historia y la siguiente de hoy (solo lectura) */
+  var adelantado = 0;
+  function adelantar() {
+    try {
+      if (Date.now() - adelantado < 60000 || !conSesion()) return; adelantado = Date.now();
+      var ids = [], sel = document.getElementById('hcPacienteSelect');
+      if (sel && txt(sel.value)) ids.push(txt(sel.value));
+      var ya = ahoraHM(), l = citasHoy().filter(function (c) { return !/atendid/.test(estadoCita(c)) && txt(c.id_paciente); });
+      var sig = l.find(function (x) { return horaInicio(x.hora_deseada) >= ya; }) || l[0];
+      if (sig && ids.indexOf(txt(sig.id_paciente)) === -1) ids.push(txt(sig.id_paciente));
+      ids.slice(0, 2).forEach(function (id, k) { setTimeout(function () { cargarHistorial(id).catch(function () {}); }, 300 + k * 400); });
+    } catch (_) {}
+  }
+  document.addEventListener('pointerdown', function (e) { if (e.target && e.target.closest && e.target.closest('#auraErpBtn')) adelantar(); }, true);
+  window.AuraERP = { version: VERSION, _adelantar: adelantar, _vozOpcion: function (c, i) { return vozOpcion(c, i); }, preguntar: function (t) { return preguntar(t); }, abrir: function () { abrir(); }, cerrar: function () { cerrar(); }, _buscarPaciente: buscarPaciente,
     _lecturasLibres: function () { return lecturasLibres; }, _lecturasHist: function () { return lecturasHist; }, _lecturasObs: function () { return lecturasObs; }, _visible: function () { return !!(btn && btn.classList.contains('ve')); }, _conversando: function () { return conversando; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();

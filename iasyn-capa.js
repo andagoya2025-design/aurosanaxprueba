@@ -777,11 +777,11 @@
  *  - si se escribió algo, Aura está abierta, hay una ventana abierta o se está usando → botón «Actualizar ahora» (nunca se pierde lo escrito).
  * AUROSANAX usa ?v= con fecha en cada archivo: la recarga trae la página nueva (?v= de la página) y ella trae sus archivos nuevos.
  * REGLA al subir: cambiar version.json + AURO_VERSION (aquí abajo) + ?v= de iasyn-capa.js en las pantallas.
- * Numeración que sube: 1.9.0 → 1.9.1 (arreglo) → 1.10.0 (mejora) → 1.11.0 (08/12: Aura 1.7.0, BI-RADS 4/5 sin biopsia) → 1.11.1 (número del script visible).
+ * Numeración que sube: 1.9.0 → 1.9.1 (arreglo) → 1.10.0 (mejora) → 1.11.0 (08/12: Aura 1.7.0, BI-RADS 4/5 sin biopsia) → 1.11.1 (número del script visible) → 1.12.0 (Aura 1.8.0 más rápida).
  * Freno: localStorage auro_actualizar_solo = 'no' (solo muestra el botón). */
 (function (w, d) {
   'use strict';
-  var AURO_VERSION = '1.11.1';
+  var AURO_VERSION = '1.12.0';
   w.AUROSANAX_VERSION = AURO_VERSION;
   if (!w.fetch || w.__auroActualizador) return; w.__auroActualizador = true;
   function mayor(a, b) {
