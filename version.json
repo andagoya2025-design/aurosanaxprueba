@@ -1,5 +1,5 @@
 {
- "version": "1.12.0",
+ "version": "1.12.1",
  "fecha": "2026-12-08",
  "nota": "Al subir una versión: cambiar aquí, AURO_VERSION en iasyn-capa.js (1.9.1 arreglo, 1.10.0 mejora) y ?v= de iasyn-capa.js en las pantallas."
 }

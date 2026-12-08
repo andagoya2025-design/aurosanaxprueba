@@ -777,11 +777,11 @@
  *  - si se escribió algo, Aura está abierta, hay una ventana abierta o se está usando → botón «Actualizar ahora» (nunca se pierde lo escrito).
  * AUROSANAX usa ?v= con fecha en cada archivo: la recarga trae la página nueva (?v= de la página) y ella trae sus archivos nuevos.
  * REGLA al subir: cambiar version.json + AURO_VERSION (aquí abajo) + ?v= de iasyn-capa.js en las pantallas.
- * Numeración que sube: 1.9.0 → 1.9.1 (arreglo) → 1.10.0 (mejora) → 1.11.0 (08/12: Aura 1.7.0, BI-RADS 4/5 sin biopsia) → 1.11.1 (número del script visible) → 1.12.0 (Aura 1.8.0 más rápida).
+ * Numeración que sube: 1.9.0 → 1.9.1 (arreglo) → 1.10.0 (mejora) → 1.11.0 (08/12: Aura 1.7.0, BI-RADS 4/5 sin biopsia) → 1.11.1 (número del script visible) → 1.12.0 (Aura 1.8.0 más rápida) → 1.12.1 (Aura sigue en la misma consulta; «Cloud» en vez de «Script»).
  * Freno: localStorage auro_actualizar_solo = 'no' (solo muestra el botón). */
 (function (w, d) {
   'use strict';
-  var AURO_VERSION = '1.12.0';
+  var AURO_VERSION = '1.12.1';
   w.AUROSANAX_VERSION = AURO_VERSION;
   if (!w.fetch || w.__auroActualizador) return; w.__auroActualizador = true;
   function mayor(a, b) {
@@ -841,12 +841,16 @@
       ponerScript(v);
     } catch (_e) {}
   }
-  /* 1.11.1 · Número del script junto a la versión: «v1.11.1 · Script 95» (pregunta pública auroScriptVersion,
+  /* 1.11.1 · Número del script junto a la versión. 1.12.1: se muestra como «v1.12.1 · Cloud 96» (pedido del usuario: nunca la palabra «script» en pantalla) (pregunta pública auroScriptVersion,
      1 vez por pestaña; si el script es viejo y no responde, no se muestra nada). */
   function ponerScript(v) {
     if (/formulariocitas|resultados/i.test(location.pathname)) return; /* pantallas de pacientes: sin número del script */
+    /* 1.12.1 · solo el ADMINISTRADOR ve «· Cloud NN»; médicos, secretaría y la pantalla de ingreso ven solo la versión */
+    var rol = '';
+    try { var u = JSON.parse(sessionStorage.getItem('aurosanax_seguridad_usuario') || sessionStorage.getItem('aurosanax_seguridad_sesion') || '{}'); rol = String((u && u.rol) || '').toUpperCase(); } catch (_eR) {}
+    if (rol !== 'ADMINISTRADOR') return;
     var clave = 'auro_scrib_numero';
-    function pintar(n) { if (n) { v.textContent = 'v' + AURO_VERSION + ' · Script ' + n; v.title = 'Versión del sistema AUROSANAX · número del script (SCRIB) que está trabajando'; } }
+    function pintar(n) { if (n) { v.textContent = 'v' + AURO_VERSION + ' · Cloud ' + n; v.title = 'Versión del sistema AUROSANAX · Cloud ' + n; } }
     try { var g = sessionStorage.getItem(clave); if (g) { pintar(g); return; } } catch (_e) {}
     setTimeout(function () {
       var api = String(w.API_URL || (w.AUROSANAX_CONFIG && w.AUROSANAX_CONFIG.API_URL) || (w.IASYN_CONFIG && w.IASYN_CONFIG.apiUrl) || '').trim();

@@ -1,6 +1,9 @@
 /* ============================================================
-   AUROSANAX · aura_erp.js · 1.8.0 (08/12/2026)
+   AUROSANAX · aura_erp.js · 1.8.1 (08/12/2026)
    «Aura» · asistente de voz del ERP · SOLO LECTURA
+   1.8.1 (prueba real del usuario 08/12 11:13): después de «¿y la consulta 1?», las preguntas siguientes sin nombre
+     («¿y motivo?», «¿y la receta?», «¿y el diagnóstico?», «¿y el plan?») siguen en ESA consulta (antes saltaban a la última).
+     «la última receta» o nombrar otra paciente vuelve a empezar.
    1.8.0: MÁS RÁPIDA. 1) Las lecturas de Aura van con «aura=1» y el SCRIB 96 las guarda ~2 min en la memoria
      temporal de Google (se borra al guardar cualquier cosa). 2) Al tocar la muñeca, Aura adelanta la lectura de la
      paciente abierta en Historia y de la siguiente de la agenda. 3) Nombres repetidos POR VOZ: «1, María Pérez,
@@ -59,7 +62,7 @@
 (function () {
   'use strict';
   if (window.AuraERP) return;
-  var VERSION = '1.8.0';
+  var VERSION = '1.8.1';
   var Voz = window.AsisVoz, Fe = window.AsisFechas;
   if (!Voz || !Fe || !window.AsisMotor) { console.warn('AURA ERP: falta aura_erp_base.js'); return; }
   Voz.genero('mujer');
@@ -434,6 +437,7 @@
   function respClinico(c, tema, num) {
     privada = true;
     ctx.tema = 'paciente'; ctx.paciente = c; marcar('cl-' + tema);
+    ctx.num = tema === 'cuantas' ? 0 : (num || 0); ctx.numPac = c.id || ''; /* 1.8.1 · recordar la consulta de la que se habla */
     if (!c.id) return R('<b>' + esc(c.nombre) + '</b> aún no tiene ficha (vino por la web), así que no tiene historia clínica.', titulo(c.nombre) + ' aún no tiene historia clínica.', [], []);
     var nom = titulo(c.nombre), bFicha = { t: 'Abrir ficha', f: function () { abrirFicha(c.id); } };
     var sugs = function () { return sug(['cl-anamnesis', '¿Resumen de la anamnesis?'], ['cl-receta', '¿Tiene receta firmada?'], ['cl-dx', '¿Qué diagnóstico tiene?'], ['cl-plan', '¿Cuál es el plan?'], SUG.prox); };
@@ -463,7 +467,7 @@
         var g0 = grupos[orden[0]], f0 = g0 ? firmaDe(g0) : fir[0], ok0 = f0 && /firmad/i.test(campo(f0, 'estado_firma'));
         var bts = [bFicha]; var url = f0 && crudo(f0, 'archivo_url'); if (ok0 && /^https?:/.test(url)) bts.unshift({ t: 'Ver receta firmada', f: function () { try { window.open(url, '_blank', 'noopener'); } catch (_) {} } });
         return R(cab + '<p>Recetas' + (num && a ? ' de la consulta ' + esc(campo(a, 'numero_consulta')) : '') + ':</p><ul>' + items + '</ul>',
-          'La última receta de ' + nom + (g0 ? ', del ' + diaCorto(g0.f) : '') + (ok0 ? ', está firmada.' : ', todavía no está firmada.'), bts, sugs());
+          (num && a ? 'La receta de la consulta ' + campo(a, 'numero_consulta') + ' de ' : 'La última receta de ') + nom + (g0 ? ', del ' + diaCorto(g0.f) : '') + (ok0 ? ', está firmada.' : ', todavía no está firmada.'), bts, sugs());
       }
       if (!a && tema === 'resumen') { var h1 = hoyISO(), nc1 = norm(c.nombre);
         var p1 = citas().filter(function (x) { return (txt(x.id_paciente) === c.id || norm(nombreCita(x)) === nc1) && fechaCita(x) >= h1 && !CITA_FUERA.test(estadoCita(x)); }).sort(function (x, y) { return (fechaCita(x) + horaInicio(x.hora_deseada)).localeCompare(fechaCita(y) + horaInicio(y.hora_deseada)); })[0];
@@ -749,9 +753,9 @@
     var numA = numAtencion(n); if (!cl && numA) cl = 'atencion'; if (cl === 'resumen' && numA) cl = 'atencion';
     if (/cuant[oa]s (atenciones|consultas|veces|controles)|numero de (atenciones|consultas)/.test(n) && !pideProductividad(n) && !/ (tengo|tenemos|hay|me tocan?|agendad[ao]s?) /.test(' ' + n + ' ')) { cl = 'cuantas'; numA = 0; }
     if (cl) { var bc = buscarPaciente(texto);
-      if (bc.lista.length > 1 && esDeLaConversacion(texto)) return respClinico(ctx.paciente, cl, numA); /* 1.5.0 */
+      if (bc.lista.length > 1 && esDeLaConversacion(texto)) return respClinico(ctx.paciente, cl, numA || numSeguido(n)); /* 1.5.0 */
       if (bc.lista.length === 1 && (bc.completo || bc.exacto || !ctx.paciente)) return respClinico(bc.lista[0], cl, numA);
-      if (!bc.q.length && ctx.paciente) return respClinico(ctx.paciente, cl, numA);
+      if (!bc.q.length && ctx.paciente) return respClinico(ctx.paciente, cl, numA || numSeguido(n));
       if (bc.lista.length > 1) { pend = { tipo: 'elegir', lista: bc.lista, que: 'cl:' + cl + ':' + numA };
         return R('¿De cuál paciente? ', '¿De cuál paciente? ' + bc.lista.map(function (c, i) { return vozOpcion(c, i); }).join('. ') + '.', bc.lista.map(function (c) { return { t: c.nombre + (c.doc ? ' …' + c.doc.slice(-4) : ''), f: function () { pend = null; mostrar(respClinico(c, cl, numA)); } }; }), []); }
       if (ctx.paciente && !bc.lista.length) return respClinico(ctx.paciente, cl, numA);
@@ -1018,6 +1022,8 @@
     setInterval(actualizarVisible, 1500);
     var o = window.showScreen; if (typeof o === 'function' && !o.__auraErp) { var w = function (id) { var r = o.apply(this, arguments); if (id === 'configuracion') setTimeout(pintarCfg, 80); return r; }; w.__auraErp = true; window.showScreen = w; }
   }
+  /* 1.8.1 · seguir en la misma consulta si no se dice otra ni «la última» */
+  function numSeguido(n) { return ctx.num && ctx.paciente && ctx.numPac === (ctx.paciente.id || '') && !/ultim|reciente|todas|cuant/.test(n) ? ctx.num : 0; }
   /* 1.8.0 · nombres repetidos por voz: «1, María Pérez, cédula terminada en 5678» */
   function vozOpcion(c, i) {
     var d = txt(c && c.doc).replace(/\D/g, '');
