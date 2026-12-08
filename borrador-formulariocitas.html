@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="aurosanax-config.js?v=2"></script> <!-- AUROSANAX: centro de configuración (dirección del script de esta instalación) -->
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://script.google.com">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title id="tituloDocumentoCentro">Agenda tu cita</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" integrity="sha384-tViUnnbYAV00FLIhhi3v/dWt3Jxw4gZQcNoSCxCIFNJVCx7/D55/wXsrNIRANwdD" crossorigin="anonymous">
+
+  <style>
+    :root{
+      --primary:#8b1e5a;
+      --primary2:#c23b83;
+      --soft:#fdf2f8;
+      --bg:#f8fafc;
+      --text:#1f2937;
+      --muted:#64748b;
+      --line:#e5e7eb;
+      --ok:#16a34a;
+      --warn:#f59e0b;
+      --danger:#dc2626;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:linear-gradient(135deg,#fff7fb,#f8fafc);color:var(--text);min-height:100vh}
+    .page{min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:22px}
+    /* AUROSANAX - PRIVACIDAD FORMULARIO: bloque aislado, sin alterar lógica clínica/agenda */
+    .privacy-box{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:#fff}
+    .privacy-check{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.45;color:var(--text)}
+    .privacy-check input{margin-top:3px;flex:0 0 auto}
+    .privacy-link{border:0;background:transparent;padding:0;color:var(--primary);font-weight:800;text-decoration:underline;cursor:pointer}
+    .privacy-error{border-color:#fecaca;background:#fff7f7}
+    .privacy-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.55)}
+    .privacy-modal.open{display:flex}
+    .privacy-card{width:min(620px,100%);max-height:85vh;overflow:auto;background:#fff;border-radius:20px;padding:22px;box-shadow:0 25px 70px rgba(15,23,42,.28)}
+    .privacy-card h4{margin:0 0 12px;color:var(--primary);font-weight:900}
+    .privacy-card p{font-size:14px;line-height:1.55;margin:0 0 10px}
+    .privacy-close{width:100%;margin-top:8px;border:0;border-radius:12px;padding:11px 14px;background:var(--primary);color:#fff;font-weight:800}
+    #citaForm.reserva-completada > #privacyBox{display:none!important}
+    .shell{width:min(1180px,100%);display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+    .hero{border-radius:28px;padding:28px;background:linear-gradient(135deg,#7a174f,#c23b83);color:#fff;box-shadow:0 25px 70px rgba(139,30,90,.22);position:sticky;top:20px;overflow:hidden;height:fit-content}
+    .hero:after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.13);right:-90px;top:-80px}
+    .brand{display:flex;gap:12px;align-items:center;margin-bottom:26px;position:relative;z-index:1}
+    .logo{width:50px;height:50px;border-radius:18px;background:#fff;color:var(--primary);display:grid;place-items:center;font-weight:950;font-size:22px}
+    .brand h1{font-size:22px;margin:0;font-weight:950;letter-spacing:.02em}
+    .brand small{opacity:.85;font-weight:700}
+    .hero h2{font-size:31px;line-height:1.05;margin:0 0 12px;font-weight:950;position:relative;z-index:1}
+    .hero p{font-size:15px;line-height:1.55;opacity:.92;margin:0 0 20px;position:relative;z-index:1}
+    .pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 12px;font-weight:850;font-size:13px;position:relative;z-index:1}
+    .steps{display:grid;gap:10px;margin-top:24px;position:relative;z-index:1}
+    .step{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:12px}
+    .step i{font-size:18px;color:#fde68a}.step b{display:block}.step span{display:block;font-size:13px;opacity:.86;margin-top:2px}
+
+    .cardx{background:#fff;border:1px solid var(--line);border-radius:28px;box-shadow:0 20px 60px rgba(15,23,42,.08);padding:24px}
+    .section-title h3{font-weight:950;margin:0}.section-title p{margin:6px 0 0;color:var(--muted);font-weight:650}
+    .form-label{font-weight:850;color:#334155;margin-bottom:7px}
+    .form-control,.form-select{border-radius:15px;padding:11px 13px;border-color:#e2e8f0}
+    .form-control:focus,.form-select:focus{border-color:var(--primary2);box-shadow:0 0 0 .2rem rgba(194,59,131,.12)}
+    .btn-auro{background:linear-gradient(135deg,var(--primary),var(--primary2));border:0;color:#fff;border-radius:16px;padding:12px 16px;font-weight:900;box-shadow:0 14px 30px rgba(139,30,90,.23)}
+    .btn-auro:hover{color:#fff;filter:saturate(1.06)}
+    .btn-line{background:#fff;color:#334155;border:1px solid var(--line);border-radius:16px;padding:12px 16px;font-weight:900}
+    .btn-soft{background:var(--soft);color:var(--primary);border:1px solid #fbcfe8;border-radius:16px;padding:12px 16px;font-weight:900}
+
+    .flow-card{border:1px solid #f1d4e5;background:linear-gradient(180deg,#fff,#fff8fc);border-radius:22px;padding:16px;margin-bottom:16px;box-shadow:0 12px 28px rgba(139,30,90,.055)}
+    .flow-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:13px}
+    .flow-num{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff;display:grid;place-items:center;font-weight:950;flex:0 0 auto}
+    .flow-head h5{margin:0;font-weight:950;color:#111827;font-size:17px}
+    .flow-head p{margin:3px 0 0;color:var(--muted);font-size:13px;font-weight:750}
+    .date-highlight{border:1px solid #bfdbfe;background:linear-gradient(180deg,#eff6ff,#ffffff);border-radius:18px;padding:14px}
+    .date-highlight .form-label{color:#1d4ed8}
+    .date-help{font-size:13px;color:#1e40af;font-weight:800;margin-top:7px}
+
+    .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
+    .slot{border:1px solid #f1d4e5;background:#fff7fb;color:#7a174f;border-radius:16px;padding:12px 10px;text-align:center;font-weight:950;cursor:pointer;transition:.16s}
+    .slot:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(139,30,90,.11)}
+    .slot.active{background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff;border-color:transparent;box-shadow:0 12px 30px rgba(139,30,90,.22)}
+    .slot small{display:block;font-size:11px;font-weight:800;opacity:.8;margin-top:2px}
+
+    .mini-note{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:18px;padding:12px 14px;font-weight:750;font-size:14px}
+    .status{display:none;border-radius:18px;padding:13px 14px;font-weight:800;margin-top:14px}
+    .status.show{display:block}.status.ok{background:#dcfce7;color:#166534;border:1px solid #bbf7d0}.status.err{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}.status.info{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+    .field-error{border-color:#dc2626!important;background:#fff5f5!important}.validation-list{margin:0;padding-left:18px}.validation-list li{margin:4px 0}
+    .loading{display:none;color:var(--muted);font-weight:800}.loading.show{display:block}
+    .demo{font-size:12px;color:#64748b;font-weight:800;margin-top:14px;text-align:center}
+
+    .calendar-toggle-wrap{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .calendar-visual-note{background:#f8fafc;border:1px solid #e2e8f0;color:#334155;border-radius:16px;padding:10px 12px;font-size:13px;font-weight:800}
+    .calendar-card{border:1px solid #f1d4e5;background:linear-gradient(180deg,#fff,#fff8fc);border-radius:22px;padding:14px;margin-top:12px;box-shadow:0 12px 28px rgba(139,30,90,.06);display:none}
+    .calendar-card.show{display:block}
+    .calendar-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+    .calendar-top b{font-size:15px;color:#7a174f;font-weight:950}
+    .calendar-nav{display:flex;gap:7px;align-items:center}
+    .calendar-nav button{width:36px;height:36px;border:1px solid #f1d4e5;background:#fff;color:#8b1e5a;border-radius:12px;font-weight:950;display:grid;place-items:center}
+    .calendar-grid-mini{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+    .calendar-head-mini{text-align:center;color:#64748b;font-size:10px;font-weight:950;text-transform:uppercase;padding:4px 0}
+    .calendar-day-mini{min-height:50px;border:1px solid #edf2f7;background:#fff;border-radius:14px;padding:7px 4px;text-align:center;transition:.16s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+    .calendar-day-mini.empty{background:transparent;border:0}
+    .calendar-day-mini.disabled{background:#f8fafc;color:#cbd5e1}
+    .calendar-day-mini.available{background:#ecfdf5;border-color:#bbf7d0;color:#166534}
+    .calendar-day-mini.selected{background:linear-gradient(135deg,var(--primary),var(--primary2));border-color:transparent;color:#fff;box-shadow:0 12px 30px rgba(139,30,90,.22)}
+    .calendar-day-mini.today{box-shadow:inset 0 0 0 2px #f59e0b}
+    .calendar-day-mini .num{font-size:15px;font-weight:950;line-height:1}
+    .calendar-day-mini .qty{font-size:9px;font-weight:900;line-height:1;border-radius:999px;padding:2px 5px;background:rgba(255,255,255,.72)}
+    .calendar-day-mini.disabled .qty{background:transparent;color:#cbd5e1}
+    .calendar-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;color:#64748b;font-size:11px;font-weight:850}
+    .legend-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}.dot-ok{background:#16a34a}.dot-off{background:#cbd5e1}.dot-sel{background:#8b1e5a}
+
+    .success-card{border:1px solid #bbf7d0;background:linear-gradient(180deg,#f0fdf4,#ffffff);border-radius:22px;padding:16px;color:#14532d}
+    .success-card h4{margin:0 0 8px;font-weight:950;color:#166534;font-size:18px}
+    .success-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+    .success-item{background:#fff;border:1px solid #dcfce7;border-radius:14px;padding:9px}.success-item small{display:block;color:#64748b;font-size:11px;font-weight:900;text-transform:uppercase}.success-item b{display:block;color:#111827;margin-top:2px}
+    .btn-wa{background:#16a34a;color:#fff;border:0;border-radius:15px;padding:11px 14px;font-weight:950;display:inline-flex;align-items:center;gap:7px;text-decoration:none}.btn-wa:hover{color:#fff;filter:saturate(1.08)}
+    .btn-wa-secretaria{background:linear-gradient(135deg,#128c7e,#16a34a);color:#fff;border:0;border-radius:15px;padding:11px 14px;font-weight:950;display:inline-flex;align-items:center;gap:7px;text-decoration:none}.btn-wa-secretaria:hover{color:#fff;filter:saturate(1.08)}
+    .success-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+    .success-note{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:14px;padding:10px 12px;margin-top:12px;font-size:13px;font-weight:800}
+
+    /* AUROSANAX: estado final seguro después de reservar */
+    #citaForm.reserva-completada > .flow-card,
+    #citaForm.reserva-completada > .mini-note,
+    #citaForm.reserva-completada > #formMainActions{display:none!important}
+    #citaForm.reserva-completada #statusBox{margin-top:0}
+
+    .ux-guide{border:1px solid #f1d4e5;background:linear-gradient(180deg,#fff,#fff7fb);border-radius:22px;padding:14px;margin-bottom:16px;box-shadow:0 12px 28px rgba(139,30,90,.055)}
+    .ux-guide-title{font-weight:950;color:#7a174f;margin-bottom:9px;display:flex;align-items:center;gap:7px}
+    .ux-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+    .ux-step{border:1px solid #f4d5e5;background:#fff;border-radius:16px;padding:10px;display:flex;gap:8px;align-items:flex-start}
+    .ux-step .n{width:24px;height:24px;border-radius:50%;background:#fdf2f8;color:#8b1e5a;display:grid;place-items:center;font-weight:950;flex:0 0 auto}
+    .ux-step b{display:block;font-size:13px;color:#111827}.ux-step span{display:block;font-size:12px;color:#64748b;font-weight:750;margin-top:1px}
+    .micro-help{font-size:12px;color:#64748b;font-weight:750;margin-top:6px}
+    .doctor-specialty-card{display:none;margin-top:8px;border:1px solid #f1d4e5;background:linear-gradient(180deg,#fff7fb,#ffffff);border-radius:15px;padding:10px 12px;color:#7a174f;font-size:13px;font-weight:850}
+    .doctor-specialty-card.show{display:flex;align-items:flex-start;gap:8px}
+    .doctor-specialty-card i{font-size:16px;color:var(--primary2);margin-top:1px}
+    .doctor-specialty-card small{display:block;color:#64748b;font-weight:850;text-transform:uppercase;font-size:10px;letter-spacing:.04em}
+    .doctor-specialty-card b{display:block;color:#111827;font-weight:950;margin-top:1px}
+    .selected-summary{border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;border-radius:18px;padding:12px 14px;font-size:14px;font-weight:800;margin:10px 0}
+    .selected-summary b{color:#111827}.selected-summary .muted{color:#64748b;font-weight:750}
+    .reserve-note{background:#f8fafc;border:1px solid #e2e8f0;color:#334155;border-radius:18px;padding:12px 14px;font-size:14px;font-weight:750;margin-top:10px}
+
+    @media(max-width:920px){
+      .page{align-items:center}
+      .shell{grid-template-columns:1fr}
+      .hero{position:relative;top:auto}
+      .hero h2{font-size:28px}
+      .slots{grid-template-columns:repeat(2,1fr)}
+      .ux-steps{grid-template-columns:1fr}
+    }
+    @media(max-width:520px){
+      .page{padding:12px}
+      .hero,.cardx{border-radius:22px;padding:18px}
+      .slots{grid-template-columns:1fr}
+      .hero h2{font-size:25px}
+      .calendar-grid-mini{gap:4px}
+      .calendar-day-mini{min-height:44px;border-radius:12px;padding:5px 2px}
+      .calendar-day-mini .num{font-size:14px}
+      .calendar-day-mini .qty{font-size:8px}
+      .calendar-top{align-items:flex-start}
+      .success-grid{grid-template-columns:1fr}
+      .success-actions .btn-wa,.success-actions .btn-wa-secretaria,.success-actions .btn-line{width:100%;justify-content:center}
+    }
+
+    /* ===== AUROSANAX - IDENTIDAD INSTITUCIONAL DINÁMICA ===== */
+    .logo{
+      overflow:hidden;
+    }
+    .logo img{
+      width:100%;
+      height:100%;
+    }
+    .center-contact{
+      position:relative;
+      z-index:1;
+      margin-top:16px;
+      display:grid;
+      gap:8px;
+    }
+    .center-contact-item{
+      display:none;
+      align-items:flex-start;
+      gap:8px;
+      font-size:12.5px;
+      line-height:1.4;
+      color:rgba(255,255,255,.92);
+      background:rgba(255,255,255,.10);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:14px;
+      padding:9px 10px;
+      word-break:break-word;
+    }
+    .center-contact-item.show{display:flex}
+    .center-contact-item i{margin-top:1px;color:#fde68a}
+
+  </style>
+  <link rel="stylesheet" href="iasyn-capa.css?v=1.0.0"> <!-- AUROSANAX Fase 1: estilo de mensajes. Para deshacer: quitar esta línea. -->
+  <script src="iasyn-capa-borrador.js?v=20261207_b1"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="iasyn-marca-borrador.css?v=20261207_b1"> <!-- AUROSANAX Fase 2: diseño élite (de IASYN 2.6.1). Para deshacer: quitar esta línea. -->
+</head>
+<body>
+  <div class="page">
+    <div class="shell">
+      <aside class="hero">
+        <div class="brand">
+          <div class="logo" id="logoCentroBox">
+            <img id="logoCentroImg" src="favicon.png" alt="Logo del centro" style="display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:14px;">
+            <span id="logoCentroFallback" style="display:none">A</span>
+          </div>
+          <div><h1 id="nombreCentroHero">Centro médico</h1><small>Formulario de citas</small></div>
+        </div>
+        <h2>Reserva tu cita médica</h2>
+        <p>Primero seleccione el médico, servicio, fecha y horario disponible. Luego complete sus datos para finalizar la reserva.</p>
+        <div class="pill"><i class="bi bi-shield-check"></i> Reserva en línea segura</div>
+        <div class="steps">
+          <div class="step"><i class="bi bi-person-badge"></i><div><b>1. Médico y servicio</b><span>El sistema mostrará disponibilidad según el profesional seleccionado.</span></div></div>
+          <div class="step"><i class="bi bi-calendar2-check"></i><div><b>2. Día y hora</b><span>Toque un día con turnos y elija la hora.</span></div></div>
+          <div class="step"><i class="bi bi-send-check"></i><div><b>3. Datos y reserva</b><span>Complete sus datos para que Secretaría confirme por WhatsApp.</span></div></div>
+        </div>
+
+        <div class="center-contact">
+          <div id="centroDireccion" class="center-contact-item"><i class="bi bi-geo-alt-fill"></i><span></span></div>
+          <div id="centroEmail" class="center-contact-item"><i class="bi bi-envelope-fill"></i><span></span></div>
+          <div id="centroWhatsapp" class="center-contact-item"><i class="bi bi-whatsapp"></i><span></span></div>
+        </div>
+      </aside>
+
+      <main class="cardx">
+        <div class="section-title mb-4">
+          <h3><i class="bi bi-calendar-heart me-2" style="color:var(--primary)"></i>Formulario de cita</h3>
+          <p>Reserve un horario disponible. Secretaría revisará la información y confirmará los detalles de la atención.</p>
+        </div>
+
+        <div class="ux-guide">
+          <div class="ux-guide-title"><i class="bi bi-compass"></i> ¿Cómo reservar?</div>
+          <div class="ux-steps">
+            <div class="ux-step"><span class="n">1</span><div><b>Seleccione médico</b><span>Luego elija el servicio correspondiente.</span></div></div>
+            <div class="ux-step"><span class="n">2</span><div><b>Seleccione fecha</b><span>Use el selector de fecha principal.</span></div></div>
+            <div class="ux-step"><span class="n">3</span><div><b>Elija hora</b><span>Complete sus datos y reserve.</span></div></div>
+          </div>
+        </div>
+
+        <form id="citaForm">
+
+          <div class="flow-card">
+            <div class="flow-head">
+              <div class="flow-num">1</div>
+              <div>
+                <h5>Médico y servicio</h5>
+                <p>Elija qué necesita.</p>
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Médico *</label>
+                <select id="id_medico" class="form-select" required onchange="actualizarEspecialidadMedico(); cargarServiciosMedico(); renderCalendarioDisponibilidad(); renderHorasDisponibles(); actualizarResumenSeleccion(); auroIrPrimerDiaConHoras()">
+                  <option value="">Cargando médicos...</option>
+                </select>
+                <div id="medicoEspecialidadBox" class="doctor-specialty-card"></div>
+                <div class="micro-help">La disponibilidad depende del médico seleccionado.</div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Servicio / motivo *</label>
+                <div id="auroServiciosChips" class="auro-chips" role="group" aria-label="Servicios"></div>
+                <select id="servicio" class="form-select" required onchange="actualizarResumenSeleccion()">
+                  <option value="">Seleccione primero un médico</option>
+                </select>
+                <div class="micro-help">Solo se muestran servicios asignados al médico.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flow-card">
+            <div class="flow-head">
+              <div class="flow-num">2</div>
+              <div>
+                <h5>Elija el día</h5>
+                <p>Toque un día marcado: tiene turnos libres.</p>
+              </div>
+            </div>
+
+            <div class="date-highlight">
+              <label class="form-label" for="fecha_cita">O escriba la fecha</label>
+              <input id="fecha_cita" type="date" class="form-control" required onchange="sincronizarMiniDesdeInput(); renderHorasDisponibles(); actualizarResumenSeleccion()">
+              <div class="date-help"><i class="bi bi-calendar-event me-1"></i> Seleccione aquí la fecha. Luego aparecerán las horas disponibles para el médico elegido.</div>
+            </div>
+
+            <div class="calendar-toggle-wrap">
+              <div class="calendar-visual-note">
+                <i class="bi bi-eye me-1"></i>
+                El calendario inferior es solo una referencia visual de disponibilidad.
+              </div>
+              <button type="button" id="btnToggleCalendar" class="btn-soft" onclick="toggleCalendarioVisual()">
+                <i class="bi bi-calendar3 me-1"></i> Ver calendario de disponibilidad
+              </button>
+            </div>
+
+            <div class="calendar-card show" id="calendarPanel">
+              <div class="reserve-note"><i class="bi bi-info-circle me-1"></i> Referencia visual: los días en verde tienen horarios vigentes para el médico seleccionado. Para elegir el día, use el selector de fecha superior.</div>
+              <div class="calendar-top mt-2">
+                <b id="miniCalendarTitle">Mes</b>
+                <div class="calendar-nav">
+                  <button type="button" onclick="cambiarMesMini(-1)" title="Mes anterior"><i class="bi bi-chevron-left"></i></button>
+                  <button type="button" onclick="irHoyMini()" title="Ir a hoy"><i class="bi bi-calendar-event"></i></button>
+                  <button type="button" onclick="cambiarMesMini(1)" title="Mes siguiente"><i class="bi bi-chevron-right"></i></button>
+                </div>
+              </div>
+              <div id="miniCalendarGrid" class="calendar-grid-mini"></div>
+              <div class="calendar-legend">
+                <span><i class="legend-dot dot-ok"></i>Con turnos</span>
+                <span><i class="legend-dot dot-off"></i>Sin horarios</span>
+                <span><i class="legend-dot dot-sel"></i>Día elegido</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flow-card">
+            <div class="flow-head">
+              <div class="flow-num">3</div>
+              <div>
+                <h5>Elija la hora</h5>
+                <p>Turnos libres del día elegido.</p>
+              </div>
+            </div>
+
+            <div id="selectedSummary" class="selected-summary"></div>
+            <div id="loadingSlots" class="loading"><i class="bi bi-arrow-clockwise me-1"></i> Buscando horarios disponibles...</div>
+            <div id="slots" class="slots"></div>
+            <input id="hora_inicio" type="hidden" required>
+            <input id="hora_fin" type="hidden">
+          </div>
+
+          <div class="flow-card">
+            <div class="flow-head">
+              <div class="flow-num">4</div>
+              <div>
+                <h5>Datos del paciente</h5>
+                <p>Complete sus datos para que Secretaría pueda confirmar la cita.</p>
+                 <p id="auroAvisoPacientePrecargado" class="micro-help" role="status" hidden>Datos del paciente cargados desde AUROSANAX ERP. Revise la información antes de reservar.</p>
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div>
+                  <label class="form-label">Cédula / documento *</label>
+                  <input id="numero_documento" type="text" inputmode="numeric" maxlength="10" class="form-control" required placeholder="Ej. 0912345678" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)">
+                  <div class="micro-help">10 dígitos, sin espacios ni guiones.</div>
+                </div>
+
+                <div class="mt-3">
+                  <label class="form-label">WhatsApp / teléfono *</label>
+                  <input id="whatsapp" type="text" inputmode="numeric" maxlength="10" autocomplete="off" class="form-control" required placeholder="Ej. 0999999999" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)">
+                  <div class="micro-help">10 dígitos y empieza con 09. Ej. 0991234567.</div>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <div>
+                  <label class="form-label">Nombres *</label>
+                  <input id="nombres" class="form-control" required autocomplete="given-name" placeholder="Ej. Ana Lucía">
+                  <div class="micro-help">Escriba únicamente sus nombres, como constan en su cédula.</div>
+                </div>
+
+                <div class="mt-3">
+                  <label class="form-label">Apellidos *</label>
+                  <input id="apellidos" class="form-control" required autocomplete="family-name" placeholder="Ej. Pérez Gómez">
+                  <div class="micro-help">Escriba únicamente sus apellidos, como constan en su cédula.</div>
+                </div>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label">Correo opcional</label>
+                <input id="email" type="email" class="form-control" autocomplete="email" placeholder="correo@ejemplo.com">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Observación</label>
+                <input id="observaciones" class="form-control" placeholder="Opcional">
+              </div>
+            </div>
+          </div>
+
+          <div class="mini-note mt-3">
+            <i class="bi bi-info-circle me-1"></i>
+            Al reservar, el horario queda apartado y deja de estar disponible para otros pacientes. Secretaría revisará los datos y confirmará los detalles por WhatsApp.
+          </div>
+
+          <div id="privacyBox" class="privacy-box">
+            <label class="privacy-check" for="acepta_privacidad">
+              <input id="acepta_privacidad" type="checkbox" onchange="if(this.checked){document.getElementById('privacyBox')?.classList.remove('privacy-error')}">
+              <span>He leído y acepto el tratamiento de mis datos personales para gestionar mi solicitud de cita, conforme al <button type="button" class="privacy-link" onclick="abrirAvisoPrivacidad(event)">Aviso de Privacidad de AurosanaxMedic</button>.</span>
+            </label>
+          </div>
+
+          <div id="statusBox" class="status"></div>
+
+          <div id="formMainActions" class="d-flex gap-2 flex-wrap mt-4">
+            <button type="submit" class="btn-auro flex-fill"><i class="bi bi-calendar-check me-1"></i> Reservar cita</button>
+            <button type="button" class="btn-line" onclick="cargarDatosIniciales()"><i class="bi bi-arrow-clockwise me-1"></i> Actualizar horarios</button>
+          </div>
+        </form>
+
+        <div id="privacyModal" class="privacy-modal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle" onclick="cerrarAvisoPrivacidadFondo(event)">
+          <div class="privacy-card">
+            <h4 id="privacyTitle">Aviso de Privacidad de AurosanaxMedic</h4>
+            <p><b>Responsable del tratamiento:</b> Dra. Aurora Andagoya Murillo, profesional de la salud.</p>
+            <p>Los datos ingresados en este formulario se utilizan para identificar al paciente, gestionar la solicitud de cita, coordinar la atención y comunicarse respecto de la reserva.</p>
+            <p>La información será tratada de forma confidencial y únicamente para las finalidades relacionadas con la gestión de la cita y la atención correspondiente, conforme a la normativa ecuatoriana aplicable sobre protección de datos personales.</p>
+            <p>El titular puede ejercer los derechos reconocidos por la normativa de protección de datos a través de los canales oficiales de atención de AurosanaxMedic.</p>
+            <p><a href="privacidad.html" target="_blank" rel="noopener">Ver la política de privacidad completa</a> · <a href="terminos.html" target="_blank" rel="noopener">Términos de uso</a></p>
+            <button type="button" class="privacy-close" onclick="cerrarAvisoPrivacidad()">Cerrar</button>
+          </div>
+        </div>
+
+        <div class="demo" id="pieCentroFormulario">© 2026 AurosanaxMedic · Formulario web de citas · Privacidad y protección de datos</div>
+        <div class="demo auro-legal-enlaces" style="text-align:center"><a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a> · <a href="terminos.html" target="_blank" rel="noopener">Términos de uso</a></div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = ((window.AUROSANAX_CONFIG && window.AUROSANAX_CONFIG.API_URL) || 'https://script.google.com/macros/s/AKfycbxaB6gz0bXnLnCKOBwEU8jGhRGqrql2o83OeG5_xc6ijnnEoG9L9_v9sMgK5OphMs7mow/exec');
+    let WHATSAPP_SECRETARIA = '593984567660';
+
+    let disponibilidad = [];
+    let medicos = [];
+    let serviciosMedico = [];
+    let serviciosPorMedicoCache = null; // AUROSANAX CITA WEB V1: servicios llegados en la carga única
+    let configuracionAplicadaJSON = '';
+    let selectedSlot = null;
+    let enviandoCita = false;
+    let reservaCompletada = false;
+    let miniCalendarDate = new Date();
+    const miniMonthNames = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const miniDayNames = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+
+         /* AUROSANAX - receptor de un solo uso, sin API ni guardado. */
+     function auroRecibirPacienteDesdeERP(){
+       const clave = 'aurosanax_cita_paciente_desde_erp_v1';
+       let raw = '';
+       try{
+         raw = sessionStorage.getItem(clave) || '';
+         sessionStorage.removeItem(clave);
+       }catch(_e){ return false; }
+       if(!raw) return false;
+       let contexto;
+       try{ contexto = JSON.parse(raw); }catch(_e){ return false; }
+       if(!contexto || contexto.version !== 1 || contexto.origen !== 'pacientes' ||
+          !Number.isFinite(contexto.creado_en) || contexto.creado_en > Date.now() ||
+          Date.now() - contexto.creado_en > 10 * 60 * 1000 ||
+          !String(contexto.paciente?.id_paciente || '').trim()) return false;
+       const p = contexto.paciente;
+       const campos = {
+         numero_documento: String(p.numero_documento || '').trim(),
+         nombres: String(p.nombres || '').trim(),
+         apellidos: String(p.apellidos || '').trim(),
+         whatsapp: String(p.whatsapp || '').trim(),
+         email: String(p.email || '').trim()
+       };
+       // Solo controles administrativos; no se toca médico, horario, consentimiento o envío.
+       for(const [id, valor] of Object.entries(campos)){
+         const el = document.getElementById(id);
+         if(el) el.value = valor;
+       }
+       const aviso = document.getElementById('auroAvisoPacientePrecargado');
+       if(aviso) aviso.hidden = false;
+       return true;
+     }
+
+async function apiGet(accion, params){
+      const query = new URLSearchParams({accion: accion, t: Date.now()});
+      if(params && typeof params === 'object'){
+        Object.keys(params).forEach(k => {
+          if(params[k] !== undefined && params[k] !== null) query.append(k, params[k]);
+        });
+      }
+      const url = API_URL + '?' + query.toString();
+      const res = await fetch(url);
+      if(!res.ok) throw new Error('Error HTTP ' + res.status);
+      return await res.json();
+    }
+
+    async function apiPost(accion, data){
+      const res = await fetch(API_URL, { method:'POST', body: JSON.stringify({accion, data}) });
+      if(!res.ok) throw new Error('Error HTTP ' + res.status);
+      return await res.json();
+    }
+
+
+    let configuracionCentro = {};
+
+    /* AUROSANAX CITA WEB V1: protege los textos que se muestran en pantalla. */
+    function escHtml(valor){
+      return String(valor === null || valor === undefined ? '' : valor)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    function valorConfigFormulario(clave, valorDefault){
+      const v = configuracionCentro && configuracionCentro[clave] !== undefined
+        ? configuracionCentro[clave]
+        : '';
+      return v !== '' && v !== null && v !== undefined ? v : (valorDefault || '');
+    }
+
+    function extraerDriveFileIdFormulario(url){
+      const raw = String(url || '').trim();
+      if(!raw) return '';
+
+      let m = raw.match(/\/file\/d\/([^/]+)/);
+      if(m && m[1]) return decodeURIComponent(m[1]);
+
+      m = raw.match(/[?&]id=([^&]+)/);
+      if(m && m[1]) return decodeURIComponent(m[1]);
+
+      if(/^[a-zA-Z0-9_-]{20,}$/.test(raw)) return raw;
+      return '';
+    }
+
+    function urlsLogoFormulario(url){
+      const raw = String(url || '').trim();
+      if(!raw) return [];
+
+      const id = extraerDriveFileIdFormulario(raw);
+      if(id){
+        return [
+          'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400',
+          'https://drive.google.com/uc?export=view&id=' + encodeURIComponent(id),
+          raw,
+          'favicon.png'
+        ];
+      }
+      return [raw, 'favicon.png'];
+    }
+
+    function mostrarContactoCentro(id, valor){
+      const box = document.getElementById(id);
+      if(!box) return;
+
+      const span = box.querySelector('span');
+      const txt = String(valor || '').trim();
+      if(!txt){
+        box.classList.remove('show');
+        if(span) span.textContent = '';
+        return;
+      }
+
+      if(span) span.textContent = txt;
+      box.classList.add('show');
+    }
+
+    function aplicarLogoCentroFormulario(url){
+      const img = document.getElementById('logoCentroImg');
+      const fallback = document.getElementById('logoCentroFallback');
+      if(!img || !fallback) return;
+
+      const urls = urlsLogoFormulario(url);
+      if(!urls.length){
+        img.style.display = 'none';
+        fallback.style.display = 'inline';
+        img.removeAttribute('src');
+        return;
+      }
+
+      let intento = 0;
+      const cargar = () => {
+        const actual = urls[intento];
+        img.onload = () => {
+          img.style.display = 'block';
+          fallback.style.display = 'none';
+        };
+        img.onerror = () => {
+          intento++;
+          if(intento < urls.length){
+            cargar();
+            return;
+          }
+          img.style.display = 'none';
+          fallback.style.display = 'inline';
+        };
+        img.src = actual + (actual.includes('?') ? '&' : '?') + 't=' + Date.now();
+      };
+
+      cargar();
+    }
+
+    function aplicarConfiguracionCentroFormulario(){
+      const nombre = valorConfigFormulario('nombre_clinica', 'AUROSANAX');
+      const whatsapp = valorConfigFormulario('whatsapp_clinica', '593984567660');
+      const email = valorConfigFormulario('email_clinica', '');
+      const direccion = valorConfigFormulario('direccion_clinica', '');
+      const logoUrl = valorConfigFormulario('logo_url', '');
+
+      WHATSAPP_SECRETARIA = normalizarWhatsApp(whatsapp) || '593984567660';
+
+      const nombreEl = document.getElementById('nombreCentroHero');
+      const tituloEl = document.getElementById('tituloDocumentoCentro');
+      const pieEl = document.getElementById('pieCentroFormulario');
+
+      if(nombreEl) nombreEl.textContent = nombre;
+      if(tituloEl) tituloEl.textContent = 'Agenda tu cita | ' + nombre;
+      document.title = 'Agenda tu cita | ' + nombre;
+      if(pieEl) pieEl.textContent = '© 2026 ' + nombre + ' · Formulario web de citas · Privacidad y protección de datos';
+
+      mostrarContactoCentro('centroDireccion', direccion);
+      mostrarContactoCentro('centroEmail', email);
+      mostrarContactoCentro('centroWhatsapp', whatsapp);
+      aplicarLogoCentroFormulario(logoUrl);
+    }
+
+    async function cargarConfiguracionCentroFormulario(){
+      try{
+        const r = await apiGet('obtenerConfiguracion');
+        configuracionCentro = r && typeof r === 'object' && !Array.isArray(r) ? r : {};
+      }catch(error){
+        console.error('No se pudo cargar la configuración del centro:', error);
+        configuracionCentro = {};
+      }
+      aplicarConfiguracionCentroFormulario();
+      configuracionAplicadaJSON = JSON.stringify(configuracionCentro);
+    }
+
+    /* AUROSANAX CITA WEB V1: aplica la configuración recibida en la carga única
+       solo si cambió (evita recargar el logo al presionar "Actualizar horarios"). */
+    function aplicarConfiguracionSiCambio(cfg){
+      const nueva = cfg && typeof cfg === 'object' && !Array.isArray(cfg) ? cfg : {};
+      const json = JSON.stringify(nueva);
+      if(json === configuracionAplicadaJSON) return;
+      configuracionCentro = nueva;
+      configuracionAplicadaJSON = json;
+      aplicarConfiguracionCentroFormulario();
+    }
+
+    function fechaISO(date){
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2,'0');
+      const d = String(date.getDate()).padStart(2,'0');
+      return y + '-' + m + '-' + d;
+    }
+
+    function formatearFechaBonita(iso){
+      if(!iso) return '';
+      const partes = String(iso).substring(0,10).split('-');
+      if(partes.length !== 3) return iso;
+      return partes[2] + '/' + partes[1] + '/' + partes[0];
+    }
+
+    function normalizarWhatsApp(numero){
+      let n = String(numero || '').replace(/\D/g,'');
+      if(!n) return '';
+      if(n.startsWith('593')) return n;
+      if(n.startsWith('0')) return '593' + n.substring(1);
+      if(n.length === 9) return '593' + n;
+      return n;
+    }
+
+    function normalizarFecha(valor){
+      if(!valor) return '';
+      const s = String(valor);
+      if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0,10);
+      return s.substring(0,10);
+    }
+
+    function formatearHoraVista(valor){
+      if(valor === null || valor === undefined) return '';
+      if(typeof valor === 'number'){
+        const total = Math.round(valor * 24 * 60);
+        const hh = String(Math.floor(total / 60) % 24).padStart(2,'0');
+        const mm = String(total % 60).padStart(2,'0');
+        return hh + ':' + mm;
+      }
+      let s = String(valor).trim();
+      if(!s) return '';
+      /* IASYN 2.5.0: hora sola como «1899-12-30 HH:mm:ss». */
+      if(/^1899-12-3[01] \d{2}:\d{2}/.test(s)) return s.slice(11,16);
+      if(s.includes('T')){
+        const d = new Date(s);
+        if(!isNaN(d)) return String(d.getUTCHours()).padStart(2,'0') + ':' + String(d.getUTCMinutes()).padStart(2,'0');
+      }
+      if(/^\d{1}:\d{2}$/.test(s)) return '0' + s;
+      if(/^\d{1,2}:\d{2}/.test(s)){
+        const p = s.split(':');
+        return String(p[0]).padStart(2,'0') + ':' + p[1].substring(0,2);
+      }
+      return s;
+    }
+
+    function horaValida(h){
+      if(!/^\d{2}:\d{2}$/.test(String(h || ''))) return false;
+      const [hh, mm] = h.split(':').map(Number);
+      return hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59;
+    }
+
+    function horaToMin(h){
+      const [hh, mm] = String(h || '00:00').split(':').map(Number);
+      return (hh * 60) + (mm || 0);
+    }
+
+    function minutosActuales(){
+      const ahora = new Date();
+      return (ahora.getHours() * 60) + ahora.getMinutes();
+    }
+
+    function horarioVigenteParaFormulario(fecha, horaInicio){
+      const iso = normalizarFecha(fecha);
+      const hoy = fechaISO(new Date());
+      if(!iso || iso < hoy) return false;
+      if(iso > hoy) return true;
+      const hora = formatearHoraVista(horaInicio);
+      if(!horaValida(hora)) return false;
+      return horaToMin(hora) > minutosActuales();
+    }
+
+    function horariosDisponiblesPorFecha(fecha){
+      const idMedico = document.getElementById('id_medico')?.value || '';
+      return disponibilidad.filter(d =>
+        normalizarFecha(d.fecha) === fecha &&
+        String(d.id_medico || '') === String(idMedico || '') &&
+        String(d.estado || '').trim().toLowerCase() === 'disponible' &&
+        horarioVigenteParaFormulario(fecha, d.hora_inicio)
+      );
+    }
+
+    function toggleCalendarioVisual(){
+      const panel = document.getElementById('calendarPanel');
+      const btn = document.getElementById('btnToggleCalendar');
+      if(!panel || !btn) return;
+
+      const abierto = panel.classList.toggle('show');
+      btn.innerHTML = abierto
+        ? '<i class="bi bi-eye-slash me-1"></i> Ocultar calendario'
+        : '<i class="bi bi-calendar3 me-1"></i> Ver calendario de disponibilidad';
+
+      if(abierto) renderCalendarioDisponibilidad();
+    }
+
+    function sincronizarMiniDesdeInput(){
+      const fecha = document.getElementById('fecha_cita').value;
+      if(/^\d{4}-\d{2}-\d{2}$/.test(fecha)){
+        const [y,m] = fecha.split('-').map(Number);
+        miniCalendarDate = new Date(y, m - 1, 1);
+      }
+      renderCalendarioDisponibilidad();
+    }
+
+    function cambiarMesMini(delta){
+      miniCalendarDate = new Date(miniCalendarDate.getFullYear(), miniCalendarDate.getMonth() + delta, 1);
+      renderCalendarioDisponibilidad();
+    }
+
+    function irHoyMini(){
+      const hoy = new Date();
+      miniCalendarDate = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+      document.getElementById('fecha_cita').value = fechaISO(hoy);
+      renderCalendarioDisponibilidad();
+      renderHorasDisponibles();
+    }
+
+    function seleccionarDiaMini(iso){
+      document.getElementById('fecha_cita').value = iso;
+      sincronizarMiniDesdeInput();
+      renderHorasDisponibles();
+      const slots = document.getElementById('slots');
+      if(slots) slots.scrollIntoView({behavior:'smooth', block:'nearest'});
+    }
+
+    function renderCalendarioDisponibilidad(){
+      const grid = document.getElementById('miniCalendarGrid');
+      const title = document.getElementById('miniCalendarTitle');
+      if(!grid || !title) return;
+
+      const year = miniCalendarDate.getFullYear();
+      const month = miniCalendarDate.getMonth();
+      title.textContent = miniMonthNames[month] + ' ' + year;
+
+      let html = miniDayNames.map(d => '<div class="calendar-head-mini">' + d + '</div>').join('');
+      const first = new Date(year, month, 1);
+      const last = new Date(year, month + 1, 0);
+      let startOffset = first.getDay() - 1;
+      if(startOffset < 0) startOffset = 6;
+      for(let i=0; i<startOffset; i++) html += '<div class="calendar-day-mini empty"></div>';
+
+      const selected = document.getElementById('fecha_cita').value;
+      const today = fechaISO(new Date());
+      for(let day=1; day<=last.getDate(); day++){
+        const iso = fechaISO(new Date(year, month, day));
+        const total = horariosDisponiblesPorFecha(iso).length;
+        const disponible = total > 0;
+        const css = [
+          'calendar-day-mini',
+          disponible ? 'available' : 'disabled',
+          iso === selected ? 'selected' : '',
+          iso === today ? 'today' : ''
+        ].join(' ');
+        const texto = disponible ? total + ' turno' + (total === 1 ? '' : 's') : '';
+        html += disponible
+          ? `<div class="${css}" role="button" tabindex="0" onclick="seleccionarDiaMini('${iso}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();seleccionarDiaMini('${iso}');}"><span class="num">${day}</span><span class="qty">${texto}</span></div>`
+          : `<div class="${css}"><span class="num">${day}</span><span class="qty">${texto}</span></div>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function medicoNombre(id){
+      const m = medicos.find(x => String(x.id_medico || '') === String(id || ''));
+      if(m){
+        const nombre = ((m.nombres || '') + ' ' + (m.apellidos || '')).trim();
+        return nombre || id;
+      }
+      if(String(id) === 'MED-001') return 'Dra. Aurora';
+      return id || 'Médico';
+    }
+
+    function medicoSeleccionado(){
+      const id = document.getElementById('id_medico')?.value || '';
+      if(!id) return null;
+      return medicos.find(x => String(x.id_medico || '') === String(id || '')) || null;
+    }
+
+    function medicoEspecialidad(m){
+      return String(m?.especialidad_principal || m?.especialidad || '').trim();
+    }
+
+    function actualizarEspecialidadMedico(){
+      const box = document.getElementById('medicoEspecialidadBox');
+      if(!box) return;
+
+      const medico = medicoSeleccionado();
+      const especialidad = medicoEspecialidad(medico);
+
+      if(!especialidad){
+        box.className = 'doctor-specialty-card';
+        box.innerHTML = '';
+        return;
+      }
+
+      box.className = 'doctor-specialty-card show';
+      box.innerHTML = '<i class="bi bi-heart-pulse"></i><div><small>Especialidad</small><b>' + especialidad.replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</b></div>';
+    }
+
+    function resumenFechaLarga(iso){
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return 'Fecha no seleccionada';
+      const [y,m,d] = iso.split('-').map(Number);
+      const fecha = new Date(y, m - 1, d);
+      return fecha.toLocaleDateString('es-EC', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+    }
+
+    function actualizarResumenSeleccion(mensajeExtra){
+      const box = document.getElementById('selectedSummary');
+      if(!box) return;
+      const fecha = document.getElementById('fecha_cita')?.value || '';
+      const idMedico = document.getElementById('id_medico')?.value || '';
+      const horaInicio = document.getElementById('hora_inicio')?.value || '';
+      const horaFin = document.getElementById('hora_fin')?.value || '';
+      const medico = idMedico ? medicoNombre(idMedico) : (medicos.length ? 'Seleccione un médico' : 'Cargando médicos...');
+      const fechaTxt = fecha ? resumenFechaLarga(fecha) : 'Seleccione una fecha';
+      const horaTxt = horaInicio ? (horaInicio + (horaFin ? ' - ' + horaFin : '')) : 'Seleccione una hora disponible';
+      box.innerHTML = '<div><span class="muted">Disponibilidad para:</span> <b>' + escHtml(medico) + '</b></div>' +
+        '<div><span class="muted">Fecha:</span> <b>' + escHtml(fechaTxt) + '</b></div>' +
+        '<div><span class="muted">Hora:</span> <b>' + escHtml(horaTxt) + '</b></div>' +
+        (mensajeExtra ? '<div class="mt-1">' + mensajeExtra + '</div>' : '');
+      if(typeof auroPintarChipsServicio === 'function') auroPintarChipsServicio();
+    }
+
+    function setStatus(tipo, msg){
+      const box = document.getElementById('statusBox');
+      box.className = 'status show ' + tipo;
+      box.innerHTML = msg;
+    }
+
+    function limpiarStatus(){
+      const box = document.getElementById('statusBox');
+      box.className = 'status';
+      box.innerHTML = '';
+    }
+
+    async function cargarDatosIniciales(conservarMensaje){
+      if(!conservarMensaje) limpiarStatus();
+      document.getElementById('loadingSlots').classList.add('show');
+
+      try{
+        // AUROSANAX CITA WEB V1 - CARGA ÚNICA
+        // Una sola consulta trae centro, médicos, servicios y horarios disponibles.
+        // Ya no se descargan las listas de pacientes ni de citas.
+        let inicio = null;
+        const pedidoInicio = apiGet('auroCitaWebInicio');
+        pedidoInicio.catch(() => {});
+        if(typeof auroInicioDesdeMemoria === 'function') await auroInicioDesdeMemoria();
+        try{
+          const r = await pedidoInicio;
+          if(r && r.success === true && Array.isArray(r.medicos) && Array.isArray(r.disponibilidad)) inicio = r;
+        }catch(errInicio){
+          console.warn('Carga única no disponible; se usa la carga anterior.', errInicio);
+        }
+
+        if(inicio){
+          if(typeof auroGuardarInicioEnMemoria === 'function') auroGuardarInicioEnMemoria(inicio);
+          aplicarConfiguracionSiCambio(inicio.configuracion);
+          medicos = inicio.medicos;
+          disponibilidad = inicio.disponibilidad;
+          serviciosPorMedicoCache = inicio.servicios_por_medico && typeof inicio.servicios_por_medico === 'object'
+            ? inicio.servicios_por_medico
+            : null;
+          renderMedicos();
+          await cargarServiciosMedico();
+        } else {
+          // Respaldo: forma anterior (sin pacientes ni citas).
+          serviciosPorMedicoCache = null;
+          if(!configuracionAplicadaJSON) cargarConfiguracionCentroFormulario();
+          const cargaMedicos = apiGet('listarMedicosActivos');
+          const cargaDisponibilidad = apiGet('listarDisponibilidad');
+
+          const resultadoMedicos = await Promise.allSettled([cargaMedicos]);
+          medicos = resultadoMedicos[0].status === 'fulfilled' && Array.isArray(resultadoMedicos[0].value)
+            ? resultadoMedicos[0].value
+            : [];
+
+          renderMedicos();
+          const cargaServicios = cargarServiciosMedico();
+
+          const restantes = await Promise.allSettled([cargaDisponibilidad]);
+          disponibilidad = restantes[0].status === 'fulfilled' && Array.isArray(restantes[0].value) ? restantes[0].value : [];
+
+          await cargaServicios;
+        }
+
+        sincronizarMiniDesdeInput();
+        renderHorasDisponibles();
+        if(typeof auroIrPrimerDiaConHoras === 'function') auroIrPrimerDiaConHoras();
+      }catch(e){
+        console.error(e);
+        setStatus('err','<i class="bi bi-exclamation-triangle me-1"></i> No se pudieron cargar los horarios. ' + escHtml(e.message));
+      }finally{
+        document.getElementById('loadingSlots').classList.remove('show');
+      }
+    }
+
+    function renderMedicos(){
+      const sel = document.getElementById('id_medico');
+      if(!sel) return;
+
+      const actual = sel.value || '';
+
+      const activos = Array.isArray(medicos)
+        ? medicos.filter(m => {
+            const estado = String(m.estado || 'Activo').trim().toLowerCase();
+            return estado === 'activo' || estado === '';
+          })
+        : [];
+
+      const porId = new Map();
+      activos.forEach(m => {
+        const id = String(m.id_medico || '').trim();
+        if(id && !porId.has(id)) porId.set(id, m);
+      });
+
+      if(!porId.size){
+        (Array.isArray(disponibilidad) ? disponibilidad : []).forEach(d => {
+          const id = String(d.id_medico || '').trim();
+          if(id && !porId.has(id)) porId.set(id, {id_medico:id, nombres:id, apellidos:'', estado:'Activo'});
+        });
+      }
+
+      const lista = Array.from(porId.values());
+
+      if(!lista.length){
+        sel.innerHTML = '<option value="">No hay médicos activos configurados</option>';
+        sel.value = '';
+        actualizarEspecialidadMedico();
+        return;
+      }
+
+      sel.innerHTML = '<option value="">Seleccione médico</option>' + lista.map(m => {
+        const id = String(m.id_medico || '').trim();
+        const nombre = (((m.nombres || '') + ' ' + (m.apellidos || '')).trim() || m.nombre_completo || m.nombre || id);
+        return '<option value="' + escHtml(id) + '">' + escHtml(nombre) + '</option>';
+      }).join('');
+
+      if(actual && [...sel.options].some(o => o.value === actual)){
+        sel.value = actual;
+      } else {
+        sel.value = lista[0].id_medico || '';
+      }
+
+      actualizarEspecialidadMedico();
+      actualizarResumenSeleccion();
+    }
+
+    function nombreServicioVista(s){
+      return s.nombre_servicio || s.nombre || s.servicio || 'Servicio sin nombre';
+    }
+
+    function servicioEsAdministrativo(nombre){
+      return String(nombre || '').trim().toLowerCase() === 'bloque administrativo';
+    }
+
+    async function cargarServiciosMedico(){
+      const selServicio = document.getElementById('servicio');
+      const idMedico = document.getElementById('id_medico')?.value || '';
+      if(!selServicio) return;
+      const servicioPrevio = selServicio.value;
+
+      serviciosMedico = [];
+      selServicio.disabled = true;
+
+      if(!idMedico){
+        selServicio.innerHTML = '<option value="">Seleccione primero un médico</option>';
+        selServicio.value = '';
+        return;
+      }
+
+      selServicio.innerHTML = '<option value="">Cargando servicios...</option>';
+
+      try{
+        // AUROSANAX CITA WEB V1: si los servicios ya llegaron en la carga única, no se consulta otra vez.
+        const enCache = serviciosPorMedicoCache && Object.prototype.hasOwnProperty.call(serviciosPorMedicoCache, idMedico);
+        const r = enCache ? serviciosPorMedicoCache[idMedico] : await apiGet('listarServiciosPorMedico', {id_medico: idMedico});
+        const lista = Array.isArray(r) ? r : [];
+
+        serviciosMedico = lista.filter(s => {
+          const nombre = nombreServicioVista(s);
+          const estado = String(s.estado || 'Activo').trim().toLowerCase();
+          return nombre && !servicioEsAdministrativo(nombre) && (estado === 'activo' || estado === '');
+        });
+
+        if(!serviciosMedico.length){
+          selServicio.innerHTML = '<option value="">Este médico no tiene servicios configurados</option>';
+          selServicio.value = '';
+          selServicio.disabled = false;
+          actualizarResumenSeleccion('Este médico aún no tiene servicios asignados en Configuración.');
+          return;
+        }
+
+        selServicio.innerHTML = '<option value="">Seleccione servicio</option>' + serviciosMedico.map(s => {
+          const nombre = nombreServicioVista(s);
+          return '<option value="' + escHtml(nombre) + '">' + escHtml(nombre) + '</option>';
+        }).join('');
+
+        if(servicioPrevio && serviciosMedico.some(s => nombreServicioVista(s) === servicioPrevio)) selServicio.value = servicioPrevio;
+        selServicio.disabled = false;
+        actualizarResumenSeleccion();
+      }catch(e){
+        console.error(e);
+        selServicio.innerHTML = '<option value="">Error cargando servicios</option>';
+        selServicio.disabled = false;
+        setStatus('err','<i class="bi bi-exclamation-triangle me-1"></i> No se pudieron cargar los servicios del médico seleccionado. Revise su internet y pulse «Actualizar horarios».');
+      }
+    }
+
+    function renderHorasDisponibles(){
+      selectedSlot = null;
+      document.getElementById('hora_inicio').value = '';
+      document.getElementById('hora_fin').value = '';
+
+      const cont = document.getElementById('slots');
+      const fecha = document.getElementById('fecha_cita').value;
+
+      actualizarResumenSeleccion();
+
+      if(!fecha){
+        cont.innerHTML = '<div class="mini-note" style="grid-column:1/-1">Seleccione una fecha para ver horarios disponibles.</div>';
+        actualizarResumenSeleccion('Primero seleccione una fecha.');
+        return;
+      }
+
+      const disponibles = horariosDisponiblesPorFecha(fecha)
+        .sort((a,b) => formatearHoraVista(a.hora_inicio).localeCompare(formatearHoraVista(b.hora_inicio)));
+
+      if(!disponibles.length){
+        cont.innerHTML = '<div class="mini-note" style="grid-column:1/-1"><i class="bi bi-calendar-x me-1"></i> No encontramos horarios disponibles vigentes para esta fecha y médico. Pruebe otra fecha o cambie de médico.</div>';
+        actualizarResumenSeleccion();
+        return;
+      }
+
+      actualizarResumenSeleccion('Seleccione una de las horas disponibles para continuar.');
+
+      cont.innerHTML = disponibles.map((d, idx) => {
+        const hi = formatearHoraVista(d.hora_inicio);
+        const hf = formatearHoraVista(d.hora_fin);
+        return '<div class="slot" onclick="seleccionarSlot(' + idx + ')">' + hi + '<small>hasta ' + hf + '</small></div>';
+      }).join('');
+
+      window.__slotsDisponibles = disponibles;
+    }
+
+    function seleccionarSlot(idx){
+      const lista = window.__slotsDisponibles || [];
+      const slot = lista[idx];
+      if(!slot) return;
+      if(!horarioVigenteParaFormulario(normalizarFecha(slot.fecha), slot.hora_inicio)){
+        setStatus('err','<i class="bi bi-exclamation-triangle me-1"></i> Este horario ya expiró. Actualice horarios y seleccione otro.');
+        renderCalendarioDisponibilidad();
+        renderHorasDisponibles();
+        return;
+      }
+      selectedSlot = slot;
+      document.getElementById('hora_inicio').value = formatearHoraVista(slot.hora_inicio);
+      document.getElementById('hora_fin').value = formatearHoraVista(slot.hora_fin);
+      document.querySelectorAll('.slot').forEach((el,i) => el.classList.toggle('active', i === idx));
+      actualizarResumenSeleccion('Horario seleccionado. Complete los datos y presione Reservar cita.');
+      limpiarStatus();
+    }
+
+    function limpiarErroresCampos(){
+      ['numero_documento','nombres','apellidos','whatsapp','email','id_medico','fecha_cita','servicio'].forEach(id => {
+        const el = document.getElementById(id);
+        if(el) el.classList.remove('field-error');
+      });
+    }
+
+    function marcarCampoError(id){
+      const el = document.getElementById(id);
+      if(el) el.classList.add('field-error');
+    }
+
+    function desplazarPrimerErrorFormulario(){
+      const primerError = document.querySelector('#citaForm .field-error');
+      if(!primerError) return;
+      requestAnimationFrame(function(){
+        primerError.scrollIntoView({behavior:'smooth', block:'center'});
+      });
+    }
+
+    function soloDigitos(valor){
+      return String(valor || '').replace(/\D/g,'');
+    }
+
+    function validarCedulaEcuador(cedula){
+      const c = soloDigitos(cedula);
+      if(!/^\d{10}$/.test(c)) return false;
+
+      /*
+        AUROSANAX - VALIDACIÓN NUI/CÉDULA ECUADOR ACTUALIZADA
+        Ajuste quirúrgico:
+        - Conserva 10 dígitos y módulo 10.
+        - Admite códigos territoriales 01-24 y 30 (consulados/exterior).
+        - Admite tercer dígito 6 para cédulas/NUI de extranjeros reportadas
+          por Gobierno Electrónico, evitando la antigua restricción < 6.
+        - No admite tercer dígito 7, 8 o 9 en este campo de cédula/NUI.
+      */
+      const provincia = parseInt(c.substring(0, 2), 10);
+      const tercerDigito = parseInt(c[2], 10);
+      const provinciaValida = (provincia >= 1 && provincia <= 24) || provincia === 30;
+      if(!provinciaValida || tercerDigito > 6) return false;
+
+      let suma = 0;
+      for(let i = 0; i < 9; i++){
+        let valor = parseInt(c[i], 10);
+        if(i % 2 === 0){
+          valor *= 2;
+          if(valor > 9) valor -= 9;
+        }
+        suma += valor;
+      }
+
+      const verificador = suma % 10 === 0 ? 0 : 10 - (suma % 10);
+      return verificador === parseInt(c[9], 10);
+    }
+
+    function nombreCompletoValido(nombre){
+      const limpio = String(nombre || '').trim().replace(/\s+/g, ' ');
+      const partes = limpio.split(' ').filter(Boolean);
+      return limpio.length >= 8 && partes.length >= 2;
+    }
+
+    function whatsappValido(numero){
+      const n = soloDigitos(numero);
+      return /^09\d{8}$/.test(n);
+    }
+
+    /* AUROSANAX - PRIVACIDAD: validación independiente y aditiva.
+       No modifica cédula, teléfono, identidad, duplicidad, disponibilidad ni guardado. */
+    function abrirAvisoPrivacidad(event){
+      if(event){ event.preventDefault(); event.stopPropagation(); }
+      const modal = document.getElementById('privacyModal');
+      if(modal) modal.classList.add('open');
+    }
+
+    function cerrarAvisoPrivacidad(){
+      const modal = document.getElementById('privacyModal');
+      if(modal) modal.classList.remove('open');
+    }
+
+    function cerrarAvisoPrivacidadFondo(event){
+      if(event && event.target && event.target.id === 'privacyModal') cerrarAvisoPrivacidad();
+    }
+
+    function validarAceptacionPrivacidad(){
+      const check = document.getElementById('acepta_privacidad');
+      const box = document.getElementById('privacyBox');
+      if(check && check.checked){
+        if(box) box.classList.remove('privacy-error');
+        return true;
+      }
+      if(box) box.classList.add('privacy-error');
+      setStatus('err','<i class="bi bi-shield-lock me-1"></i> Para continuar, lea y acepte el tratamiento de sus datos personales.');
+      if(box) box.scrollIntoView({behavior:'smooth', block:'center'});
+      return false;
+    }
+
+    function validarFormularioAntesDeEnviar(data){
+      limpiarErroresCampos();
+      const errores = [];
+      const doc = soloDigitos(data.numero_documento);
+      const wa = soloDigitos(data.whatsapp);
+
+      if(!data.numero_documento){
+        errores.push('Ingrese la cédula del paciente.');
+        marcarCampoError('numero_documento');
+      } else if(!/^\d{10}$/.test(doc)){
+        errores.push('La cédula debe tener exactamente 10 dígitos.');
+        marcarCampoError('numero_documento');
+      } else if(!validarCedulaEcuador(doc)){
+        errores.push('La cédula ingresada no es válida. Revise el número.');
+        marcarCampoError('numero_documento');
+      }
+
+      if(!data.nombres){
+        errores.push('Ingrese los nombres del paciente.');
+        marcarCampoError('nombres');
+      }
+      if(!data.apellidos){
+        errores.push('Ingrese los apellidos del paciente.');
+        marcarCampoError('apellidos');
+      }
+      if(data.nombres && data.apellidos && !nombreCompletoValido(data.nombre_completo)){
+        errores.push('Revise nombres y apellidos.');
+        marcarCampoError('nombres');
+        marcarCampoError('apellidos');
+      }
+
+      if(!data.whatsapp){
+        errores.push('Ingrese WhatsApp o teléfono.');
+        marcarCampoError('whatsapp');
+      } else if(!whatsappValido(wa)){
+        errores.push('El WhatsApp/teléfono debe tener 10 dígitos y empezar con 09.');
+        marcarCampoError('whatsapp');
+      }
+
+      if(!data.id_medico){ errores.push('Seleccione un médico.'); marcarCampoError('id_medico'); }
+      if(!data.fecha_cita){ errores.push('Seleccione una fecha.'); marcarCampoError('fecha_cita'); }
+      if(!selectedSlot){ errores.push('Seleccione un horario disponible.'); }
+      if(selectedSlot && !horarioVigenteParaFormulario(data.fecha_cita, data.hora_inicio)){
+        errores.push('El horario seleccionado ya expiró. Actualice horarios y elija otro.');
+      }
+      if(!data.servicio){ errores.push('Seleccione el servicio o motivo.'); marcarCampoError('servicio'); }
+
+      if(data.email && !/^\S+@\S+\.\S+$/.test(data.email)){
+        errores.push('Revise el correo electrónico.');
+        marcarCampoError('email');
+      }
+
+      if(errores.length){
+        setStatus('err','<i class="bi bi-exclamation-triangle me-1"></i> Revise la información:<ul class="validation-list"><li>' + errores.join('</li><li>') + '</li></ul>');
+        desplazarPrimerErrorFormulario();
+        return false;
+      }
+      return true;
+    }
+
+    /* AUROSANAX CITA WEB V1: la cita futura la informa el servidor (solo fecha, hora, médico y estado). */
+    function confirmarNuevaReservaConCitaFutura(existente){
+      if(!existente) return true;
+
+      const fecha = formatearFechaBonita(normalizarFecha(existente.fecha || ''));
+      const hora = formatearHoraVista(existente.hora_inicio || '');
+      const fin = formatearHoraVista(existente.hora_fin || '');
+      const estado = existente.estado || 'Pendiente';
+      const medico = medicoNombre(existente.id_medico || '');
+
+      /* AUROSANAX MENSAJES PREMIUM V1: ventana propia en lugar de la gris del navegador. */
+      return auroDialogoCitaFutura(fecha, (hora || '') + (fin ? ' - ' + fin : ''), medico, estado);
+    }
+
+    /* AUROSANAX CITA WEB V1: una sola llamada al servidor revisa y reserva.
+       Si el script aún no tiene la acción nueva, NO se guarda nada (así nunca se
+       reserva sin la revisión de identidad) y se muestra un aviso claro. */
+    async function reservarCitaServidor(data, confirmarFutura){
+      const payload = Object.assign({}, data, {confirmar_cita_futura: !!confirmarFutura});
+      const r = await apiPost('auroCitaWebReservar', payload);
+      if(r && r.success === false && r.accion === 'auroCitaWebReservar' && /no v[aá]lida/i.test(String(r.message || ''))){
+        return {success:false, message:'La reserva en línea se está actualizando. Intente nuevamente en unos minutos o comuníquese con Secretaría.'};
+      }
+      return r || {};
+    }
+
+    function activarModoReservaCompletada(){
+      reservaCompletada = true;
+      const form = document.getElementById('citaForm');
+      if(form) form.classList.add('reserva-completada');
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    async function iniciarNuevaReserva(){
+      reservaCompletada = false;
+      const form = document.getElementById('citaForm');
+      if(form){
+        form.classList.remove('reserva-completada');
+        form.reset();
+      }
+
+      selectedSlot = null;
+      window.__slotsDisponibles = [];
+      const hoy = new Date();
+      document.getElementById('fecha_cita').value = fechaISO(hoy);
+      document.getElementById('hora_inicio').value = '';
+      document.getElementById('hora_fin').value = '';
+      miniCalendarDate = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+      limpiarStatus();
+      actualizarResumenSeleccion();
+      await cargarDatosIniciales();
+      const main = document.querySelector('main.cardx');
+      if(main) main.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+
+    document.getElementById('citaForm').addEventListener('submit', async function(e){
+      e.preventDefault();
+      limpiarStatus();
+      limpiarErroresCampos();
+
+      if(enviandoCita || reservaCompletada) return;
+
+      const data = {
+        numero_documento: document.getElementById('numero_documento').value.trim(),
+        nombres: document.getElementById('nombres').value.trim().replace(/\s+/g, ' '),
+        apellidos: document.getElementById('apellidos').value.trim().replace(/\s+/g, ' '),
+        nombre_completo: [
+          document.getElementById('nombres').value.trim().replace(/\s+/g, ' '),
+          document.getElementById('apellidos').value.trim().replace(/\s+/g, ' ')
+        ].filter(Boolean).join(' '),
+        whatsapp: document.getElementById('whatsapp').value.trim(),
+        telefono: document.getElementById('whatsapp').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        id_medico: document.getElementById('id_medico').value,
+        fecha_cita: document.getElementById('fecha_cita').value,
+        id_disponibilidad: selectedSlot ? (selectedSlot.id_disponibilidad || '') : '',
+        fecha: document.getElementById('fecha_cita').value,
+        hora_inicio: document.getElementById('hora_inicio').value,
+        hora_fin: document.getElementById('hora_fin').value,
+        servicio: document.getElementById('servicio').value,
+        tipo_cita: document.getElementById('servicio').value,
+        motivo: document.getElementById('servicio').value,
+        canal_agendamiento: 'Formulario Web AUROSANAX',
+        observaciones: document.getElementById('observaciones').value.trim()
+      };
+
+      if(!validarAceptacionPrivacidad()) return;
+      if(!validarFormularioAntesDeEnviar(data)) return;
+
+      // AUROSANAX CITA WEB V2: confirmación de cédula igual para todas las personas
+      // (no revela si la cédula o el nombre existen en el sistema).
+      /* AUROSANAX MENSAJES PREMIUM V1: ventana propia en lugar de la gris del navegador. */
+      enviandoCita = true;
+      let cedulaConfirmada = false;
+      try{ cedulaConfirmada = await auroDialogoConfirmarCedula(soloDigitos(data.numero_documento)); }catch(errDlg){ cedulaConfirmada = false; }
+      if(!cedulaConfirmada){
+        enviandoCita = false;
+        marcarCampoError('numero_documento');
+        setStatus('info','<i class="bi bi-info-circle me-1"></i> Corrija su número de cédula y presione <b>Reservar cita</b> nuevamente.');
+        desplazarPrimerErrorFormulario();
+        return;
+      }
+
+      const btn = this.querySelector('button[type="submit"]');
+      enviandoCita = true;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> Reservando...';
+      setStatus('info','Verificando disponibilidad actual y reservando el horario seleccionado...');
+
+      try{
+        // AUROSANAX CITA WEB V1: el servidor revisa identidad, citas del mismo día,
+        // horario ocupado y cita futura; ya no se descargan pacientes ni citas.
+        let r = await reservarCitaServidor(data, false);
+
+        if(r && r.requiere_confirmacion){
+          if(!(await confirmarNuevaReservaConCitaFutura(r.cita_futura))){
+            setStatus('info','<i class="bi bi-info-circle me-1"></i> La nueva reserva fue cancelada. La cita futura existente se mantiene sin cambios.');
+            return;
+          }
+          setStatus('info','Verificando disponibilidad actual y reservando el horario seleccionado...');
+          r = await reservarCitaServidor(data, true);
+        }
+
+        if(r && r.identidad_no_coincide){
+          marcarCampoError('numero_documento');
+          marcarCampoError('nombres');
+          marcarCampoError('apellidos');
+          setStatus('err', auroMensajeIdentidad());
+          desplazarPrimerErrorFormulario();
+          return;
+        }
+
+        if(r && r.motivo === 'paciente_dia'){
+          setStatus('err', auroMensajeMismoDia(r.message));
+          return;
+        }
+
+        if(!r || !r.success) throw new Error((r && r.message) || 'No se pudo guardar la cita');
+
+        const estadoCita = r.estado_cita || 'Pendiente';
+        const idCita = r.id_cita || r?.cita?.id_cita || r?.cita?.id || '';
+        // AUROSANAX CITA WEB V2: si el servidor reconoció el nombre en otro orden, usa el orden de la ficha.
+        const pacienteNombre = String(r.nombre_paciente || data.nombre_completo || 'Paciente');
+        const cedulaPaciente = data.numero_documento || '';
+        const whatsappPaciente = data.whatsapp || data.telefono || '';
+        const codigoReserva = idCita || 'Pendiente de asignar';
+        const nombreCentroMensaje = valorConfigFormulario('nombre_clinica', 'AUROSANAX');
+
+        /*
+          AUROSANAX - AJUSTE QUIRÚRGICO WHATSAPP FORMULARIO
+          - Usa el nombre institucional desde Configuración.
+          - Mantiene el contenido y flujo actual.
+          - Usa escapes Unicode para preservar emojis aunque el archivo
+            sea servido por un entorno que altere caracteres UTF-8.
+        */
+        const mensajeComprobantePaciente =
+          '\uD83C\uDFE5 ' + nombreCentroMensaje + '\n\n' +
+          'Su reserva ha sido registrada correctamente.\n\n' +
+          '\u26A0\uFE0F IMPORTANTE: Este comprobante NO confirma definitivamente la cita. La reserva permanece pendiente de confirmación por Secretaría.\n\n' +
+          '\uD83D\uDD16 Código: ' + codigoReserva + '\n' +
+          '\uD83D\uDC64 Paciente: ' + pacienteNombre + '\n' +
+          (cedulaPaciente ? '\uD83E\uDEAA Cédula: ' + cedulaPaciente + '\n' : '') +
+          '\uD83D\uDCC5 Fecha: ' + formatearFechaBonita(data.fecha_cita) + '\n' +
+          '\uD83D\uDD54 Hora: ' + data.hora_inicio + ' - ' + data.hora_fin + '\n' +
+          '\uD83D\uDC69\u200D\u2695\uFE0F Médico: ' + medicoNombre(data.id_medico) + '\n' +
+          '\uD83E\uDE7A Servicio: ' + (data.servicio || data.motivo || 'No especificado') + '\n\n' +
+          'Para garantizar su atención, contacte a Secretaría para confirmar la disponibilidad definitiva.\n\n' +
+          'Gracias por confiar en ' + nombreCentroMensaje + '.';
+
+        const mensajeSecretaria =
+          'Hola, acabo de realizar una reserva mediante el formulario de ' + nombreCentroMensaje + '.\n\n' +
+          'Solicito por favor la confirmación de mi cita.\n\n' +
+          '\uD83D\uDD16 Código: ' + codigoReserva + '\n' +
+          '\uD83D\uDC64 Paciente: ' + pacienteNombre + '\n' +
+          (cedulaPaciente ? '\uD83E\uDEAA Cédula: ' + cedulaPaciente + '\n' : '') +
+          '\uD83D\uDCC5 Fecha: ' + formatearFechaBonita(data.fecha_cita) + '\n' +
+          '\uD83D\uDD54 Hora: ' + data.hora_inicio + ' - ' + data.hora_fin + '\n' +
+          '\uD83D\uDC69\u200D\u2695\uFE0F Médico: ' + medicoNombre(data.id_medico) + '\n' +
+          '\uD83E\uDE7A Servicio: ' + (data.servicio || data.motivo || 'No especificado') + '\n' +
+          '\uD83D\uDCF1 WhatsApp del paciente: ' + whatsappPaciente + '\n\n' +
+          'Quedo pendiente de la confirmación por Secretaría. Gracias.';
+
+        const wa = normalizarWhatsApp(data.whatsapp);
+        const waLink = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(mensajeComprobantePaciente) : '';
+        const secretariaWa = normalizarWhatsApp(WHATSAPP_SECRETARIA);
+        const secretariaWaLink = secretariaWa ? 'https://wa.me/' + secretariaWa + '?text=' + encodeURIComponent(mensajeSecretaria) : '';
+
+        setStatus('ok', `
+          <div class="success-card">
+            <h4><i class="bi bi-check-circle-fill me-1"></i> Horario reservado correctamente</h4>
+            <div>Su horario ha quedado reservado y ya no estará disponible para otros pacientes. Secretaría revisará la información y se comunicará por WhatsApp para confirmar los detalles de la cita.</div>
+            <div class="success-grid">
+              <div class="success-item"><small>Paciente</small><b>${escHtml(pacienteNombre)}</b></div>
+              <div class="success-item"><small>Cédula</small><b>${escHtml(cedulaPaciente)}</b></div>
+              <div class="success-item"><small>Estado</small><b>${escHtml(estadoCita)}</b></div>
+              <div class="success-item"><small>Fecha</small><b>${escHtml(formatearFechaBonita(data.fecha_cita))}</b></div>
+              <div class="success-item"><small>Hora</small><b>${escHtml(data.hora_inicio)} - ${escHtml(data.hora_fin)}</b></div>
+              <div class="success-item"><small>Médico</small><b>${escHtml(medicoNombre(data.id_medico))}</b></div>
+              <div class="success-item"><small>Servicio</small><b>${escHtml(data.servicio || data.motivo || 'No especificado')}</b></div>
+              <div class="success-item"><small>WhatsApp</small><b>${escHtml(whatsappPaciente)}</b></div>
+              <div class="success-item"><small>Código de reserva</small><b>${escHtml(codigoReserva)}</b></div>
+            </div>
+            <div class="success-note"><i class="bi bi-exclamation-triangle-fill me-1"></i> <b>Importante:</b> su reserva fue registrada, pero permanece <b>pendiente de confirmación por Secretaría</b>. Guardar el comprobante no confirma definitivamente la cita.</div>
+            <div class="success-actions">
+              ${waLink ? `<a class="btn-wa" target="_blank" href="${escHtml(waLink)}"><i class="bi bi-whatsapp"></i> Guardar mi comprobante</a>` : ''}
+              ${secretariaWaLink ? `<a class="btn-wa-secretaria" target="_blank" href="${escHtml(secretariaWaLink)}"><i class="bi bi-send-check"></i> Confirmar cita con Secretaría</a>` : ''}
+              <button type="button" class="btn-line" onclick="iniciarNuevaReserva()"><i class="bi bi-calendar-plus me-1"></i> Nueva reserva</button>
+            </div>
+          </div>
+        `);
+
+        activarModoReservaCompletada();
+      }catch(err){
+        console.error(err);
+        setStatus('err', auroMensajeError(err.message));
+        await cargarDatosIniciales(true);
+      }finally{
+        enviandoCita = false;
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-calendar-check me-1"></i> Reservar cita';
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const hoy = new Date();
+      document.getElementById('fecha_cita').min = fechaISO(hoy);
+      document.getElementById('fecha_cita').value = fechaISO(hoy);
+      miniCalendarDate = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+
+      auroRecibirPacienteDesdeERP();
+
+      // AUROSANAX CITA WEB V1: la configuración del centro llega dentro de la carga única
+      // (si esa carga no está disponible, cargarDatosIniciales usa la consulta anterior).
+      const cargaFormulario = cargarDatosIniciales();
+
+      actualizarResumenSeleccion();
+      actualizarEspecialidadMedico();
+
+      await Promise.allSettled([cargaFormulario]);
+    });
+  </script>
+  <!-- ============================================================
+       AUROSANAX FORMULARIO | MENSAJES PREMIUM V1
+       - Ventanas propias (cédula y cita futura) en lugar de las
+         ventanas grises del navegador.
+       - Mensajes de bloqueo con una salida clara: botón para escribir
+         a Secretaría por WhatsApp y botón para ver horarios.
+       - No cambia reglas, validaciones, envío, reserva, comprobante,
+         privacidad, bloqueo de doble clic ni el servidor.
+       - No muestra ningún dato de la ficha del paciente.
+       ============================================================ -->
+  <style>
+    .auro-dlg-fondo{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:99999;opacity:0;transition:opacity .18s ease}
+    .auro-dlg-fondo.show{opacity:1}
+    .auro-dlg{background:#fff;border-radius:22px;max-width:430px;width:100%;box-shadow:0 24px 60px rgba(139,30,90,.28);padding:26px 22px 20px;text-align:center;transform:translateY(10px) scale(.98);transition:transform .18s ease;border-top:5px solid var(--primary,#8b1e5a)}
+    .auro-dlg-fondo.show .auro-dlg{transform:none}
+    .auro-dlg-icono{width:58px;height:58px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--soft,#fdf2f8);color:var(--primary,#8b1e5a)}
+    .auro-dlg h3{font-size:1.18rem;font-weight:800;color:var(--text,#1f2937);margin:0 0 8px}
+    .auro-dlg p{color:var(--muted,#64748b);font-size:.95rem;margin:0 0 6px;line-height:1.45}
+    .auro-dlg-dato{font-size:1.55rem;font-weight:800;letter-spacing:2px;color:var(--primary,#8b1e5a);background:var(--soft,#fdf2f8);border-radius:14px;padding:10px 12px;margin:12px 0 6px}
+    .auro-dlg-tarjeta{background:var(--soft,#fdf2f8);border-radius:14px;padding:12px 14px;margin:12px 0 6px;text-align:left;font-size:.93rem;color:var(--text,#1f2937)}
+    .auro-dlg-tarjeta div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+    .auro-dlg-tarjeta small{color:var(--muted,#64748b)}
+    .auro-dlg-botones{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+    .auro-dlg-botones button{flex:1 1 140px;border:0;border-radius:14px;padding:12px 14px;font-weight:700;font-size:.97rem;cursor:pointer}
+    .auro-dlg-si{background:linear-gradient(135deg,var(--primary,#8b1e5a),#c2185b);color:#fff}
+    .auro-dlg-no{background:#f1f5f9;color:var(--text,#1f2937)}
+    .auro-ayuda{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+    .auro-ayuda a,.auro-ayuda button{display:inline-flex;align-items:center;gap:6px;border-radius:12px;padding:8px 12px;font-weight:700;font-size:.9rem;text-decoration:none;border:0;cursor:pointer}
+    .auro-ayuda .wa{background:#25d366;color:#fff}
+    .auro-ayuda .ver{background:#fff;color:var(--primary,#8b1e5a);border:1px solid var(--primary,#8b1e5a)}
+    .auro-msg-titulo{font-weight:800;display:block;margin-bottom:4px}
+  </style>
+  <script>
+    /* Ventana premium. Devuelve una promesa: true = botón principal. */
+    function auroDialogoPremium(opciones){
+      return new Promise(function(resolver){
+        var o = opciones || {};
+        var fondo = document.createElement('div');
+        fondo.className = 'auro-dlg-fondo';
+        fondo.innerHTML =
+          '<div class="auro-dlg" role="dialog" aria-modal="true" aria-labelledby="auroDlgTitulo">' +
+            '<div class="auro-dlg-icono"><i class="bi ' + (o.icono || 'bi-info-circle') + '"></i></div>' +
+            '<h3 id="auroDlgTitulo">' + (o.titulo || '') + '</h3>' +
+            (o.html || '') +
+            '<div class="auro-dlg-botones">' +
+              '<button type="button" class="auro-dlg-no">' + (o.no || 'Cancelar') + '</button>' +
+              '<button type="button" class="auro-dlg-si">' + (o.si || 'Aceptar') + '</button>' +
+            '</div>' +
+          '</div>';
+        var cerrado = false;
+        function cerrar(valor){
+          if(cerrado) return;
+          cerrado = true;
+          document.removeEventListener('keydown', tecla, true);
+          fondo.classList.remove('show');
+          setTimeout(function(){ if(fondo.parentNode) fondo.parentNode.removeChild(fondo); }, 180);
+          resolver(valor);
+        }
+        function tecla(e){ if(e.key === 'Escape'){ e.preventDefault(); cerrar(false); } }
+        fondo.querySelector('.auro-dlg-si').addEventListener('click', function(){ cerrar(true); });
+        fondo.querySelector('.auro-dlg-no').addEventListener('click', function(){ cerrar(false); });
+        document.addEventListener('keydown', tecla, true);
+        document.body.appendChild(fondo);
+        requestAnimationFrame(function(){ fondo.classList.add('show'); });
+        setTimeout(function(){ var b = fondo.querySelector('.auro-dlg-si'); if(b) b.focus(); }, 60);
+      });
+    }
+
+    function auroDialogoConfirmarCedula(cedula){
+      return auroDialogoPremium({
+        icono: 'bi-person-vcard',
+        titulo: '¿Su cédula es correcta?',
+        html: '<p>Revise que el número sea el de su cédula antes de reservar.</p>' +
+              '<div class="auro-dlg-dato">' + escHtml(cedula) + '</div>',
+        si: 'Sí, es correcta',
+        no: 'Corregir'
+      });
+    }
+
+    function auroDialogoCitaFutura(fecha, hora, medico, estado){
+      return auroDialogoPremium({
+        icono: 'bi-calendar2-check',
+        titulo: 'Ya tiene una cita programada',
+        html: '<p>Encontramos una cita activa más adelante:</p>' +
+              '<div class="auro-dlg-tarjeta">' +
+                '<div><small>Fecha</small><b>' + escHtml(fecha || 'No registrada') + '</b></div>' +
+                '<div><small>Hora</small><b>' + escHtml(hora || 'No registrada') + '</b></div>' +
+                '<div><small>Médico</small><b>' + escHtml(medico || '') + '</b></div>' +
+                '<div><small>Estado</small><b>' + escHtml(estado || 'Pendiente') + '</b></div>' +
+              '</div>' +
+              '<p>¿Desea reservar <b>otra</b> cita adicional?</p>',
+        si: 'Reservar otra cita',
+        no: 'No, cancelar'
+      });
+    }
+
+    /* Enlace a WhatsApp de Secretaría (número de Configuración). */
+    function auroWhatsappSecretaria(texto){
+      var n = String(valorConfigFormulario('whatsapp_clinica', '593984567660') || '').replace(/\D/g, '');
+      if(n.length === 10 && n.charAt(0) === '0') n = '593' + n.substring(1);
+      if(!n) return '';
+      return 'https://wa.me/' + n + '?text=' + encodeURIComponent(texto || '');
+    }
+
+    function auroAyudaHtml(textoWhatsapp, conVerHorarios){
+      var wa = auroWhatsappSecretaria(textoWhatsapp);
+      var html = '<div class="auro-ayuda">';
+      if(wa) html += '<a class="wa" href="' + escHtml(wa) + '" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Escribir a Secretaría</a>';
+      if(conVerHorarios) html += '<button type="button" class="ver" onclick="auroIrAHorarios()"><i class="bi bi-clock"></i> Ver horarios</button>';
+      return html + '</div>';
+    }
+
+    function auroIrAHorarios(){
+      var s = document.getElementById('slots');
+      if(s && s.scrollIntoView) s.scrollIntoView({behavior:'smooth', block:'center'});
+    }
+
+    function auroCedulaEscrita(){
+      var c = document.getElementById('numero_documento');
+      return c ? String(c.value || '').replace(/\D/g, '') : '';
+    }
+
+    function auroMensajeIdentidad(){
+      return '<span class="auro-msg-titulo"><i class="bi bi-shield-lock me-1"></i> No pudimos confirmar sus datos</span>' +
+        'Escriba sus nombres y apellidos <b>tal como aparecen en su cédula</b>. ' +
+        'Puede usar solo su primer nombre y su primer apellido.' +
+        auroAyudaHtml('Hola, intenté agendar una cita en línea con la cédula ' + auroCedulaEscrita() +
+          ' y el sistema no pudo confirmar mis datos. ¿Me pueden ayudar?', false);
+    }
+
+    function auroMensajeMismoDia(mensajeServidor){
+      return '<span class="auro-msg-titulo"><i class="bi bi-calendar-x me-1"></i> Ya tiene una cita para este día</span>' +
+        escHtml(mensajeServidor || '') +
+        '<div class="mt-1">Si necesita cambiarla, escríbanos y Secretaría le ayuda.</div>' +
+        auroAyudaHtml('Hola, tengo una cita agendada y necesito ayuda para cambiarla. Mi cédula es ' + auroCedulaEscrita() + '.', false);
+    }
+
+    function auroMensajeError(mensaje){
+      var texto = String(mensaje || '');
+      if(/failed to fetch|networkerror|load failed|network request|timeout|tiempo de espera|aborted|unexpected end of json|json input|is not valid json/i.test(texto)){
+        texto = 'Se perdió la conexión con el sistema. Revise su internet y pulse «Reservar cita» otra vez. Si la cita ya se registró, el sistema se lo indicará.';
+      }
+      var esHorario = /horario/i.test(texto) && /(reservad|disponible|ocupad)/i.test(texto);
+      if(esHorario){
+        return '<span class="auro-msg-titulo"><i class="bi bi-hourglass-bottom me-1"></i> Este horario acaba de ser tomado</span>' +
+          'Otra persona reservó este horario mientras usted llenaba el formulario. Por favor elija otro.' +
+          auroAyudaHtml('', true).replace(/<a class="wa"[\s\S]*?<\/a>/, '');
+      }
+      return '<i class="bi bi-exclamation-triangle me-1"></i> ' + escHtml(texto) +
+        '<div class="mt-1">Si el problema continúa, escríbanos y Secretaría le ayuda.</div>' +
+        auroAyudaHtml('Hola, intenté agendar una cita en línea y apareció este mensaje: ' + texto, false);
+    }
+  </script>
+  <!-- ============================================================
+       AUROSANAX FORMULARIO | VISTA PREMIUM V1 (ERP · respeta iasyn-marca y iasyn-capa)
+       - Solo cambia cómo se ve y cómo se elige: botones de servicio,
+         calendario que se toca, abre en el primer día con turnos,
+         menos avisos repetidos, botón Reservar fijo abajo en celular.
+       - NO cambia lectura de horarios, reserva (mismos datos), cédula,
+         privacidad, comprobante ni WhatsApp. La lista #servicio sigue
+         siendo la que se envía; los botones solo la eligen.
+       ============================================================ -->
+  <style>
+    .brand h1{font-weight:800}
+    .ux-guide,.calendar-toggle-wrap,#calendarPanel .reserve-note,.date-help,.section-title p{display:none!important}
+    .micro-help{font-weight:500}
+    .flow-card{border-color:#f2c8dc;background:#fff;border-radius:22px;box-shadow:0 10px 30px rgba(168,47,104,.08)}
+    .flow-num{background:linear-gradient(135deg,#7d1f4c,#c83d82)}
+    .flow-head h5{color:#7d1f4c;font-weight:800}
+    .flow-head p{font-weight:500}
+    /* Paso 2: primero el calendario, debajo la fecha escrita como alternativa */
+    .flow-card:has(#calendarPanel){display:flex;flex-direction:column}
+    .flow-card:has(#calendarPanel) #calendarPanel{order:2;margin-top:0;border:0;box-shadow:none;padding:0;background:none}
+    .flow-card:has(#calendarPanel) .date-highlight{order:3;margin-top:14px}
+    .date-highlight{border:1px solid #f2c8dc;background:#fff8fb;border-radius:16px;padding:10px 12px}
+    .date-highlight .form-label{color:#5d5559;font-size:13px;font-weight:600}
+    .calendar-day-mini{min-height:52px;border-color:transparent;background:transparent}
+    .calendar-day-mini.disabled{background:transparent;color:#c9bfc4}
+    .calendar-day-mini.available{background:#fff3f8;border:1px solid #f2c8dc;color:#7d1f4c;cursor:pointer}
+    .calendar-day-mini.available:hover{border-color:#c83d82;transform:translateY(-1px)}
+    .calendar-day-mini.selected{background:linear-gradient(135deg,#7d1f4c,#c83d82);color:#fff}
+    .calendar-day-mini.today{box-shadow:inset 0 0 0 1.5px #b08a3e}
+    .calendar-day-mini .qty{background:transparent;font-weight:700;color:inherit;opacity:.85}
+    .dot-ok{background:#c83d82}.dot-sel{background:#7d1f4c}
+    /* Paso 1: botones de servicio */
+    /* Paso 1: tarjeta de servicio + ventana desde abajo con buscador (crece sin ocupar más pantalla) */
+    .auro-chips{display:flex;flex-direction:column;gap:10px}
+    .auro-chips:empty{display:none}
+    .auro-serv-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:1.5px solid #f2c8dc;border-radius:16px;background:#fff;cursor:pointer;min-height:60px;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+    .auro-serv-card:hover,.auro-serv-card:focus-visible{border-color:var(--iasyn-c2,#c23b83);box-shadow:0 8px 20px rgba(var(--iasyn-c1-rgb,139,30,90),.10)}
+    .auro-serv-card .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--iasyn-suave,#fdf2f8);color:var(--iasyn-c1,#8b1e5a);font-size:19px;flex:none}
+    .auro-serv-card .txt{flex:1;min-width:0}
+    .auro-serv-card small{display:block;font-size:12px;color:#64748b;font-weight:600}
+    .auro-serv-card b{display:block;font-size:15px;color:#111827;font-weight:700;line-height:1.3}
+    .auro-serv-card .acc{font-size:13px;font-weight:700;color:var(--iasyn-c1,#8b1e5a);white-space:nowrap}
+    .auro-serv-card.vacio b{color:#64748b;font-weight:600}
+    .auro-rapidos{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .auro-rapidos span{font-size:12px;color:#64748b;font-weight:600;margin-right:2px}
+    .auro-rapido{border:1px solid #f2c8dc;background:#fff8fb;color:#374151;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;min-height:36px}
+    .auro-rapido.on{background:var(--iasyn-c1,#8b1e5a);border-color:var(--iasyn-c1,#8b1e5a);color:#fff}
+    .auro-chips:has(+ #servicio.field-error) .auro-serv-card{border-color:#dc2626;background:#fff5f5}
+    .auro-velo{position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.45);opacity:0;pointer-events:none;transition:opacity .2s}
+    .auro-hoja{position:fixed;left:0;right:0;bottom:0;z-index:2001;max-height:86vh;display:flex;flex-direction:column;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -16px 40px rgba(15,23,42,.18);transform:translateY(105%);transition:transform .25s ease;padding:8px 18px calc(16px + env(safe-area-inset-bottom))}
+    .auro-hoja-abierta .auro-velo{opacity:1;pointer-events:auto}
+    .auro-hoja-abierta .auro-hoja{transform:none}
+    .auro-hoja .asa{width:42px;height:4px;border-radius:4px;background:#e5e7eb;margin:2px auto 10px;flex:none}
+    .auro-hoja .cab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+    .auro-hoja .cab h4{margin:0;font-size:18px;font-weight:800;color:#111827}
+    .auro-hoja .cerrar{width:42px;height:42px;border-radius:50%;border:1px solid #e5e7eb;background:#fff;color:#374151;font-size:18px;display:grid;place-items:center;cursor:pointer}
+    .auro-hoja .busca{position:relative;margin:12px 0 4px;flex:none}
+    .auro-hoja .busca i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#94a3b8}
+    .auro-hoja .busca input{width:100%;height:48px;border:1px solid #f2c8dc;border-radius:14px;padding:0 14px 0 40px;font-size:16px;background:#fff8fb;font-family:inherit}
+    .auro-hoja .busca input:focus{outline:0;border-color:var(--iasyn-c2,#c23b83);box-shadow:0 0 0 .2rem rgba(var(--iasyn-c1-rgb,139,30,90),.12)}
+    .auro-hoja .lista{overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+    .auro-hoja .grupo{font-size:12px;font-weight:800;color:var(--iasyn-c1,#8b1e5a);margin:16px 0 4px;letter-spacing:.02em}
+    .auro-hoja .item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 6px;border:0;border-bottom:1px solid #f1f5f9;background:none;text-align:left;font-size:15px;color:#1f2937;font-family:inherit;cursor:pointer;min-height:50px;border-radius:10px}
+    .auro-hoja .item:hover{background:#fff7fb}
+    .auro-hoja .item.on{color:var(--iasyn-c1,#8b1e5a);font-weight:700}
+    .auro-hoja .item i{color:var(--iasyn-c1,#8b1e5a)}
+    .auro-hoja .nada{font-size:14px;color:#64748b;margin:18px 4px}
+    body.auro-sin-scroll{overflow:hidden}
+    @media(min-width:768px){
+      .auro-hoja{left:50%;right:auto;bottom:auto;top:50%;width:min(560px,92vw);max-height:80vh;border-radius:24px;transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
+      .auro-hoja-abierta .auro-hoja{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
+      .auro-hoja .asa{display:none}
+    }
+    .auro-oculto{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none;overflow:hidden}
+    .auro-chips:not(:empty) ~ .micro-help{display:none}
+    #medicoEspecialidadBox + .micro-help{display:none}
+    @media(min-width:768px){.row > .col-md-6:has(#auroServiciosChips){flex:0 0 100%;max-width:100%}}
+    /* Paso 3: horas */
+    .selected-summary{border-color:#f2c8dc;background:#fff3f8;color:#5d5559;font-weight:600}
+    .slot{border-color:#f2c8dc;background:#fff;color:#7d1f4c;font-weight:800}
+    .slot.active{background:linear-gradient(135deg,#7d1f4c,#c83d82)}
+    .mini-note{background:#f6eedc;border-color:#ead8b0;color:#5a4520;font-weight:600}
+    .btn-line{border-radius:999px}
+    .calendar-top b{font-size:18px}
+    .form-control,.form-select{border-color:#f2c8dc;background-color:#fff8fb;min-height:48px;font-size:16px}
+    /* Espera elegante mientras responde el servidor (solo vista; con «reducir movimiento» queda quieta) */
+    @keyframes auroBrillo{0%{background-position:-240px 0}100%{background-position:calc(240px + 100%) 0}}
+    @keyframes auroLatido{50%{opacity:.25}}
+    body:has(#loadingSlots.show) #id_medico:has(> option:only-child),
+    body:has(#loadingSlots.show) #auroServiciosChips:empty{color:transparent;background:linear-gradient(90deg,#fdf2f8 0,#ffffff 50%,#fdf2f8 100%) #fdf2f8;background-size:240px 100%;animation:auroBrillo 1.1s infinite linear;border-color:#f2c8dc}
+    body:has(#loadingSlots.show) #auroServiciosChips:empty{display:block;height:60px;border:1.5px solid #f2c8dc;border-radius:16px}
+    body:has(#loadingSlots.show) #servicio:not(.auro-oculto){display:none}
+    body:has(#loadingSlots.show) #miniCalendarGrid{animation:auroLatido 1.2s infinite ease-in-out}
+    @media(prefers-reduced-motion:reduce){body:has(#loadingSlots.show) *{animation:none!important}}
+    @media(max-width:920px){
+      .hero{padding:18px 20px;border-radius:0 0 26px 26px}
+      .hero p,.hero .pill,.hero .steps,.hero .center-contact,.hero:after{display:none}
+      .hero .brand{margin-bottom:10px}
+      .hero h2{font-size:26px;margin:0}
+      .page{padding:0 0 12px}
+      .shell{gap:14px}
+      .cardx{border-radius:22px;margin:0 12px;padding:16px}
+      .slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .slot{padding:10px 4px;font-size:15px}
+      /* Botón Reservar siempre a la vista en el celular */
+      #formMainActions{position:sticky;bottom:0;z-index:30;background:#fff;margin:16px -16px 0!important;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #f2c8dc;box-shadow:0 -10px 24px rgba(168,47,104,.12);flex-wrap:nowrap!important}
+      #formMainActions .btn-auro{flex:1 1 auto;white-space:nowrap}
+      /* «Actualizar horarios» queda como botón redondo con su ícono (el texto sigue para lectores de pantalla) */
+      #formMainActions .btn-line{flex:0 0 52px;width:52px;height:52px;padding:0;font-size:0;display:grid;place-items:center}
+      #formMainActions .btn-line i{font-size:20px;margin:0!important}
+      .section-title{display:none}
+      .calendar-day-mini{min-height:46px}
+      .calendar-day-mini .qty{font-size:8.5px;white-space:nowrap;letter-spacing:-.2px;padding:0}
+    }
+  </style>
+  <script>
+    /* Servicio: una tarjeta + 3 atajos; la lista completa vive en una ventana con buscador y grupos.
+       Elegir solo cambia la lista #servicio (la que se envía) y avisa con su evento de siempre. */
+    const AURO_SERV_RAPIDOS = ['Consulta Ginecológica','Control Prenatal y Obstetricia','Tratamientos Láser Íntimos'];
+    function auroServNorm(t){ return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+    function auroServGrupo(nombre){
+      const n = auroServNorm(nombre);
+      if(/seguimiento|post ?cirug|postoperator/.test(n)) return 'Seguimiento';
+      if(/prenatal|obstetric|embaraz|parto|cesarea|ecograf/.test(n)) return 'Obstetricia';
+      if(/estetic|laser|regenerativ|rejuvenec|labioplast/.test(n)) return 'Estética y regenerativa';
+      if(/ortomolecular|metabolic|suero|ozono|nutric|hormon|menopaus/.test(n)) return 'Medicina integrativa';
+      if(/ginec|colposc|penesc|vph|its\b|transmision|sexual|procedimiento/.test(n)) return 'Ginecología';
+      return 'Otros servicios';
+    }
+    const AURO_SERV_ORDEN = ['Ginecología','Obstetricia','Estética y regenerativa','Medicina integrativa','Seguimiento','Otros servicios'];
+    function auroServElegir(valor){
+      const sel = document.getElementById('servicio');
+      if(!sel || sel.disabled) return;
+      if(!Array.from(sel.options).some(o => o.value === valor)) return;
+      sel.value = valor;
+      sel.classList.remove('field-error');
+      sel.dispatchEvent(new Event('change', {bubbles:true}));
+      auroServCerrar();
+    }
+    function auroServHoja(){
+      let raiz = document.getElementById('auroServHoja');
+      if(raiz) return raiz;
+      raiz = document.createElement('div');
+      raiz.id = 'auroServHoja';
+      raiz.innerHTML = '<div class="auro-velo" data-cerrar="1"></div>' +
+        '<div class="auro-hoja" role="dialog" aria-modal="true" aria-labelledby="auroServTitulo">' +
+          '<div class="asa"></div>' +
+          '<div class="cab"><h4 id="auroServTitulo">Elija el servicio</h4><button type="button" class="cerrar" data-cerrar="1" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></div>' +
+          '<div class="busca"><i class="bi bi-search"></i><input id="auroServBuscar" type="search" placeholder="Buscar: láser, prenatal, VPH…" autocomplete="off" aria-label="Buscar servicio"></div>' +
+          '<div class="lista" id="auroServLista"></div>' +
+        '</div>';
+      document.body.appendChild(raiz);
+      raiz.addEventListener('click', function(e){
+        if(e.target.closest('[data-cerrar]')){ auroServCerrar(); return; }
+        const b = e.target.closest('[data-v]');
+        if(b) auroServElegir(b.getAttribute('data-v'));
+      });
+      raiz.querySelector('#auroServBuscar').addEventListener('input', auroServPintarLista);
+      document.addEventListener('keydown', function(e){
+        if(e.key === 'Escape' && raiz.classList.contains('auro-hoja-abierta')) auroServCerrar();
+      });
+      return raiz;
+    }
+    function auroServPintarLista(){
+      const sel = document.getElementById('servicio');
+      const cont = document.getElementById('auroServLista');
+      const q = auroServNorm(document.getElementById('auroServBuscar')?.value || '').trim();
+      if(!sel || !cont) return;
+      const grupos = {};
+      Array.from(sel.options).filter(o => o.value).forEach(o => {
+        if(q && auroServNorm(o.textContent).indexOf(q) < 0) return;
+        const g = auroServGrupo(o.textContent);
+        (grupos[g] = grupos[g] || []).push(o);
+      });
+      const html = AURO_SERV_ORDEN.filter(g => grupos[g]).map(g =>
+        '<div class="grupo">' + escHtml(g) + '</div>' + grupos[g].map(o => {
+          const on = o.value === sel.value;
+          return '<button type="button" class="item' + (on ? ' on' : '') + '" data-v="' + escHtml(o.value) + '"><span>' + escHtml(o.textContent) + '</span>' + (on ? '<i class="bi bi-check2"></i>' : '') + '</button>';
+        }).join('')).join('');
+      cont.innerHTML = html || '<p class="nada">No encontramos ese servicio. Pruebe con otra palabra o escriba a Secretaría.</p>';
+    }
+    function auroServAbrir(){
+      const raiz = auroServHoja();
+      const buscar = raiz.querySelector('#auroServBuscar');
+      buscar.value = '';
+      auroServPintarLista();
+      raiz.classList.add('auro-hoja-abierta');
+      document.body.classList.add('auro-sin-scroll');
+      const cerrar = raiz.querySelector('.cerrar');
+      setTimeout(() => (window.matchMedia('(min-width:768px)').matches ? buscar : cerrar).focus(), 60);
+    }
+    function auroServCerrar(){
+      const raiz = document.getElementById('auroServHoja');
+      if(!raiz || !raiz.classList.contains('auro-hoja-abierta')) return;
+      raiz.classList.remove('auro-hoja-abierta');
+      document.body.classList.remove('auro-sin-scroll');
+      document.querySelector('#auroServiciosChips .auro-serv-card')?.focus();
+    }
+    function auroPintarChipsServicio(){
+      const sel = document.getElementById('servicio');
+      const box = document.getElementById('auroServiciosChips');
+      if(!sel || !box) return;
+      const ops = Array.from(sel.options).filter(o => o.value);
+      if(!ops.length){ box.innerHTML = ''; sel.classList.remove('auro-oculto'); return; }
+      sel.classList.add('auro-oculto');
+      const elegido = ops.find(o => o.value === sel.value);
+      let rapidos = AURO_SERV_RAPIDOS.map(n => ops.find(o => o.value === n)).filter(Boolean);
+      if(rapidos.length < 3) rapidos = rapidos.concat(ops.filter(o => rapidos.indexOf(o) < 0).slice(0, 3 - rapidos.length));
+      box.innerHTML =
+        '<button type="button" class="auro-serv-card' + (elegido ? '' : ' vacio') + '" data-abrir="1" aria-haspopup="dialog">' +
+          '<span class="ico"><i class="bi bi-heart-pulse"></i></span>' +
+          '<span class="txt"><small>Servicio</small><b>' + (elegido ? escHtml(elegido.textContent) : 'Elegir servicio') + '</b></span>' +
+          '<span class="acc">' + (elegido ? 'Cambiar' : 'Ver los ' + ops.length) + ' <i class="bi bi-chevron-right"></i></span>' +
+        '</button>' +
+        '<div class="auro-rapidos"><span>Más pedidos:</span>' + rapidos.map(o =>
+          '<button type="button" class="auro-rapido' + (o === elegido ? ' on' : '') + '" data-v="' + escHtml(o.value) + '">' + escHtml(o.textContent.replace(/ y Obstetricia$/,'')) + '</button>').join('') + '</div>';
+      const raiz = document.getElementById('auroServHoja');
+      if(raiz && raiz.classList.contains('auro-hoja-abierta')) auroServPintarLista();
+    }
+    (function(){
+      const box = document.getElementById('auroServiciosChips');
+      if(!box) return;
+      box.addEventListener('click', function(e){
+        if(e.target.closest('[data-abrir]')){ auroServAbrir(); return; }
+        const b = e.target.closest('[data-v]');
+        if(b) auroServElegir(b.getAttribute('data-v'));
+      });
+    })();
+
+    /* Sin servicio elegido: la lista original está oculta, así que el aviso del navegador no se vería.
+       Se muestra el aviso del formulario y se marca la tarjeta (el envío sigue bloqueado como siempre). */
+    (function(){
+      const sel = document.getElementById('servicio');
+      if(!sel) return;
+      sel.addEventListener('invalid', function(e){
+        if(!sel.classList.contains('auro-oculto')) return;
+        e.preventDefault();
+        sel.classList.add('field-error');
+        setStatus('err', '<i class="bi bi-exclamation-circle me-1"></i> Revise la información: elija el servicio que necesita.');
+        document.getElementById('auroServiciosChips')?.scrollIntoView({behavior:'smooth', block:'center'});
+      });
+    })();
+
+    /* Memoria del formulario en el navegador de la paciente: SOLO centro, médicos y servicios (nunca horarios
+       ni datos de pacientes). Vale 7 días; siempre se reemplaza por la respuesta fresca del servidor. */
+    const AURO_MEMORIA_CITA = 'aurosanax_cita_inicio_v1';
+    async function auroInicioDesdeMemoria(){
+      if(Array.isArray(medicos) && medicos.length) return;
+      let m = null;
+      try{ m = JSON.parse(localStorage.getItem(AURO_MEMORIA_CITA) || 'null'); }catch(e){ m = null; }
+      if(!m || !Array.isArray(m.medicos) || !m.medicos.length || (Date.now() - Number(m.t || 0)) > 7 * 864e5) return;
+      try{
+        if(m.configuracion) aplicarConfiguracionSiCambio(m.configuracion);
+        medicos = m.medicos;
+        serviciosPorMedicoCache = m.servicios_por_medico && typeof m.servicios_por_medico === 'object' ? m.servicios_por_medico : null;
+        renderMedicos();
+        if(serviciosPorMedicoCache) await cargarServiciosMedico();
+      }catch(e){ console.warn('Memoria del formulario no usada.', e); }
+    }
+    function auroGuardarInicioEnMemoria(r){
+      try{
+        localStorage.setItem(AURO_MEMORIA_CITA, JSON.stringify({
+          t: Date.now(),
+          configuracion: r.configuracion || null,
+          medicos: Array.isArray(r.medicos) ? r.medicos : [],
+          servicios_por_medico: r.servicios_por_medico && typeof r.servicios_por_medico === 'object' ? r.servicios_por_medico : null
+        }));
+      }catch(e){}
+    }
+
+    /* Si el día elegido no tiene turnos para el médico, abre el primer día que sí tiene (desde hoy). */
+    function auroIrPrimerDiaConHoras(){
+      const inp = document.getElementById('fecha_cita');
+      const idMedico = document.getElementById('id_medico')?.value || '';
+      if(!inp || !idMedico || !Array.isArray(disponibilidad)) return;
+      if(inp.value && horariosDisponiblesPorFecha(inp.value).length) return;
+      const hoy = fechaISO(new Date());
+      const fechas = Array.from(new Set(disponibilidad.map(d => normalizarFecha(d.fecha)))).filter(f => f && f >= hoy).sort();
+      const primera = fechas.find(f => horariosDisponiblesPorFecha(f).length > 0);
+      if(!primera || primera === inp.value) return;
+      inp.value = primera;
+      sincronizarMiniDesdeInput();
+      renderHorasDisponibles();
+    }
+  </script>
+</body>
+</html>
