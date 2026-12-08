@@ -777,10 +777,11 @@
  *  - si se escribió algo, Aura está abierta, hay una ventana abierta o se está usando → botón «Actualizar ahora» (nunca se pierde lo escrito).
  * AUROSANAX usa ?v= con fecha en cada archivo: la recarga trae la página nueva (?v= de la página) y ella trae sus archivos nuevos.
  * REGLA al subir: cambiar version.json + AURO_VERSION (aquí abajo) + ?v= de iasyn-capa.js en las pantallas.
+ * Numeración que sube: 1.9.0 → 1.9.1 (arreglo) → 1.10.0 (mejora).
  * Freno: localStorage auro_actualizar_solo = 'no' (solo muestra el botón). */
 (function (w, d) {
   'use strict';
-  var AURO_VERSION = '2026.12.07';
+  var AURO_VERSION = '1.9.0';
   w.AUROSANAX_VERSION = AURO_VERSION;
   if (!w.fetch || w.__auroActualizador) return; w.__auroActualizador = true;
   function mayor(a, b) {
@@ -827,6 +828,19 @@
       setTimeout(function () { irA(v); }, 700);
     }).catch(function () {});
   }
+  /* Versión visible arriba, junto al nombre (solo texto; no cambia nada más). */
+  function ponerVersion() {
+    try {
+      var marca = d.querySelector('.brand'); if (!marca || d.getElementById('auroVersionMarca')) return;
+      var caja = marca.querySelector(':scope > div:not(.brand-logo)') || marca;
+      var v = d.createElement('span'); v.id = 'auroVersionMarca'; v.textContent = 'v' + AURO_VERSION;
+      v.title = 'Versión del sistema AUROSANAX';
+      v.style.cssText = 'display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font:700 10.5px/1.4 var(--iasyn-letra,Inter,system-ui,sans-serif);' +
+        'letter-spacing:.03em;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.32)';
+      caja.appendChild(d.createElement('br')); caja.appendChild(v);
+    } catch (_e) {}
+  }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', ponerVersion); else ponerVersion();
   setTimeout(revisar, 3000); setInterval(revisar, 15 * 60000);
   d.addEventListener('visibilitychange', function () { if (!d.hidden) { volvio = Date.now(); revisar(); } });
 })(window, document);
