@@ -3128,8 +3128,12 @@
   function ip3Fechas(t){
     return txt(t).replace(/\b(\d{4})-(\d{2})-(\d{2})(?:T[\d:.]+Z?)?\b/g,(m,y,mo,d)=>`${d}/${mo}/${y}`);
   }
+  /* 1.13.3 · inteligente: un dato sin llenar (número o palabra) no se imprime */
+  const IP3_SIN_DATO = /^(0+([.,]0+)?|[-–—_.?]+|n\/?a|s\/?d|no aplica|sin datos?|sin dato registrado|no registra(do|da)?|no especificad[oa]|no consignad[oa]|pendiente|seleccione.*|--+.*--+|null|undefined|vac[ií]o)$/i;
+  function ip3Vacio(v){ const t = txt(v).replace(/[.:;,\s]+$/,''); return !t || IP3_SIN_DATO.test(t) || esPlaceholder(t,{ceroVacio:true}); }
   function ip3LimpiarDetalle(t){
     let x = ip3Fechas(t);
+    x = x.split(/\s*·\s*/).filter(seg=>{ const m = seg.match(/^([^:]{1,45}):\s*([\s\S]*)$/); return m ? !ip3Vacio(m[2]) : !ip3Vacio(seg); }).join(' · ');
     x = x.replace(/(^|·\s*)Detalle:\s*/gi,'$1');
     x = x.replace(/\s*:\s*(?=\S)/g,': ').replace(/\s+·\s+/g,' · ').replace(/\s{2,}/g,' ').trim();
     return x;
@@ -3164,7 +3168,13 @@
     const t = norm(titulo);
     let lista = items.map(x=>({titulo:txt(x.titulo), detalle:txt(x.detalle)}));
     if(/vacuna/.test(t)) lista = lista.map(x=>({titulo:x.titulo, detalle:ip3Vacuna(x.detalle)}));
-    else lista = lista.map(x=>({titulo:x.titulo, detalle:ip3LimpiarDetalle(x.detalle)}));
+    else lista = lista.map(x=>{
+      const det0 = txt(x.detalle).replace(/^\s*detalle\s*:\s*/i,'');
+      const esCont = /^(gesta|gestas|partos?|ces[aá]reas?|abortos?|hijos? vivos?|hijos? muertos?|ect[oó]picos?|molas?)\s*#?\s*$/i.test(txt(x.titulo)) && /^\d+$/.test(det0);
+      return {titulo:x.titulo, detalle:esCont ? det0 : ip3LimpiarDetalle(x.detalle), _hubo:!esCont && valorClinico(x.detalle)};
+    });
+    /* si el dato venía con algo pero era todo vacío (0, -, «sin datos»…), la línea entera no sale */
+    lista = lista.filter(x=>!(x._hubo && !valorClinico(x.detalle)) && !ip3Vacio(x.titulo));
     if(/habito/.test(t)){
       /* mismos datos en varios hábitos → una sola línea («Tabaco, alcohol y café: …») */
       const grupos = [];
@@ -3174,12 +3184,26 @@
         return {titulo: n.length > 1 ? n.slice(0,-1).join(', ') + ' y ' + n[n.length-1] : n[0], detalle:g.detalle};
       });
     }
-    return lista.filter(x=>valorClinico(x.titulo));
+    /* 1.13.3 · inteligente: lo que no tiene dato (0, -, N/A) no se imprime.
+       Contadores obstétricos: una sola línea (G·P·C·A·HV); si todos son 0 → «Nuligesta». */
+    const VACIO = /^(0+([.,]0+)?|-+|—|n\/?a|s\/?d|no aplica)$/i;
+    const CONT = /^(gesta|gestas|partos?|ces[aá]reas?|abortos?|hijos? vivos?|hijos? muertos?|ect[oó]picos?|molas?)\s*#?\s*$/i;
+    const SIGLA = t=>{ t = norm(t); return /gesta/.test(t)?'G':/parto/.test(t)?'P':/cesarea/.test(t)?'C':/aborto/.test(t)?'A':/vivo/.test(t)?'HV':/muerto/.test(t)?'HM':/ectopico/.test(t)?'E':/mola/.test(t)?'M':''; };
+    const contadores = lista.filter(x=>CONT.test(txt(x.titulo)) && /^\d+$/.test(txt(x.detalle)));
+    let resto = lista.filter(x=>contadores.indexOf(x) < 0 && !(valorClinico(x.detalle) && ip3Vacio(x.detalle)));
+    if(contadores.length){
+      const conValor = contadores.filter(x=>Number(x.detalle) > 0);
+      const linea = conValor.length
+        ? {titulo:'Fórmula obstétrica', detalle:contadores.map(x=>SIGLA(x.titulo) + txt(x.detalle)).join(' · ')}
+        : (contadores.some(x=>/gesta/i.test(x.titulo)) ? {titulo:'Nuligesta', detalle:''} : null);
+      if(linea){ const i = lista.indexOf(contadores[0]); const antes = resto.filter(x=>lista.indexOf(x) < i); resto = antes.concat([linea], resto.filter(x=>lista.indexOf(x) > i)); }
+    }
+    return resto.filter(x=>valorClinico(x.titulo));
   }
   function ip3AntecedenteHTML(titulo, items, clase){
     /* 1.13.1 · simétrico: título del grupo a la izquierda, una línea por dato a la derecha (como el examen físico). */
     return `<div class="ip3-antr ${clase || ''}"><div class="ip3-antt">${esc(titulo)}</div><div class="ip3-antv">${items.map(x=>
-      `<div>${valorClinico(x.detalle) ? `<b>${esc(x.titulo)}</b><span>${esc(x.detalle)}</span>` : `<span class="solo">${esc(x.titulo)}</span>`}</div>`).join('')}</div></div>`;
+      `<div${valorClinico(x.detalle) && (txt(x.titulo).length + txt(x.detalle).length) > 70 ? ' class="larga"' : ''}>${valorClinico(x.detalle) ? `<b>${esc(x.titulo)}</b><span>${esc(x.detalle)}</span>` : `<span class="solo">${esc(x.titulo)}</span>`}</div>`).join('')}</div></div>`;
   }
   /* Signos vitales en una sola franja, con unidades. */
   function ip3ConUnidad(v, u){ v = txt(v); return /^[\d.,]+$/.test(v) && u ? `${v} ${u}` : v; }
