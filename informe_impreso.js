@@ -111,8 +111,7 @@
       '.ip3-ctc{font-size:8pt;color:#475467;line-height:1.6}.ip3-ctc .ic{display:grid;grid-template-columns:4mm 1fr;gap:1.5mm;align-items:start}' +
       '.ip3-ctc svg{width:3.2mm;height:3.2mm;color:var(--c);margin-top:.4mm}' +
       '.ip3-sign{text-align:center;font-size:8.8pt;line-height:1.45}.ip3-sign b{font-size:9.5pt}' +
-      '.ip3-sello{height:18mm;margin-bottom:2mm}' +
-      '.ip3-cierre.compacta{margin-top:3mm}.ip3-cierre.compacta .ip3-sello{height:9mm;margin-bottom:1mm}.ip3-cierre.compacta .ip3-firma{padding-top:1mm}.ip3-cierre.compacta .ip3-ley{margin-top:2mm;padding-top:1.2mm}' +
+      '.ip3-sello{height:24mm;margin-bottom:2mm}' +   /* espacio real para firmar y sellar a mano */
       '.ip3-sign .ln{border-top:.8pt solid #111;margin-bottom:1.5mm}' +
       '.ip3-ley{font-size:7.4pt;color:#667085;margin-top:4mm;line-height:1.45;border-top:.5pt solid #e4e7ec;padding-top:2mm;letter-spacing:0;word-spacing:0;text-align:left;font-kerning:normal;text-rendering:geometricPrecision}' +
       /* 1.13.1 · hoja premium (AUROSANAX) */
@@ -124,7 +123,7 @@
       '.ip3-exr b{font-size:8.6pt;color:#344054}.ip3-exr span{font-size:9.4pt;line-height:1.45}' +
       '.ip3-tab{font-size:8.4pt;margin:.4mm 0}.ip3-tab th,.ip3-tab td{padding:1.1mm 1.4mm}.ip3-tab td small{display:block;color:#667085;font-size:8pt;font-weight:400}.ip3-tab td b{font-weight:600}' +
       '.ip3-ind{columns:2;column-gap:8mm;margin:.4mm 0 0;padding:0 0 0 4.5mm;font-size:9.2pt;line-height:1.4}.ip3-ind li{break-inside:avoid;padding:.35mm 0}.ip3-ind li::marker{color:var(--c)}.ip3-ind.una{columns:1}' +
-      '.ip3-antr{display:grid;grid-template-columns:34mm 1fr;gap:3mm;padding:1.3mm .5mm;border-bottom:.5pt dotted #e4e7ec;break-inside:avoid}.ip3-antr:last-child{border-bottom:0}' +
+      '.ip3-antr{display:grid;grid-template-columns:34mm 1fr;gap:3mm;padding:1.3mm .5mm;border-bottom:.5pt dotted #e4e7ec}.ip3-antv{grid-column:2;min-width:0}.ip3-antv>div{break-inside:avoid}.ip3-antr:last-child{border-bottom:0}' +
       '.ip3-antt{font-size:8.4pt;font-weight:700;color:#344054;padding-top:.2mm}' +
       '.ip3-antv>div{font-size:9.3pt;line-height:1.42;padding:.15mm 0}.ip3-antv b{font-weight:600;color:#1f2937}.ip3-antv b+span::before{content:" · ";color:#98a2b3}.ip3-antv span{color:#344054}.ip3-antv .solo{color:#1f2937;font-weight:600}' +
       '.ip3-antr.aih-ant-alert .ip3-antt,.ip3-antr.aih-ant-alert .solo,.ip3-antr.aih-ant-alert b{color:#b42318}' +
@@ -149,7 +148,7 @@
     }
     function cabe() { var r = main.getBoundingClientRect(), b = r.top; for (var i = 0; i < main.children.length; i++) { var q = main.children[i].getBoundingClientRect().bottom; if (q > b) b = q; } return (b - r.top) <= main.clientHeight - 2 * PX; }
     function titulo(el) { return el && el.nodeType === 1 && (el.tagName === 'H3' || el.classList.contains('ch') || el.classList.contains('bk')); }
-    function partible(x) { return x.nodeType === 1 && (x.tagName === 'TABLE' || x.tagName === 'TBODY' || /\b(sec|cons|cb|blk|aih-module|aih-block|aih-block-body|aih-table-wrap|aih-mini-grid|aih-pairs|aih-list|aih-lines|aih-ant-group|aih-ant-grid|aih-kv-grid|aih-vista-docs|ip3-exr|ip3-ind)\b/.test(x.className)); }
+    function partible(x) { return x.nodeType === 1 && (x.tagName === 'TABLE' || x.tagName === 'TBODY' || /\b(sec|cons|cb|blk|aih-module|aih-block|aih-block-body|aih-table-wrap|aih-mini-grid|aih-pairs|aih-list|aih-lines|aih-ant-group|aih-ant-grid|aih-kv-grid|aih-vista-docs|aih-major|ip3-exr|ip3-ind|ip3-antr|ip3-antv)\b/.test(x.className)); }
     function cadena(p) { var c = []; while (p && p !== main) { c.unshift(p); p = p.parentNode; } return c; }
     function vacio(el) {
       if (el.nodeType !== 1) return !(el.textContent || '').trim();
@@ -197,14 +196,31 @@
       nueva();
       var cierre = src.querySelector('.ip3-cierre'); if (cierre) cierre.remove();
       [].slice.call(src.childNodes).forEach(function (x) { add(x, main); });
-      /* 1.13.1: si la firma no cabe, primero se prueba en versión compacta en la misma hoja (que no quede sola). */
-      if (cierre) { main.appendChild(cierre); if (!cabe()) { cierre.classList.add('compacta'); if (!cabe()) {
-          cierre.classList.remove('compacta'); cierre.remove();
-          /* que la firma no quede sola: el último bloque de la hoja la acompaña a la siguiente */
-          var bls = main.querySelectorAll('.aih-block,.blk'), ult = bls.length ? bls[bls.length - 1] : null;
-          if (ult && main.textContent.replace(/\s+/g, '').length > ult.textContent.replace(/\s+/g, '').length + 40) {
-            var par = ult.parentNode; ult.remove(); var dest = saltar(par); dest.appendChild(ult);
-          } else nueva();
+      /* 1.13.2: el bloque de firma nunca se achica (espacio completo para firma y sello) y nunca queda solo en una hoja. */
+      if (cierre) { main.appendChild(cierre); if (!cabe()) { {
+          cierre.remove();
+          /* que la firma no quede sola: los últimos bloques de la hoja (al menos ~3 cm de contenido) la acompañan a la siguiente */
+          var bls = [].filter.call(main.querySelectorAll('.aih-block,.blk'), function (b) { return !b.querySelector('.aih-block,.blk'); });
+          var ult = bls.length ? bls[bls.length - 1] : null, llevar = [];
+          if (ult) {
+            var par = ult.parentNode, alto = 0;
+            for (var k = bls.length - 1; k >= 0 && llevar.length < 3; k--) {
+              var b = bls[k]; if (b.parentNode !== par) break;
+              var hb = b.getBoundingClientRect().height;
+              if (llevar.length && alto + hb > 90 * PX) break;
+              llevar.unshift(b); alto += hb; if (alto >= 30 * PX) break;
+            }
+            /* si el único bloque es grande, solo se lleva su última parte (una fila, un párrafo) */
+            if (llevar.length === 1 && alto > 70 * PX) {
+              var u = llevar[0];
+              while (u.getBoundingClientRect().height > 70 * PX && u.lastElementChild && !titulo(u.lastElementChild)) { var h = u.lastElementChild; if (h.tagName === 'TBODY' && h.lastElementChild) h = h.lastElementChild; u = h; }
+              llevar = [u]; par = u.parentNode;
+            }
+            var quedan = main.textContent.replace(/\s+/g, '').length - llevar.reduce(function (t, b) { return t + b.textContent.replace(/\s+/g, '').length; }, 0);
+            if (quedan < 40) llevar = [];
+          }
+          if (llevar.length) { llevar.forEach(function (b) { b.remove(); }); var dest = saltar(par); llevar.forEach(function (b) { dest.appendChild(b); }); }
+          else nueva();
           main.appendChild(cierre);
         } } page.classList.add('ultima'); }
       src.remove();
