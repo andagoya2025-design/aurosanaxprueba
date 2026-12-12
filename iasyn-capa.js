@@ -781,7 +781,7 @@
  * Freno: localStorage auro_actualizar_solo = 'no' (solo muestra el botón). */
 (function (w, d) {
   'use strict';
-  var AURO_VERSION = '1.12.1';
+  var AURO_VERSION = '1.12.2';
   w.AUROSANAX_VERSION = AURO_VERSION;
   if (!w.fetch || w.__auroActualizador) return; w.__auroActualizador = true;
   function mayor(a, b) {

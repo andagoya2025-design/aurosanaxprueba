@@ -2582,9 +2582,16 @@ Función:
         return { success: false, omitido: true, cancelado_contexto: true };
       }
 
+      /* 1.12.2: el envío nunca espera más de 25 s. Si Google no responde, queda
+         «pendiente» y el siguiente guardado lo reintenta (la hoja guarda una sola
+         fila por atención, así que reintentar no duplica). */
+      const auroCtlEnvio = typeof AbortController === 'function' ? new AbortController() : null;
+      const auroRelojEnvio = auroCtlEnvio ? setTimeout(() => { try { auroCtlEnvio.abort(); } catch (_) {} }, 25000) : null;
+      try {
       await fetch(api, {
         method: 'POST',
         mode: 'no-cors',
+        ...(auroCtlEnvio ? { signal: auroCtlEnvio.signal } : {}),
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           accion: 'guardarAnamnesisAtencion',
@@ -2595,6 +2602,9 @@ Función:
           }
         })
       });
+      } finally {
+        if (auroRelojEnvio) clearTimeout(auroRelojEnvio);
+      }
 
       return { success: true };
     } catch (error) {
@@ -2854,6 +2864,29 @@ Función:
   async function auroSincronizarTipoManual(idAtencion, tipo) {
     const api = obtenerApiUrl();
     if (!api || !idAtencion || !AURO_TIPOS_ATENCION.includes(tipo)) return false;
+    /* 1.12.2: UN solo viaje. El script ya responde {success, id_atencion, tipo_atencion};
+       si la respuesta se puede leer y confirma, no se vuelve a leer TODAS las atenciones
+       (antes hasta 4 lecturas completas). Si no se puede leer, sigue el camino anterior. */
+    try {
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const reloj = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, 20000) : null;
+      let j = null;
+      try {
+        const r = await fetch(api, {
+          method:'POST',
+          ...(ctl ? { signal: ctl.signal } : {}),
+          headers:{'Content-Type':'text/plain;charset=utf-8'},
+          body:JSON.stringify({accion:'actualizarTipoDesdeAnamnesis',
+            data:{id_atencion:idAtencion, tipo_atencion:tipo}})
+        });
+        j = await r.json();
+      } finally { if (reloj) clearTimeout(reloj); }
+      if (j && j.success === true && texto(j.id_atencion) === idAtencion && texto(j.tipo_atencion) === tipo) {
+        window.dispatchEvent(new CustomEvent('aurosanax:tipo-atencion-confirmado',
+          {detail:{id_atencion:idAtencion,tipo_atencion:tipo}}));
+        return true;
+      }
+    } catch (_) { /* sin respuesta legible: camino anterior */ }
     try {
       await fetch(api, {
         method:'POST', mode:'no-cors',

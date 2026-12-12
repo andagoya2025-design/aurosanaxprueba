@@ -41,12 +41,28 @@
             }
           }
         }catch(_e){}
+        /* 1.12.2: una LECTURA (GET) a Apps Script nunca espera más de 30 s; así la pantalla no se cuelga.
+           No toca guardados (POST) ni pedidos que ya traen su propio límite. Freno: localStorage auro_sin_limite_lecturas = 1. */
+        try{
+          var urlL = typeof input === 'string' ? input : (input && typeof input.href === 'string' ? input.href : '');
+          var metL = String((init && init.method) || 'GET').toUpperCase();
+          var frenoL = false; try{ frenoL = localStorage.getItem('auro_sin_limite_lecturas') === '1'; }catch(_f){}
+          if(!frenoL && metL === 'GET' && urlL && DESTINO.test(urlL) && !(init && init.signal) &&
+             !/[?&](accion|action)=[^&]*(respaldo|exportar|descargar|pdf|zip|backup|migrar|instal)/i.test(urlL) &&
+             typeof AbortController === 'function'){
+            var ctlL = new AbortController();
+            var relojL = setTimeout(function(){ try{ ctlL.abort(); }catch(_a){} }, 30000);
+            return fetchOriginal.call(window, input, Object.assign({}, init || {}, { signal: ctlL.signal }))
+              .finally(function(){ clearTimeout(relojL); });
+          }
+        }catch(_e2){}
         return fetchOriginal.call(window, input, init);
       };
     })();
   </script>
   <link rel="stylesheet" href="iasyn-capa.css?v=1.0.0"> <!-- AUROSANAX Fase 1: estilo de mensajes. Para deshacer: quitar esta línea. -->
-  <script src="iasyn-capa.js?v=1.12.1"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
+  <script src="iasyn-capa.js?v=1.12.2"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
+  <script src="ajustes_pantalla.js?v=1.12.2"></script> <!-- AUROSANAX 1.12.2: avisos abajo y Finalizar flotante con interruptor. Para deshacer: quitar esta línea. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
@@ -7892,6 +7908,15 @@ function auroHistoriaStatusBox(){
 let auroHistoriaLiveToastTimer = null;
 
 function auroHistoriaMostrarAvisoVivo(mensaje, tipo){
+  /* 1.12.2: avisos de trabajo (Verificando…, Guardando…, correcto) ya no tapan la pantalla;
+     solo los errores salen, abajo, y quedan hasta cerrarlos. Configuración › «Avisos en pantalla» = Todos lo devuelve. */
+  try{
+    if(tipo !== 'error' && window.auroAjustesPantalla && window.auroAjustesPantalla.soloImportantes()){
+      const previo = document.getElementById('auroHistoriaSaveLiveToast');
+      if(previo && !previo.classList.contains('error')) previo.classList.remove('is-visible');
+      return;
+    }
+  }catch(_){}
   /*
     Espejo UX del estado ya calculado por el guardado existente.
     No guarda, no confirma y no modifica la lógica clínica.
@@ -7962,7 +7987,8 @@ function auroHistoriaMostrarAvisoVivo(mensaje, tipo){
 
   toast.classList.add('is-visible');
 
-  if(tipo === 'ok' || tipo === 'error' || !tipo){
+  const auroErrorFijo = tipo === 'error' && !!(window.auroAjustesPantalla && window.auroAjustesPantalla.soloImportantes());
+  if(!auroErrorFijo && (tipo === 'ok' || tipo === 'error' || !tipo)){
     const espera = tipo === 'ok'
       ? 2400
       : (tipo === 'error' ? 4000 : 3200);
@@ -12085,7 +12111,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 </script>
   <script src="antecedentes.js?v=20261201_f3c"></script>
   <!-- AUROSANAX - Módulo Anamnesis inteligente -->
-  <script src="anamnesis.js?v=20261201_f2"></script>
+  <script src="anamnesis.js?v=1.12.2"></script>
 
   <!-- =========================================================
        AUROSANAX · DICTADO CLÍNICO · CONEXIÓN REVERSIBLE
@@ -14579,6 +14605,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
   let ciclo = null;
   let timer = null;
+  let vigiaPestana = null; /* 1.12.2 */
 
   function moduloActivo(){
     try{
@@ -14640,7 +14667,12 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
   function pintar(modo, texto){
     const btn = botonGlobal();
-    if(!btn || moduloActivo() !== 'hc_anamnesis') return;
+    if(!btn) return;
+    /* 1.12.2: si el médico cambió de pestaña, no dejar el botón trabado (igual que INDEX 96). */
+    if(moduloActivo() !== 'hc_anamnesis'){
+      if(modo !== 'guardando') restaurar();
+      return;
+    }
     guardarTextoOriginal(btn);
     limpiarTimer();
     btn.classList.remove('auro-hc-btn-guardando','auro-hc-btn-exito','auro-hc-btn-error');
@@ -14652,7 +14684,14 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
       btn.innerHTML = '<i class="bi bi-arrow-repeat me-1 auro-hc-spin"></i> Guardando anamnesis…';
       timer = setTimeout(function(){
         if(ciclo) pintar('error','Guardado no confirmado');
-      }, 9000);
+      }, 30000 /* 1.12.2: antes 9 s; Google puede tardar más */);
+      /* 1.12.2: si el médico pasa a otra pestaña, el botón vuelve a quedar libre al instante
+         (el guardado de Anamnesis sigue solo por detrás y se confirma igual). */
+      if(vigiaPestana) clearInterval(vigiaPestana);
+      vigiaPestana = setInterval(function(){
+        if(!ciclo){ clearInterval(vigiaPestana); vigiaPestana = null; return; }
+        if(moduloActivo() !== 'hc_anamnesis'){ clearInterval(vigiaPestana); vigiaPestana = null; restaurar(); }
+      }, 400);
       return;
     }
 
