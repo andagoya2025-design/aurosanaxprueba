@@ -21,6 +21,8 @@
   var ULTIMA = null;   /* descargas/firma-auro-ultima.json */
   function cargarUltima(){ return fetch('descargas/firma-auro-ultima.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ ULTIMA = j; return j; }).catch(function(){ return null; }); }
   function numVer(v){ var m = txt(v).match(/(\d+)\.(\d+)\.(\d+)/); return m ? [ +m[1], +m[2], +m[3] ] : [0]; } /* 1.13.6: «AURO-1.0.2-motor (base IASYN 4.1.8.19)» → 1.0.2 */
+  /* 1.13.7: el Setup puede ser más nuevo que el motor (1.0.3 trae el mismo motor 1.0.2): «Al día» se compara con «motor» del json */
+  function motorUlt(){ return ULTIMA ? txt(ULTIMA.motor || ULTIMA.version) : ''; }
   function comparar(a, b){ a = numVer(a); b = numVer(b); for(var i = 0; i < Math.max(a.length, b.length); i++){ var x = a[i] || 0, y = b[i] || 0; if(x !== y) return x > y ? 1 : -1; } return 0; }
   function copiar(valor, que){
     var ok = function(){ aviso(que + ': copiado. Péguelo en el Configurador.', 'ok'); };
@@ -143,13 +145,13 @@
     }
     /* Computadoras de la clínica */
     var enLinea = pcs.filter(function(p){ return Number(p.ultimo_latido_hace_s) <= 120; }).length;
-    var porAct = ULTIMA ? pcs.filter(function(p){ return txt(p.version_motor) && comparar(p.version_motor, ULTIMA.version) < 0; }).length : 0;
+    var porAct = ULTIMA ? pcs.filter(function(p){ return txt(p.version_motor) && comparar(p.version_motor, motorUlt()) < 0; }).length : 0;
     var chips = '<div class="afm-chips"><span class="afm-chip">' + pcs.length + ' computadora' + (pcs.length === 1 ? '' : 's') + '</span>' +
       '<span class="afm-chip ' + (enLinea ? 'ok' : '') + '">' + enLinea + ' en línea</span>' +
       (porAct ? '<span class="afm-chip no">' + porAct + ' por actualizar</span>' : '') + '</div>';
     var grid = pcs.length ? '<div class="afm-grid">' + pcs.map(function(p){
       var on = Number(p.ultimo_latido_hace_s) <= 120;
-      var dia = (ULTIMA && txt(p.version_motor)) ? (comparar(p.version_motor, ULTIMA.version) >= 0 ? '<span class="afm-pill ok">Al día</span>' : '<span class="afm-pill no"><i class="bi bi-arrow-up-circle"></i> Actualizar a ' + esc(ULTIMA.version) + '</span>') : '';
+      var dia = (ULTIMA && txt(p.version_motor)) ? (comparar(p.version_motor, motorUlt()) >= 0 ? '<span class="afm-pill ok">Al día</span>' : '<span class="afm-pill no"><i class="bi bi-arrow-up-circle"></i> Actualizar a ' + esc(ULTIMA.version) + '</span>') : '';
       var v = numVer(p.version_motor);
       return '<div class="afm-pc"><div class="afm-pc-top"><div class="afm-pc-ic' + (on ? '' : ' off') + '"><i class="bi bi-pc-display"></i></div><div><b>' + esc(nombrePc(p.id_equipo)) + '</b><code>' + esc(p.id_equipo) + '</code></div></div>' +
         '<div class="afm-pc-est">' + (on ? '<span class="afm-pill ok"><i class="bi bi-circle-fill" style="font-size:.5rem"></i> En línea</span>' : '<span class="afm-pill">Sin conexión</span>') + dia + '</div>' +
