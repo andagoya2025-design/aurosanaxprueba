@@ -10,6 +10,8 @@
    12/12/2026 · PARTE 1 (como el panel de IASYN, sin tocar el motor): botón «Descargar AUROSANAX Firma»
    (descargas/AUROSANAX_Firma_Setup.exe, versión en descargas/firma-auro-ultima.json), datos del Configurador
    con «Copiar» (dirección del ERP y dominio), pasos claros y «Al día» por computadora. Motor propio de AURO.
+   1.13.6 · Panel premium como IASYN 2: tarjeta «Esta computadora», «Conectar computadoras», «Instalar en 4 pasos»,
+   tarjetas por computadora (en línea / al día / médicos / último aviso). «Al día» lee bien «AURO-1.0.2-motor…».
 ============================================================ */
 (function auroFirmaMotorConfig(){
   'use strict';
@@ -94,31 +96,77 @@
       '.afm-datos{display:grid;grid-template-columns:minmax(150px,200px) 1fr auto;gap:14px 14px;align-items:center;margin-top:22px;padding-top:20px;border-top:1px dashed rgba(15,23,42,.12)}.afm-datos input{padding:10px 12px}' +
       '.afm-datos label{font-weight:700;color:#334155;margin:0}.afm-datos input{font-family:ui-monospace,Consolas,monospace;font-size:.85rem}' +
       '.afm-pasos{margin:20px 0 0!important;padding-left:22px!important}.afm-pasos li{margin:10px 0;line-height:1.6;padding-left:4px}' +
-      '@media(max-width:640px){.afm-datos{grid-template-columns:1fr}.afm-fila b{min-width:0}}';
+      '@media(max-width:640px){.afm-datos{grid-template-columns:1fr}.afm-fila b{min-width:0}}' +
+      /* 1.13.6 · PANEL PREMIUM como IASYN 2 */
+      '.afm-hero{border-radius:24px;padding:26px 28px;color:#fff;background:linear-gradient(120deg,#3b1257 0%,#6d28a8 55%,#9b3fc4 100%);box-shadow:0 18px 40px rgba(91,42,134,.28)}' +
+      '.afm-hero.no{background:linear-gradient(120deg,#4b5563,#6b7280)}.afm-hero.medio{background:linear-gradient(120deg,#92400e,#d97706)}' +
+      '.afm-hero-top{display:flex;gap:18px;align-items:center}.afm-hero-ic{flex:0 0 64px;height:64px;border-radius:50%;border:2.5px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font-size:1.9rem}' +
+      '.afm-hero h5{margin:0;font-weight:800;font-size:1.35rem;color:#fff}.afm-hero p{margin:4px 0 0;color:rgba(255,255,255,.85)}' +
+      '.afm-hero-bot{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}.afm-hero-bot .afm-baja{flex:1;justify-content:center;background:#fff!important;color:#5b2a86!important;box-shadow:0 8px 20px rgba(0,0,0,.15)}' +
+      '.afm-hero-bot .afm-otra{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:700;color:#fff;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.55)}.afm-hero-bot .afm-otra:hover{background:rgba(255,255,255,.2)}' +
+      '.afm-hero small{display:block;text-align:center;margin-top:10px;color:rgba(255,255,255,.78)}' +
+      '.afm-card{margin-top:22px;border:1px solid rgba(15,23,42,.08);border-radius:22px;padding:22px 26px;background:#fff;box-shadow:0 8px 24px rgba(15,23,42,.04)}' +
+      '.afm-card h5{margin:0;font-weight:800;font-size:1.12rem;color:#1f2937}.afm-card .afm-sub{color:#64748b;margin:4px 0 0;font-size:.93rem}' +
+      '.afm-card-top{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}' +
+      '.afm-btn-grande{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;border:0;font-weight:800;color:#fff;background:linear-gradient(135deg,#5b2a86,#3b1257);box-shadow:0 10px 22px rgba(91,42,134,.25)}' +
+      '.afm-paso{border:1px solid rgba(15,23,42,.07);border-radius:16px;margin-top:10px;background:#fcfaff}.afm-paso summary{list-style:none;cursor:pointer;display:flex;gap:14px;align-items:center;padding:12px 16px;font-weight:700;color:#1f2937}.afm-paso summary::-webkit-details-marker{display:none}' +
+      '.afm-num{flex:0 0 34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:#6d28a8}.afm-paso .afm-paso-txt{padding:0 18px 14px 64px;color:#475569;line-height:1.6}' +
+      '.afm-chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.afm-chip{padding:6px 14px;border-radius:999px;background:#f3eefa;color:#5b2a86;font-weight:700;font-size:.85rem}.afm-chip.ok{background:#dcfce7;color:#166534}.afm-chip.no{background:#fee2e2;color:#991b1b}' +
+      '.afm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:16px}' +
+      '.afm-pc{border:1.5px solid rgba(91,42,134,.18);border-radius:20px;padding:18px;background:linear-gradient(180deg,#fff,#fbf8ff)}.afm-pc-top{display:flex;gap:12px;align-items:center}' +
+      '.afm-pc-ic{flex:0 0 46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.35rem;color:#fff;background:linear-gradient(135deg,#16a34a,#15803d)}.afm-pc-ic.off{background:linear-gradient(135deg,#9ca3af,#6b7280)}' +
+      '.afm-pc b{font-size:1.05rem;color:#1f2937;display:block}.afm-pc code{font-size:.75rem;color:#94a3b8;background:none;padding:0;word-break:break-all}' +
+      '.afm-pc-est{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px}.afm-pc ul{list-style:none;margin:0;padding:0;color:#475569;font-size:.9rem;line-height:1.9}.afm-pc ul i{color:#94a3b8;margin-right:6px}' +
+      '.afm-vacio{margin-top:14px;padding:18px;border-radius:16px;background:#f8fafc;color:#64748b;text-align:center}' +
+      '.afm-avanz{margin-top:22px}.afm-avanz>summary{cursor:pointer;font-weight:700;color:#64748b}';
     document.head.appendChild(s);
   }
 
+  function nombrePc(id){ var t = txt(id).replace(/^AURO-/i, ''); var m = t.match(/^(.*)-[0-9a-f]{6,}$/i); return m ? m[1] : (t || 'Computadora'); }
+  function hace(sg){ var n = Number(sg); if(!isFinite(n)) return '—'; if(n < 60) return 'hace un momento'; if(n < 3600) return 'hace ' + Math.round(n / 60) + ' min'; if(n < 86400) return 'hace ' + Math.round(n / 3600) + ' h'; return 'hace ' + Math.round(n / 86400) + ' día(s)'; }
   function pintar(estado, local){
     var caja = document.getElementById('afmEstado');
     if(!caja) return;
     var nuevo = estado && estado.motor_firma === 'NUEVO';
     var pcs = (estado && estado.computadoras_nuevo) || [];
-    var localTxt = local === 'SI' ? '<span class="afm-pill ok"><i class="bi bi-check-circle"></i> Encendido</span>'
-      : local === 'ORIGEN' ? '<span class="afm-pill no">Encendido, pero falta poner «Dominio del ERP» = ' + esc(location.origin) + ' en el Configurador</span>'
-      : '<span class="afm-pill">No instalado o apagado</span>';
-    caja.innerHTML =
+    var ver = ULTIMA && ULTIMA.version ? ULTIMA.version : '';
+    /* Tarjeta grande: ESTA computadora */
+    var hero = document.getElementById('afmHero');
+    if(hero){
+      hero.className = 'afm-hero' + (local === 'SI' ? '' : (local === 'ORIGEN' ? ' medio' : ' no'));
+      document.getElementById('afmHeroIc').innerHTML = local === 'SI' ? '<i class="bi bi-check-lg"></i>' : (local === 'ORIGEN' ? '<i class="bi bi-exclamation-lg"></i>' : '<i class="bi bi-plug"></i>');
+      document.getElementById('afmHeroTit').textContent = local === 'SI' ? 'Esta computadora está lista para firmar'
+        : local === 'ORIGEN' ? 'Falta un dato en esta computadora' : 'Esta computadora todavía no firma';
+      document.getElementById('afmHeroSub').textContent = local === 'SI' ? 'El motor AUROSANAX Firma responde aquí.' + (ver ? ' Última versión disponible: ' + ver + '.' : '')
+        : local === 'ORIGEN' ? 'En el Configurador ponga en «Dominio»: ' + location.origin
+        : 'Instálelo con el botón de abajo. Si ya lo instaló, ábralo o reinicie la computadora.';
+    }
+    /* Computadoras de la clínica */
+    var enLinea = pcs.filter(function(p){ return Number(p.ultimo_latido_hace_s) <= 120; }).length;
+    var porAct = ULTIMA ? pcs.filter(function(p){ return txt(p.version_motor) && comparar(p.version_motor, ULTIMA.version) < 0; }).length : 0;
+    var chips = '<div class="afm-chips"><span class="afm-chip">' + pcs.length + ' computadora' + (pcs.length === 1 ? '' : 's') + '</span>' +
+      '<span class="afm-chip ' + (enLinea ? 'ok' : '') + '">' + enLinea + ' en línea</span>' +
+      (porAct ? '<span class="afm-chip no">' + porAct + ' por actualizar</span>' : '') + '</div>';
+    var grid = pcs.length ? '<div class="afm-grid">' + pcs.map(function(p){
+      var on = Number(p.ultimo_latido_hace_s) <= 120;
+      var dia = (ULTIMA && txt(p.version_motor)) ? (comparar(p.version_motor, ULTIMA.version) >= 0 ? '<span class="afm-pill ok">Al día</span>' : '<span class="afm-pill no"><i class="bi bi-arrow-up-circle"></i> Actualizar a ' + esc(ULTIMA.version) + '</span>') : '';
+      var v = numVer(p.version_motor);
+      return '<div class="afm-pc"><div class="afm-pc-top"><div class="afm-pc-ic' + (on ? '' : ' off') + '"><i class="bi bi-pc-display"></i></div><div><b>' + esc(nombrePc(p.id_equipo)) + '</b><code>' + esc(p.id_equipo) + '</code></div></div>' +
+        '<div class="afm-pc-est">' + (on ? '<span class="afm-pill ok"><i class="bi bi-circle-fill" style="font-size:.5rem"></i> En línea</span>' : '<span class="afm-pill">Sin conexión</span>') + dia + '</div>' +
+        '<ul><li><i class="bi bi-cpu"></i>Motor ' + esc(v.length === 3 ? v.join('.') : (p.version_motor || '—')) + '</li>' +
+        '<li><i class="bi bi-person-badge"></i>' + esc(p.medicos) + ' médico' + (String(p.medicos) === '1' ? '' : 's') + ' con certificado</li>' +
+        '<li><i class="bi bi-clock"></i>Último aviso: ' + esc(hace(p.ultimo_latido_hace_s)) + '</li></ul></div>';
+    }).join('') + '</div>' : '<div class="afm-vacio"><i class="bi bi-pc-display me-1"></i> Todavía no hay computadoras conectadas. Siga los 4 pasos de arriba.</div>';
+    caja.innerHTML = chips + grid;
+    /* Opciones avanzadas */
+    var av = document.getElementById('afmAvanzEstado');
+    if(av) av.innerHTML =
       '<div class="afm-fila"><b>Motor de firma en uso</b>' + (nuevo
         ? '<span class="afm-pill nuevo"><i class="bi bi-lightning-charge"></i> Motor nuevo (en las computadoras que lo tienen)</span>'
         : '<span class="afm-pill"><i class="bi bi-shield-check"></i> Motor actual</span>') + '</div>' +
-      '<div class="afm-fila"><b>Clave del motor nuevo</b>' + (estado && estado.clave_motor_nuevo
+      '<div class="afm-fila"><b>Clave del motor</b>' + (estado && estado.clave_motor_nuevo
         ? '<span class="afm-pill ok">Creada</span>' + (estado.clave_creada_en ? '<small class="text-muted">' + esc((function(v){ var d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleString('es-EC', {dateStyle:'short', timeStyle:'short'}); })(estado.clave_creada_en)) + '</small>' : '')
-        : '<span class="afm-pill no">Falta crearla</span>') + '</div>' +
-      '<div class="afm-fila"><b>Computadoras con el motor nuevo</b><span class="afm-pill ' + (pcs.length ? 'ok' : '') + '">' + pcs.length + ' conectada' + (pcs.length === 1 ? '' : 's') + '</span>' +
-        (pcs.length ? '<ul class="afm-pcs" style="flex-basis:100%">' + pcs.map(function(p){
-          var dia = (ULTIMA && txt(p.version_motor)) ? (comparar(p.version_motor, ULTIMA.version) >= 0 ? ' <span class="afm-pill ok">Al día</span>' : ' <span class="afm-pill no">Actualizar a ' + esc(ULTIMA.version) + '</span>') : '';
-          return '<li>' + esc(p.id_equipo) + ' · versión ' + esc(p.version_motor || '—') + dia + ' · ' + esc(p.medicos) + ' médico(s) · último aviso hace ' + esc(p.ultimo_latido_hace_s) + ' s</li>';
-        }).join('') + '</ul>' : '') + '</div>' +
-      '<div class="afm-fila"><b>En ESTA computadora</b>' + localTxt + '</div>';
+        : '<span class="afm-pill no">Falta crearla</span>') + '</div>';
     var bNuevo = document.getElementById('afmUsarNuevo'), bViejo = document.getElementById('afmVolver');
     if(bNuevo) bNuevo.style.display = nuevo ? 'none' : '';
     if(bViejo) bViejo.style.display = nuevo ? '' : 'none';
@@ -166,45 +214,43 @@
     sec.className = 'screen';
     sec.id = 'auroFirmaMotor';
     sec.innerHTML =
-      '<div class="cardx p-4" style="padding:32px 34px!important">' +
-        '<h4 class="mb-2" style="font-weight:800;font-size:1.55rem"><i class="bi bi-pen me-2"></i>Motor de firma AUROSANAX</h4>' +
-        '<p class="text-muted" style="margin-bottom:18px">Firma rápida con certificado .p12 / .pfx. El motor actual no se borra: puede volver a él en cualquier momento.</p>' +
-        '<div id="afmEstado"></div>' +
-        '<div class="afm-botones">' +
-          '<button class="btn-soft" type="button" id="afmClave"><i class="bi bi-key me-1"></i> Generar clave del motor</button>' +
-          '<button class="btn-main" type="button" id="afmUsarNuevo"><i class="bi bi-lightning-charge me-1"></i> Usar motor nuevo</button>' +
-          '<button class="btn-soft" type="button" id="afmVolver" style="display:none"><i class="bi bi-arrow-counterclockwise me-1"></i> Volver al motor actual</button>' +
-          '<button class="btn-soft" type="button" id="afmRefrescar"><i class="bi bi-arrow-repeat me-1"></i> Actualizar</button>' +
-        '</div>' +
-        '<div id="afmClaveCaja" style="display:none"></div>' +
+      '<div class="cardx p-4" style="padding:30px 32px!important">' +
+        '<h4 class="mb-3" style="font-weight:800;font-size:1.5rem"><i class="bi bi-pen me-2"></i>Motor de firma AUROSANAX</h4>' +
+        '<div class="afm-hero no" id="afmHero"><div class="afm-hero-top"><div class="afm-hero-ic" id="afmHeroIc"><i class="bi bi-hourglass-split"></i></div><div><h5 id="afmHeroTit">Revisando esta computadora…</h5><p id="afmHeroSub">Un momento, por favor.</p></div></div>' +
+          '<div class="afm-hero-bot"><a class="afm-baja" id="afmBajar" href="descargas/AUROSANAX_Firma_Setup.exe" download="AUROSANAX_Firma_Setup.exe"><i class="bi bi-download"></i><span id="afmBajarTxt">Descargar AUROSANAX Firma</span></a>' +
+          '<button class="afm-otra" type="button" id="afmRefrescar"><i class="bi bi-arrow-repeat"></i> Probar de nuevo</button></div>' +
+          '<small>Para Windows 10 y 11 · sirve para instalar y para actualizar.</small></div>' +
         '<div id="afmAviso" class="afm-aviso" style="display:none"></div>' +
-        '<div class="afm-inst">' +
-          '<h5><i class="bi bi-laptop me-2"></i>Instalar en una computadora</h5>' +
-          '<p class="text-muted mb-2">Hágalo en cada computadora donde se firma. Es el motor propio de AUROSANAX.</p>' +
-          '<a class="afm-baja" id="afmBajar" href="descargas/AUROSANAX_Firma_Setup.exe" download="AUROSANAX_Firma_Setup.exe"><i class="bi bi-download"></i><span id="afmBajarTxt">Descargar AUROSANAX Firma</span></a>' +
-          '<ol class="afm-pasos mt-3">' +
-            '<li>Pulse <b>«Descargar AUROSANAX Firma»</b>. Se guarda en su carpeta <b>Descargas</b>.</li>' +
-            '<li>Ábralo y siga los pasos. Si Windows muestra <b>«Windows protegió su PC»</b>, pulse <b>«Más información» → «Ejecutar de todas formas»</b>.</li>' +
-            '<li>Abra <b>«AUROSANAX Firma - Configurador»</b> y pegue los datos de abajo (botón <b>Copiar</b>). La <b>clave del motor</b> es la que se muestra una sola vez al generarla.</li>' +
-            '<li>Elija el certificado <b>.p12 / .pfx</b> del médico y guarde. Luego pulse <b>«Actualizar»</b> aquí: debe decir <b>«1 conectada»</b>.</li>' +
-          '</ol>' +
-          '<div class="afm-datos">' +
-            '<label for="afmDatoErp">Dirección del ERP</label><input class="form-control" readonly id="afmDatoErp"><button class="btn-soft" type="button" data-copiar="afmDatoErp" data-que="Dirección del ERP"><i class="bi bi-clipboard"></i> Copiar</button>' +
-            '<label for="afmDatoDom">Dominio del ERP</label><input class="form-control" readonly id="afmDatoDom"><button class="btn-soft" type="button" data-copiar="afmDatoDom" data-que="Dominio del ERP"><i class="bi bi-clipboard"></i> Copiar</button>' +
-          '</div>' +
-        '</div>' +
+        '<div class="afm-card"><div class="afm-card-top"><div><h5><i class="bi bi-key me-2"></i>Conectar computadoras</h5>' +
+          '<p class="afm-sub">Cree un código y péguelo en <b>AUROSANAX Firma - Configurador</b>. Ojo: el código nuevo reemplaza al anterior, las computadoras ya conectadas deberán pegarlo también.</p></div>' +
+          '<button class="afm-btn-grande" type="button" id="afmClave"><i class="bi bi-key-fill"></i> Código para conectar computadoras</button></div>' +
+          '<div id="afmClaveCaja" style="display:none"></div></div>' +
+        '<div class="afm-card"><h5><i class="bi bi-stars me-2"></i>Instalar en 4 pasos</h5><p class="afm-sub">Toque cada paso para ver cómo se hace.</p>' +
+          '<details class="afm-paso"><summary><span class="afm-num">1</span> Descargue el instalador</summary><div class="afm-paso-txt">Pulse <b>«Descargar AUROSANAX Firma»</b> (arriba). Se guarda en su carpeta <b>Descargas</b>.</div></details>' +
+          '<details class="afm-paso"><summary><span class="afm-num">2</span> Ábralo (y qué hacer si Windows avisa)</summary><div class="afm-paso-txt">Si Windows muestra <b>«Windows protegió su PC»</b>, pulse <b>«Más información» → «Ejecutar de todas formas»</b>.</div></details>' +
+          '<details class="afm-paso"><summary><span class="afm-num">3</span> Pulse «Verificar» y luego «Instalar»</summary><div class="afm-paso-txt">Si ya tenía el motor, primero en el Configurador pulse <b>«Detener motor»</b>. Su configuración y su certificado se conservan.</div></details>' +
+          '<details class="afm-paso"><summary><span class="afm-num">4</span> Conecte la computadora con su clínica</summary><div class="afm-paso-txt">Pulse <b>«Código para conectar computadoras»</b>, cópielo y péguelo en <b>«Código del ERP»</b> del Configurador. Elija el certificado <b>.p12 / .pfx</b> del médico y pulse <b>«Guardar y activar»</b>.' +
+            '<div class="afm-datos"><label for="afmDatoErp">Dirección del ERP</label><input class="form-control" readonly id="afmDatoErp"><button class="btn-soft" type="button" data-copiar="afmDatoErp" data-que="Dirección del ERP"><i class="bi bi-clipboard"></i> Copiar</button>' +
+            '<label for="afmDatoDom">Dominio del ERP</label><input class="form-control" readonly id="afmDatoDom"><button class="btn-soft" type="button" data-copiar="afmDatoDom" data-que="Dominio del ERP"><i class="bi bi-clipboard"></i> Copiar</button></div></div></details></div>' +
+        '<div class="afm-card"><div class="afm-card-top"><div><h5><i class="bi bi-pc-display me-2"></i>Computadoras de la clínica</h5><p class="afm-sub">Cada computadora firma con el certificado de sus médicos.</p></div>' +
+          '<button class="btn-soft" type="button" id="afmRefrescar2"><i class="bi bi-arrow-repeat me-1"></i> Actualizar lista</button></div>' +
+          '<div id="afmEstado"></div></div>' +
+        '<details class="afm-avanz"><summary>Opciones avanzadas</summary><div id="afmAvanzEstado"></div>' +
+          '<div class="afm-botones"><button class="btn-main" type="button" id="afmUsarNuevo"><i class="bi bi-lightning-charge me-1"></i> Usar motor nuevo</button>' +
+          '<button class="btn-soft" type="button" id="afmVolver" style="display:none"><i class="bi bi-arrow-counterclockwise me-1"></i> Volver al motor actual</button></div></details>' +
       '</div>';
     respaldo.parentNode.insertBefore(sec, respaldo.nextSibling);
 
     document.getElementById('afmRefrescar').onclick = refrescar;
+    document.getElementById('afmRefrescar2').onclick = refrescar;
     document.getElementById('afmDatoErp').value = api();
     document.getElementById('afmDatoDom').value = location.origin;
     [].forEach.call(sec.querySelectorAll('[data-copiar]'), function(b){ b.onclick = function(){ var i = document.getElementById(b.getAttribute('data-copiar')); if(i){ i.select(); copiar(i.value, b.getAttribute('data-que')); } }; });
     cargarUltima().then(pintarBajar);
     document.getElementById('afmClave').onclick = async function(e){
-      var ok = await confirmar('¿Generar una clave nueva para el motor de firma?\n\nSi ya había una, deja de funcionar: habrá que pegar la nueva en cada computadora con el motor nuevo.', 'Generar clave');
+      var ok = await confirmar('¿Crear un código nuevo para conectar computadoras?\n\nEl código anterior deja de funcionar: las computadoras ya conectadas deberán pegar el nuevo.', 'Crear código');
       if(!ok) return;
-      var b = e.currentTarget; ocupado(b, true, 'Generando…');
+      var b = e.currentTarget; ocupado(b, true, 'Creando…');
       try{
         var r = await post('auroFirmaMotorGenerarClave', {});
         var caja = document.getElementById('afmClaveCaja');
@@ -212,7 +258,7 @@
         /* 1.13.5 · CÓDIGO ÚNICO (AURO1.…): dirección + clave + dominio en un solo texto, para AUROSANAX Firma 1.0.3 o más nueva */
         var codigoUnico = (function(){ try{ var j = JSON.stringify({u:api(), t:r.clave_motor, d:location.origin}); return 'AURO1.' + btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }catch(_e){ return ''; } })();
         caja.innerHTML = (codigoUnico ? '<div class="afm-clavecaja"><b><i class="bi bi-magic me-1"></i> Código para el Configurador (un solo paso)</b><div class="afm-clave"><input class="form-control" readonly id="afmCodigoTexto"><button class="btn-main" type="button" id="afmCopiarCodigo"><i class="bi bi-clipboard me-1"></i> Copiar código</button></div>' +
-          '<small class="text-muted">En «AUROSANAX Firma - Configurador» (versión 1.0.3 o más nueva) péguelo en <b>«Web App /exec»</b> y pulse <b>«Guardar y activar»</b>: llena solo la dirección, la clave y el dominio. Se muestra una sola vez.</small></div>' : '') +
+          '<small class="text-muted">En «AUROSANAX Firma - Configurador» (versión 1.0.3 o más nueva) péguelo en <b>«Código del ERP»</b> y pulse <b>«Guardar y activar»</b>: llena solo la dirección, la clave y el dominio. Se muestra una sola vez.</small></div>' : '') +
           '<details class="mt-2"><summary style="cursor:pointer;font-weight:700;color:#64748b">Datos por separado (para el Configurador 1.0.2)</summary>' +
           '<div class="afm-clavecaja"><b><i class="bi bi-key-fill me-1"></i> Clave del motor (se muestra una sola vez)</b><div class="afm-clave"><input class="form-control" readonly id="afmClaveTexto"><button class="btn-main" type="button" id="afmCopiar"><i class="bi bi-clipboard me-1"></i> Copiar</button></div>' +
           '<small class="text-muted">Cópiela ahora en el Configurador de cada computadora y guárdela en un lugar seguro. Por seguridad no se volverá a mostrar.</small></div></details>';
