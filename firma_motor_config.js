@@ -208,9 +208,16 @@
         var r = await post('auroFirmaMotorGenerarClave', {});
         var caja = document.getElementById('afmClaveCaja');
         caja.style.display = '';
-        caja.innerHTML = '<div class="afm-clavecaja"><b><i class="bi bi-key-fill me-1"></i> Clave del motor (se muestra una sola vez)</b><div class="afm-clave"><input class="form-control" readonly id="afmClaveTexto"><button class="btn-main" type="button" id="afmCopiar"><i class="bi bi-clipboard me-1"></i> Copiar</button></div>' +
-          '<small class="text-muted">Cópiela ahora en el Configurador de cada computadora y guárdela en un lugar seguro. Por seguridad no se volverá a mostrar.</small></div>';
+        /* 1.13.5 · CÓDIGO ÚNICO (AURO1.…): dirección + clave + dominio en un solo texto, para AUROSANAX Firma 1.0.3 o más nueva */
+        var codigoUnico = (function(){ try{ var j = JSON.stringify({u:api(), t:r.clave_motor, d:location.origin}); return 'AURO1.' + btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }catch(_e){ return ''; } })();
+        caja.innerHTML = (codigoUnico ? '<div class="afm-clavecaja"><b><i class="bi bi-magic me-1"></i> Código para el Configurador (un solo paso)</b><div class="afm-clave"><input class="form-control" readonly id="afmCodigoTexto"><button class="btn-main" type="button" id="afmCopiarCodigo"><i class="bi bi-clipboard me-1"></i> Copiar código</button></div>' +
+          '<small class="text-muted">En «AUROSANAX Firma - Configurador» (versión 1.0.3 o más nueva) péguelo en <b>«Web App /exec»</b> y pulse <b>«Guardar y activar»</b>: llena solo la dirección, la clave y el dominio. Se muestra una sola vez.</small></div>' : '') +
+          '<details class="mt-2"><summary style="cursor:pointer;font-weight:700;color:#64748b">Datos por separado (para el Configurador 1.0.2)</summary>' +
+          '<div class="afm-clavecaja"><b><i class="bi bi-key-fill me-1"></i> Clave del motor (se muestra una sola vez)</b><div class="afm-clave"><input class="form-control" readonly id="afmClaveTexto"><button class="btn-main" type="button" id="afmCopiar"><i class="bi bi-clipboard me-1"></i> Copiar</button></div>' +
+          '<small class="text-muted">Cópiela ahora en el Configurador de cada computadora y guárdela en un lugar seguro. Por seguridad no se volverá a mostrar.</small></div></details>';
         document.getElementById('afmClaveTexto').value = r.clave_motor;
+        var ct = document.getElementById('afmCodigoTexto');
+        if(ct){ ct.value = codigoUnico; document.getElementById('afmCopiarCodigo').onclick = function(){ ct.select(); copiar(ct.value, 'Código del Configurador'); }; }
         document.getElementById('afmCopiar').onclick = function(){
           var i = document.getElementById('afmClaveTexto'); i.select();
           copiar(i.value, 'Clave del motor');
