@@ -38,7 +38,7 @@
       '.hoja{height:252mm;display:flex;flex-direction:column;break-after:page;page-break-after:always;overflow:hidden;box-sizing:content-box}' +
       '.hoja:last-child{break-after:auto;page-break-after:auto}' +
       '.hoja-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}.hoja-main>*{flex:0 0 auto}' +
-      '.hoja.ultima .ip3-cierre{margin-top:auto}' +
+      
       '.rh{display:flex;justify-content:space-between;gap:4mm;font-size:7.5pt;color:#667085;border-bottom:.6pt solid #d0d5dd;padding-bottom:1.5mm;margin-bottom:4mm;flex:0 0 auto}.rh b{color:var(--c)}' +
       '.rf{display:flex;justify-content:space-between;gap:4mm;font-size:7.5pt;color:#667085;border-top:.6pt solid #e4e7ec;padding-top:1.5mm;margin-top:2mm;flex:0 0 auto}' +
       '.sigue{margin-top:0!important;border-top:0!important;padding-top:0!important}' +
@@ -76,12 +76,12 @@
       '.ch .num{font-size:13pt;font-weight:700;color:var(--c);white-space:nowrap}.ch .det{font-size:8.8pt;color:#344054;flex:1}' +
       '.ch .est{font-size:7.5pt;font-weight:700;color:#475467;border:.5pt solid #d0d5dd;border-radius:2mm;padding:.2mm 2mm;white-space:nowrap}.ch .est.ab{color:#92400e;border-color:#fcd34d}' +
       '.cb{padding-top:1.2mm}.cb .kv{grid-template-columns:34mm 1fr}' +
-      '.blk{margin-top:2.2mm}.bk{font-size:8pt;color:#475467;font-weight:700;margin:0 0 1mm .5mm}' +
+      '.blk{margin-top:3.4mm}.bk{font-size:8.6pt;color:var(--c);font-weight:700;text-transform:uppercase;letter-spacing:.5pt;margin:0 0 1.4mm;padding:0 0 .8mm 2mm;border-left:2.2pt solid var(--c);border-bottom:.5pt solid #e4e7ec;line-height:1.25}' +
       '.dl{font-size:9.2pt;padding:1mm .5mm;border-bottom:.5pt dotted #d0d5dd;break-inside:avoid}.dl b{color:#344054}' +
       '.vacia{font-size:9pt;color:#667085;font-style:italic;padding:2mm .5mm}' +
       /* contenido de los módulos del sistema (anamnesis, examen, obstetricia, plan…) */
       '.aih-module{margin:0}.aih-module-title,.sec .aih-major>h2,.aih-major-heading{display:none}.aih-major{margin:0}' +
-      '.aih-block{margin:0 0 1.2mm;break-inside:auto}.aih-block>h3{font-size:8pt;color:#475467;font-weight:700;margin:1.2mm 0 .6mm .5mm;text-transform:none;letter-spacing:0;border:0;padding:0}' +
+      '.aih-block{margin:0 0 1.8mm;break-inside:auto}.aih-block>h3{font-size:8.4pt;color:#344054;font-weight:700;margin:1.6mm 0 .7mm .5mm;text-transform:none;letter-spacing:0;border:0;padding:0}' +
       '.aih-block-body{font-size:9.5pt;padding:0 .5mm}' +
       '.aih-mini-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 4mm}.aih-mini{padding:.8mm 0;border-bottom:.5pt dotted #d0d5dd;break-inside:avoid}' +
       '.aih-mini span{display:block;font-size:6.8pt;color:#667085;text-transform:uppercase;letter-spacing:.3pt}.aih-mini b{font-size:9pt}' +
@@ -111,9 +111,24 @@
       '.ip3-ctc{font-size:8pt;color:#475467;line-height:1.6}.ip3-ctc .ic{display:grid;grid-template-columns:4mm 1fr;gap:1.5mm;align-items:start}' +
       '.ip3-ctc svg{width:3.2mm;height:3.2mm;color:var(--c);margin-top:.4mm}' +
       '.ip3-sign{text-align:center;font-size:8.8pt;line-height:1.45}.ip3-sign b{font-size:9.5pt}' +
-      '.ip3-sello{height:22mm;margin-bottom:2mm}' +
+      '.ip3-sello{height:18mm;margin-bottom:2mm}' +
+      '.ip3-cierre.compacta{margin-top:3mm}.ip3-cierre.compacta .ip3-sello{height:9mm;margin-bottom:1mm}.ip3-cierre.compacta .ip3-firma{padding-top:1mm}.ip3-cierre.compacta .ip3-ley{margin-top:2mm;padding-top:1.2mm}' +
       '.ip3-sign .ln{border-top:.8pt solid #111;margin-bottom:1.5mm}' +
-      '.ip3-ley{font-size:7pt;color:#667085;margin-top:4mm;line-height:1.4;border-top:.5pt solid #e4e7ec;padding-top:2mm}' +
+      '.ip3-ley{font-size:7.4pt;color:#667085;margin-top:4mm;line-height:1.45;border-top:.5pt solid #e4e7ec;padding-top:2mm;letter-spacing:0;word-spacing:0;text-align:left;font-kerning:normal;text-rendering:geometricPrecision}' +
+      /* 1.13.1 · hoja premium (AUROSANAX) */
+      '.ip3-hc{white-space:nowrap;font-size:8.4pt}' +
+      '.ip3-vit{display:flex;flex-wrap:wrap;border:.6pt solid #e4e7ec;border-radius:1.5mm;background:#fafbfc;margin:.4mm 0 .6mm;break-inside:avoid}' +
+      '.ip3-vit>div{flex:1 1 0;min-width:24mm;padding:1.4mm 2.4mm;border-right:.5pt solid #e4e7ec}.ip3-vit>div:last-child{border-right:0}' +
+      '.ip3-vit span{display:block;font-size:6.6pt;color:#667085;text-transform:uppercase;letter-spacing:.3pt;white-space:nowrap}.ip3-vit b{font-size:9.6pt;white-space:nowrap;color:#1f2937}' +
+      '.ip3-exr>div{display:grid;grid-template-columns:30mm 1fr;gap:3mm;padding:1.1mm .5mm;border-bottom:.5pt dotted #e4e7ec;break-inside:avoid}.ip3-exr>div:last-child{border-bottom:0}' +
+      '.ip3-exr b{font-size:8.6pt;color:#344054}.ip3-exr span{font-size:9.4pt;line-height:1.45}' +
+      '.ip3-tab{font-size:8.4pt;margin:.4mm 0}.ip3-tab th,.ip3-tab td{padding:1.1mm 1.4mm}.ip3-tab td small{display:block;color:#667085;font-size:8pt;font-weight:400}.ip3-tab td b{font-weight:600}' +
+      '.ip3-ind{columns:2;column-gap:8mm;margin:.4mm 0 0;padding:0 0 0 4.5mm;font-size:9.2pt;line-height:1.4}.ip3-ind li{break-inside:avoid;padding:.35mm 0}.ip3-ind li::marker{color:var(--c)}.ip3-ind.una{columns:1}' +
+      '.ip3-antr{display:grid;grid-template-columns:34mm 1fr;gap:3mm;padding:1.3mm .5mm;border-bottom:.5pt dotted #e4e7ec;break-inside:avoid}.ip3-antr:last-child{border-bottom:0}' +
+      '.ip3-antt{font-size:8.4pt;font-weight:700;color:#344054;padding-top:.2mm}' +
+      '.ip3-antv>div{font-size:9.3pt;line-height:1.42;padding:.15mm 0}.ip3-antv b{font-weight:600;color:#1f2937}.ip3-antv b+span::before{content:" · ";color:#98a2b3}.ip3-antv span{color:#344054}.ip3-antv .solo{color:#1f2937;font-weight:600}' +
+      '.ip3-antr.aih-ant-alert .ip3-antt,.ip3-antr.aih-ant-alert .solo,.ip3-antr.aih-ant-alert b{color:#b42318}' +
+      '.ip3-exr>div{grid-template-columns:34mm 1fr!important}' +
       '.ip3-anexo{break-before:page;page-break-before:always}';
   }
 
@@ -134,7 +149,7 @@
     }
     function cabe() { var r = main.getBoundingClientRect(), b = r.top; for (var i = 0; i < main.children.length; i++) { var q = main.children[i].getBoundingClientRect().bottom; if (q > b) b = q; } return (b - r.top) <= main.clientHeight - 2 * PX; }
     function titulo(el) { return el && el.nodeType === 1 && (el.tagName === 'H3' || el.classList.contains('ch') || el.classList.contains('bk')); }
-    function partible(x) { return x.nodeType === 1 && (x.tagName === 'TABLE' || x.tagName === 'TBODY' || /\b(sec|cons|cb|blk|aih-module|aih-block|aih-block-body|aih-table-wrap|aih-mini-grid|aih-pairs|aih-list|aih-lines|aih-ant-group|aih-ant-grid|aih-kv-grid|aih-vista-docs)\b/.test(x.className)); }
+    function partible(x) { return x.nodeType === 1 && (x.tagName === 'TABLE' || x.tagName === 'TBODY' || /\b(sec|cons|cb|blk|aih-module|aih-block|aih-block-body|aih-table-wrap|aih-mini-grid|aih-pairs|aih-list|aih-lines|aih-ant-group|aih-ant-grid|aih-kv-grid|aih-vista-docs|ip3-exr|ip3-ind)\b/.test(x.className)); }
     function cadena(p) { var c = []; while (p && p !== main) { c.unshift(p); p = p.parentNode; } return c; }
     function vacio(el) {
       if (el.nodeType !== 1) return !(el.textContent || '').trim();
@@ -182,7 +197,16 @@
       nueva();
       var cierre = src.querySelector('.ip3-cierre'); if (cierre) cierre.remove();
       [].slice.call(src.childNodes).forEach(function (x) { add(x, main); });
-      if (cierre) { main.appendChild(cierre); if (!cabe()) { cierre.remove(); nueva(); main.appendChild(cierre); } page.classList.add('ultima'); }
+      /* 1.13.1: si la firma no cabe, primero se prueba en versión compacta en la misma hoja (que no quede sola). */
+      if (cierre) { main.appendChild(cierre); if (!cabe()) { cierre.classList.add('compacta'); if (!cabe()) {
+          cierre.classList.remove('compacta'); cierre.remove();
+          /* que la firma no quede sola: el último bloque de la hoja la acompaña a la siguiente */
+          var bls = main.querySelectorAll('.aih-block,.blk'), ult = bls.length ? bls[bls.length - 1] : null;
+          if (ult && main.textContent.replace(/\s+/g, '').length > ult.textContent.replace(/\s+/g, '').length + 40) {
+            var par = ult.parentNode; ult.remove(); var dest = saltar(par); dest.appendChild(ult);
+          } else nueva();
+          main.appendChild(cierre);
+        } } page.classList.add('ultima'); }
       src.remove();
     } catch (e) {
       /* Respaldo seguro (como recPaginarRespaldoSeguro): flujo normal sin hojas medidas. */
