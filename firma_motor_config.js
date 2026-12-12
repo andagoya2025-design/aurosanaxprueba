@@ -18,7 +18,8 @@
   var LOCAL = 'http://127.0.0.1:48762';
   var ULTIMA = null;   /* descargas/firma-auro-ultima.json */
   function cargarUltima(){ return fetch('descargas/firma-auro-ultima.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ ULTIMA = j; return j; }).catch(function(){ return null; }); }
-  function comparar(a, b){ a = txt(a).split('.').map(Number); b = txt(b).split('.').map(Number); for(var i = 0; i < Math.max(a.length, b.length); i++){ var x = a[i] || 0, y = b[i] || 0; if(x !== y) return x > y ? 1 : -1; } return 0; }
+  function numVer(v){ var m = txt(v).match(/(\d+)\.(\d+)\.(\d+)/); return m ? [ +m[1], +m[2], +m[3] ] : [0]; } /* 1.13.6: «AURO-1.0.2-motor (base IASYN 4.1.8.19)» → 1.0.2 */
+  function comparar(a, b){ a = numVer(a); b = numVer(b); for(var i = 0; i < Math.max(a.length, b.length); i++){ var x = a[i] || 0, y = b[i] || 0; if(x !== y) return x > y ? 1 : -1; } return 0; }
   function copiar(valor, que){
     var ok = function(){ aviso(que + ': copiado. Péguelo en el Configurador.', 'ok'); };
     var a_mano = function(){ try{ if(document.execCommand('copy')) return ok(); }catch(_e){} aviso('No se pudo copiar solo: selecciónelo y cópielo con Ctrl + C.', 'error'); };
