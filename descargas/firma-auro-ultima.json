@@ -1,0 +1,10 @@
+{
+ "producto": "AUROSANAX Firma",
+ "version": "1.0.2",
+ "publicado": "12/12/2026",
+ "tamano_mb": 22.0,
+ "sha256": "9acc728865b25a353c27206165c6860c59403b8c39afca118f7c254334efa4bc",
+ "archivo": "AUROSANAX_Firma_Setup.exe",
+ "url": "https://raw.githubusercontent.com/andagoya2025-design/aurosanaxprueba/main/descargas/AUROSANAX_Firma_Setup.exe",
+ "nota": "Motor propio de AUROSANAX (no es el de IASYN). Misma versión que ya está instalada en las computadoras de la clínica."
+}
