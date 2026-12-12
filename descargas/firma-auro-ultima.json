@@ -1,11 +1,11 @@
 {
  "producto": "AUROSANAX Firma",
- "version": "1.0.6",
- "motor": "1.0.6",
+ "version": "1.0.7",
+ "motor": "1.0.7",
  "publicado": "12/12/2026",
  "tamano_mb": 23.5,
- "sha256": "0fa42b9c122959118146160354db262531c15c351925223ae56964a489299021",
+ "sha256": "ce93b7d3e9ef4a3a0af6ae681ef8a9e8fe69614280dbdf6899192e7dc1814c90",
  "archivo": "AUROSANAX_Firma_Setup.exe",
  "url": "https://raw.githubusercontent.com/andagoya2025-design/aurosanaxprueba/main/descargas/AUROSANAX_Firma_Setup.exe",
- "nota": "Motor propio de AUROSANAX (no es el de IASYN). 1.0.6: firma de la receta junto al QR (pegada a la línea) + nombre del PDF «Receta · Paciente · fecha». Incluye todo lo de la 1.0.5 (Edge seguro, ventanas premium)."
+ "nota": "Motor propio de AUROSANAX (no es el de IASYN). 1.0.7: firma manual segura (espera a que Adobe termine de guardar; arregla «ByteRange inválido»). Incluye todo lo de la 1.0.6 (receta junto al QR, nombre del PDF con paciente y fecha, Edge seguro, ventanas premium)."
 }
