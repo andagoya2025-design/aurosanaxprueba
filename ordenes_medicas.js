@@ -27,7 +27,7 @@
 
 if(window.IASYN_ORDENES_MEDICAS?.version) return;
 
-const VERSION='1.4.9-SIM-ANTIRREGRESIVA';
+const VERSION='1.4.10-AUROSANAX-1.14.2-VELOCIDAD-PREGUNTAS';
 const JSON_VERSION='IASYN_ORDEN_MEDICA_JSON_V1';
 
 const state={
@@ -120,6 +120,13 @@ async function post(accion,data){
   });
   if(!r.ok) throw Error('HTTP '+r.status);
   return r.json();
+}
+
+/* AUROSANAX 1.14.2 · Pregunta elegante (iasynSiNo de la capa). Si no puede mostrarse,
+   iasynSiNo usa la ventanita del navegador; si la capa no existe, también. */
+async function preguntarSN(texto){
+  try{ if(typeof window.iasynSiNo==='function') return !!(await window.iasynSiNo(texto)); }catch(_e){}
+  return !!window.confirm(texto);
 }
 
 function arr(x){
@@ -319,28 +326,36 @@ async function cargarAuxiliares(ctx,tokenCarga){
   // sobrescribir los auxiliares de la atención vigente.
   const paciente=resolverPaciente(ctx);
   const historia=resolverHistoria(ctx);
+  /* 1.14.2 · VELOCIDAD: configuración, logotipo y médicos se piden A LA VEZ
+     (antes, uno tras otro). Cada lectura conserva su propio respaldo de antes. */
+  const [lecCfg,lecLogo,lecMed]=await Promise.all([
+    get('obtenerConfiguracion').then(r=>({ok:true,r}),()=>({ok:false})),
+    post('obtenerLogoInstitucionalFirma',{}).then(r=>({ok:true,r}),()=>({ok:false})),
+    get('listarMedicosActivos').then(r=>({ok:true,r}),()=>({ok:false}))
+  ]);
   let cfg=normalizarConfig(configGlobal());
-  try{
-    const remoto=await get('obtenerConfiguracion');
-    const datos=remoto?.configuracion||remoto?.datos||remoto?.data||remoto||{};
-    cfg=normalizarConfig(Object.assign({},configGlobal(),datos));
-  }catch(e){}
+  if(lecCfg.ok){
+    try{
+      const remoto=lecCfg.r;
+      const datos=remoto?.configuracion||remoto?.datos||remoto?.data||remoto||{};
+      cfg=normalizarConfig(Object.assign({},configGlobal(),datos));
+    }catch(e){}
+  }
   // Solo lectura: obtener el logotipo institucional en formato embebible.
-  // No interviene en Diagnósticos, el contrato de firma ni la paginación.
   let logoInstitucionalDataUrl='';
-  try{
-    const respuesta=await post('obtenerLogoInstitucionalFirma',{});
-    const imagen=txt(respuesta?.data_url||respuesta?.data?.data_url);
-    if(/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(imagen)){
-      logoInstitucionalDataUrl=imagen;
-    }
-  }catch(e){
-    // Backend sin este servicio: mantener el comportamiento previo.
+  if(lecLogo.ok){
+    try{
+      const respuesta=lecLogo.r;
+      const imagen=txt(respuesta?.data_url||respuesta?.data?.data_url);
+      if(/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(imagen)){
+        logoInstitucionalDataUrl=imagen;
+      }
+    }catch(e){}
   }
   let medicos=[];
-  try{
-    medicos=arr(await get('listarMedicosActivos'));
-  }catch(e){ medicos=[]; }
+  if(lecMed.ok){
+    try{ medicos=arr(lecMed.r); }catch(e){ medicos=[]; }
+  }
   if(tokenCarga!==state.token||txt(contexto().id)!==ctx.id) return false;
   Object.assign(state,{paciente,historia,configuracion:cfg,logoInstitucionalDataUrl,medicos});
   return true;
@@ -976,7 +991,9 @@ async function actualizarOrdenesSeguro(){
   if(state.guardando){ aviso('Espere: se está guardando la orden.','warn'); return null; }
   if(state.firmaProcesos && state.firmaProcesos.size){ aviso('Hay una firma en proceso. Espere a que termine antes de actualizar.','warn'); return null; }
   if(document.getElementById('iasynOrdenMedicaEditorModal')){
-    if(!window.confirm('Tiene el editor de la orden abierto.\n\n¿Actualizar de todas formas? Se perderán los cambios sin guardar del editor.')) return null;
+    if(!await preguntarSN('Tiene el editor de la orden abierto.\n\n¿Actualizar de todas formas? Se perderán los cambios sin guardar del editor.')) return null;
+    /* 1.14.2: mientras se respondía pudo empezar un guardado o una firma: se respeta. */
+    if(state.guardando||(state.firmaProcesos&&state.firmaProcesos.size)){ aviso('Espere: hay un guardado o una firma en proceso.','warn'); return null; }
     cerrarEditorFormal();
   }
   return cargar();
@@ -1056,7 +1073,7 @@ async function emitir(){
     data.detalle_json.diagnosticos_disponibles=diagnosticosUnicosOrden(state.diagnosticosTarjeta);
   }catch(e){aviso(e.message||'No se pudo preparar la orden.','err');return;}
 
-  if(!confirm(`Se emitirá una orden médica formal con ${data.detalle_json.items.length} ítem(s). ¿Continuar?`)) return;
+  if(!await preguntarSN(`Se emitirá una orden médica formal con ${data.detalle_json.items.length} ítem(s). ¿Continuar?`)) return;
   if(txt(contexto().id)!==idEmision || txt(state.idAtencion)!==idEmision){
     aviso('Cambió la atención antes de emitir. No se guardó la orden.','err');
     return;
@@ -1250,7 +1267,9 @@ async function editarFormal(id){
     const itemsNuevos=recogerItemsEditorFormal(modal); if(!itemsNuevos.length){alert('La orden formal debe contener al menos un ítem.');return;}
     const ctxAhora=contexto(); if(txt(ctxAhora.id)!==txt(reg.id_atencion)){alert('La atención seleccionada cambió. No se guardó la corrección.');return;}
     const justificacion=await solicitarJustificacionGlobal({excepcional:false}); if(!justificacion) return;
-    if(!confirm('Se creará una nueva versión de esta orden y la versión anterior quedará como reemplazada. ¿Continuar?')) return;
+    if(!await preguntarSN('Se creará una nueva versión de esta orden y la versión anterior quedará como reemplazada. ¿Continuar?')) return;
+    /* 1.14.2: control extra tras la pregunta (no se cruza otra atención). */
+    if(txt(contexto().id)!==txt(reg.id_atencion)){alert('La atención seleccionada cambió. No se guardó la corrección.');return;}
     const dxNuevos=dxDisponibles.filter((dx,i)=>modal.querySelector(`[data-aom-editar-dx="${i}"]`)?.checked);
     let nv=null;try{nv=window.AURO_NOTIFICACIONES?.nvBegin?.('orden','edicion',txt(reg.id_orden));}catch(_){} const dataCorreccion=datosCorreccionDesdeDocumento(reg,itemsNuevos,justificacion,dxNuevos); const guardarBtn=modal.querySelector('[data-aom-guardar-editor]'); if(guardarBtn) guardarBtn.disabled=true;
     try{ const r=await post('editarOrdenMedica',dataCorreccion); if(!respuestaOk(r)) throw Error(txt(r?.error||r?.mensaje||r?.message)||'No se pudo editar la orden.'); cerrarEditorFormal(); await cargar(); aviso('Corrección guardada. Se creó una nueva versión y se conservó la anterior.','ok');try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'orden',action:'edicion',success:r?.success===true,confirmed:!state.cargaFallida&&(!r.id_atencion||txt(r.id_atencion)===txt(reg.id_atencion))&&state.ordenesEmitidas.some(x=>txt(x.id_orden)===txt(r.id_orden||r.id)&&txt(x.id_atencion)===txt(reg.id_atencion)&&Number(x.version)===Number(dataCorreccion.version))&&state.ordenesEmitidas.some(x=>txt(x.id_orden)===txt(reg.id_orden)&&/reemplazad/i.test(txt(x.estado))),id:txt(r?.id_orden||r?.id),attention:txt(reg.id_atencion),previous:txt(reg.id_orden),versionVerified:true});}catch(_){} }
@@ -1308,7 +1327,9 @@ async function anular(id){
   if(!justificacion) return;
   const motivo=justificacionTexto(justificacion);
 
-  if(!confirm(`La orden ${id} no se borrará físicamente. Quedará ANULADA y conservará su trazabilidad. ¿Continuar?`)) return;
+  if(!await preguntarSN(`La orden ${id} no se borrará físicamente. Quedará ANULADA y conservará su trazabilidad. ¿Continuar?`)) return;
+  /* 1.14.2: control extra tras la pregunta (no se cruza otra atención). */
+  if(txt(contexto().id)!==txt(reg.id_atencion)){ aviso('Cambió la atención seleccionada. No se anuló la orden.','err'); return; }
 
   const detalle=parse(reg.detalle_json);
   const detalleActualizado=Object.assign({},detalle,{
@@ -1612,8 +1633,14 @@ async function cargar(){
   // La propia función evita duplicados en la misma atención.
   void cargarTarjetaDiagnosticos();
   try{
-    if(!await cargarAuxiliares(ctx,token)) return [];
-    const r=await get('listarOrdenesMedicasPorAtencion',{id_atencion:ctx.id});
+    /* 1.14.2 · VELOCIDAD: la lista sale A LA VEZ que los auxiliares. Se decide en el
+       mismo orden de antes: primero si la carga sigue vigente, luego la lista. */
+    const pLista=get('listarOrdenesMedicasPorAtencion',{id_atencion:ctx.id}).then(r=>({ok:true,r}),e=>({ok:false,e}));
+    const okAux=await cargarAuxiliares(ctx,token);
+    const lista=await pLista;
+    if(!okAux) return [];
+    if(!lista.ok) throw lista.e;
+    const r=lista.r;
     if(token!==state.token||txt(contexto().id)!==ctx.id) return [];
     if(!Array.isArray(r)&&!Array.isArray(r?.registros)&&!Array.isArray(r?.data)) throw Error('Respuesta del historial inválida o incompleta.');
     state.ordenesEmitidas=arr(r).filter(x=>txt(x.id_atencion)===ctx.id);

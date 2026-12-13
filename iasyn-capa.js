@@ -781,7 +781,7 @@
  * Freno: localStorage auro_actualizar_solo = 'no' (solo muestra el botón). */
 (function (w, d) {
   'use strict';
-  var AURO_VERSION = '1.14.1';
+  var AURO_VERSION = '1.14.2';
   w.AUROSANAX_VERSION = AURO_VERSION;
   if (!w.fetch || w.__auroActualizador) return; w.__auroActualizador = true;
   function mayor(a, b) {
@@ -851,7 +851,9 @@
     if (rol !== 'ADMINISTRADOR') return;
     var clave = 'auro_scrib_numero';
     function pintar(n) { if (n) { v.textContent = 'v' + AURO_VERSION + ' · Cloud ' + n; v.title = 'Versión del sistema AUROSANAX · Cloud ' + n; } }
-    try { var g = sessionStorage.getItem(clave); if (g) { pintar(g); return; } } catch (_e) {}
+    /* 1.14.2 · se muestra el número guardado y, en segundo plano, se vuelve a preguntar
+       al abrir cada pantalla: si el Cloud cambió, se corrige solo. Si no responde, queda el guardado. */
+    try { var g = sessionStorage.getItem(clave); if (g) pintar(g); } catch (_e) {}
     setTimeout(function () {
       var api = String(w.API_URL || (w.AUROSANAX_CONFIG && w.AUROSANAX_CONFIG.API_URL) || (w.IASYN_CONFIG && w.IASYN_CONFIG.apiUrl) || '').trim();
       if (!api) return;
