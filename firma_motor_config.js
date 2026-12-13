@@ -130,7 +130,11 @@
     var caja = document.getElementById('afmEstado');
     if(!caja) return;
     var nuevo = estado && estado.motor_firma === 'NUEVO';
-    var pcs = (estado && estado.computadoras_nuevo) || [];
+    /* 1.14.1 (SCRIB 97): si el script entrega también las apagadas, se muestran todas (encendidas primero).
+       Con el SCRIB 96 se ve igual que antes. */
+    var registradas = estado && Array.isArray(estado.computadoras_registradas) ? estado.computadoras_registradas : null;
+    var pcs = registradas ? registradas.slice().sort(function(a, b){ return Number(a.ultimo_latido_hace_s) - Number(b.ultimo_latido_hace_s); })
+      : ((estado && estado.computadoras_nuevo) || []);
     var ver = ULTIMA && ULTIMA.version ? ULTIMA.version : '';
     /* Tarjeta grande: ESTA computadora */
     var hero = document.getElementById('afmHero');
@@ -154,12 +158,14 @@
       var dia = (ULTIMA && txt(p.version_motor)) ? (comparar(p.version_motor, motorUlt()) >= 0 ? '<span class="afm-pill ok">Al día</span>' : '<span class="afm-pill no"><i class="bi bi-arrow-up-circle"></i> Actualizar a ' + esc(ULTIMA.version) + '</span>') : '';
       var v = numVer(p.version_motor);
       return '<div class="afm-pc"><div class="afm-pc-top"><div class="afm-pc-ic' + (on ? '' : ' off') + '"><i class="bi bi-pc-display"></i></div><div><b>' + esc(nombrePc(p.id_equipo)) + '</b><code>' + esc(p.id_equipo) + '</code></div></div>' +
-        '<div class="afm-pc-est">' + (on ? '<span class="afm-pill ok"><i class="bi bi-circle-fill" style="font-size:.5rem"></i> En línea</span>' : '<span class="afm-pill">Sin conexión</span>') + dia + '</div>' +
+        '<div class="afm-pc-est">' + (on ? '<span class="afm-pill ok"><i class="bi bi-circle-fill" style="font-size:.5rem"></i> En línea</span>' : '<span class="afm-pill">Apagada o sin conexión</span>') + dia + '</div>' +
         '<ul><li><i class="bi bi-cpu"></i>Motor ' + esc(v.length === 3 ? v.join('.') : (p.version_motor || '—')) + '</li>' +
         '<li><i class="bi bi-person-badge"></i>' + esc(p.medicos) + ' médico' + (String(p.medicos) === '1' ? '' : 's') + ' con certificado</li>' +
-        '<li><i class="bi bi-clock"></i>Último aviso: ' + esc(hace(p.ultimo_latido_hace_s)) + '</li></ul></div>';
+        '<li><i class="bi bi-clock"></i>' + (on ? 'Último aviso: ' : 'Última vez conectada: ') + esc(hace(p.ultimo_latido_hace_s)) + '</li></ul>' +
+        (registradas && !on ? '<button class="btn-soft afm-quitar" type="button" data-quitar="' + esc(p.id_equipo) + '" style="margin-top:10px"><i class="bi bi-x-circle me-1"></i> Quitar de la lista</button>' : '') + '</div>';
     }).join('') + '</div>' : '<div class="afm-vacio"><i class="bi bi-pc-display me-1"></i> Todavía no hay computadoras conectadas. Siga los 4 pasos de arriba.</div>';
     caja.innerHTML = chips + grid;
+    caja.querySelectorAll('[data-quitar]').forEach(function(b){ b.onclick = function(){ quitarPc(b.getAttribute('data-quitar'), b); }; });
     /* Opciones avanzadas */
     var av = document.getElementById('afmAvanzEstado');
     if(av) av.innerHTML =
@@ -172,6 +178,17 @@
     var bNuevo = document.getElementById('afmUsarNuevo'), bViejo = document.getElementById('afmVolver');
     if(bNuevo) bNuevo.style.display = nuevo ? 'none' : '';
     if(bViejo) bViejo.style.display = nuevo ? '' : 'none';
+  }
+  /* 1.14.1: quitar de la lista una computadora apagada (solo administrador; SCRIB 97). */
+  async function quitarPc(id, boton){
+    var ok = await confirmar('¿Quitar «' + nombrePc(id) + '» de la lista de computadoras?\n\nNo borra nada en esa computadora. Si se vuelve a encender con el motor, aparecerá otra vez sola.', 'Quitar');
+    if(!ok) return;
+    if(boton) boton.disabled = true;
+    try{
+      var r = await post('auroFirmaMotorQuitarEquipo', {id_equipo:id});
+      aviso((r && r.message) || 'Computadora quitada de la lista.', 'ok');
+      refrescar();
+    }catch(e){ aviso(e.message, 'error'); if(boton) boton.disabled = false; }
   }
   async function refrescar(){
     var caja = document.getElementById('afmEstado');
