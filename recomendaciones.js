@@ -890,11 +890,23 @@
       'hcSeguimiento'
     ];
 
+    /* 1.14.4: solo si el Plan visible es de la MISMA atención; una fecha va a
+       «Próxima cita / control» (antes se copiaba como texto en «Motivo»). */
+    const idCtx1144=txt((state.contexto||contextoAtencion())?.id);
+    const idPlan1144=txt(window.planState?.atencionActual);
+    if(!idCtx1144||!idPlan1144||idCtx1144!==idPlan1144) return false;
+
     for(const id of candidatos){
       const el=document.getElementById(id);
       const valor=txt(el?.value || el?.textContent);
       if(!valor) continue;
 
+      const dia1144=/^\d{4}-\d{2}-\d{2}/.test(valor)?valor.slice(0,10):'';
+      if(dia1144){
+        if(getValue('auroRecProximaCita')) return false;
+        setValue('auroRecProximaCita',dia1144);
+        return true;
+      }
       setValue('auroRecMotivoControl',valor);
       return true;
     }
@@ -1941,7 +1953,8 @@ ${recDocumentoHTML()}
   function datosGuardar(){
     const ctx=state.contexto || contextoAtencion();
     const a=ctx.atencion || {};
-    const detalle=detalleActual();
+    /* 1.14.4: la emisión es el día en que se guarda; se marca el documento con las reglas nuevas. */
+    const detalle=Object.assign({},detalleActual(),{reglas_fechas:'1.14.4',fecha_emision:recHoy1144()});
 
     return {
       id_recomendacion:state.idRecomendacion || '',
@@ -2188,6 +2201,24 @@ ${recDocumentoHTML()}
       registro_senescyt:primerTexto(m.registro_senescyt,m.senescyt),
       email:primerTexto(m.email,m.correo)
     };
+  }
+
+  /* 1.14.4: fechas de emisión y de atención (hora de Ecuador). */
+  function recDia1144(v){
+    const s=txt(v);
+    if(!s) return '';
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    if(/^\d{4}-\d{2}-\d{2}T/.test(s)&&/(Z|[+-]\d{2}:?\d{2})$/.test(s)){
+      const d=new Date(s);
+      if(!Number.isNaN(d.getTime())){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guayaquil',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}catch(_e){}}
+    }
+    const m=s.match(/^(\d{4}-\d{2}-\d{2})/); if(m) return m[1];
+    const m2=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/); if(m2) return `${m2[3]}-${m2[2]}-${m2[1]}`;
+    return '';
+  }
+  function recHoy1144(){
+    try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guayaquil',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+    catch(_e){return new Date().toISOString().slice(0,10);}
   }
 
   function recFechaDocumento(v){
@@ -2628,9 +2659,19 @@ ${recDocumentoHTML()}
       nombre:txt(x.descripcion||x.nombre||x.diagnostico)
     })).filter(x=>x.codigo||x.nombre);
 
-    const fecha=recFechaDocumento(
+    const fechaAntes1144=recFechaDocumento(
       a.fecha_atencion||a.fecha_consulta||a.creado_en||new Date().toISOString().slice(0,10)
     );
+    /* 1.14.4: arriba va la fecha de EMISIÓN. Documento nuevo (sin guardar) = hoy;
+       guardado con las reglas nuevas = su día de emisión; guardado antes = igual que siempre. */
+    const det1144=parseDetalle(state.registro?.detalle_json);
+    const nuevo1144=!txt(state.idRecomendacion||state.registro?.id_recomendacion);
+    const reglas1144=nuevo1144||det1144.reglas_fechas==='1.14.4';
+    const fecha=reglas1144
+      ? recFechaDocumento(nuevo1144?recHoy1144():(recDia1144(det1144.fecha_emision)||recHoy1144()))
+      : fechaAntes1144;
+    const diaAt1144=recDia1144(a.fecha_atencion||a.fecha_consulta);
+    const realizada1144=(reglas1144&&diaAt1144)?` realizada el <b>${esc(recFechaDocumento(diaAt1144))}</b>`:'';
 
     const ubicacion=[cfg.direccion,[cfg.ciudad,cfg.provincia,cfg.pais].filter(Boolean).join(', ')]
       .filter(Boolean).join(' · ');
@@ -2685,7 +2726,7 @@ ${recDocumentoHTML()}
 
       <h1>RECOMENDACIONES MÉDICAS</h1>
 
-      <p class="ar-intro">Se emiten las siguientes recomendaciones para <b>${esc(paciente.nombre)}</b>${paciente.documento?`, con documento de identidad <b>${esc(paciente.documento)}</b>`:''}, correspondientes a la ${ctx.numeroConsulta?`consulta #${esc(ctx.numeroConsulta)}`:'atención clínica seleccionada'}, atendida por <b>${esc(medico.nombre)}</b>.</p>
+      <p class="ar-intro">Se emiten las siguientes recomendaciones para <b>${esc(paciente.nombre)}</b>${paciente.documento?`, con documento de identidad <b>${esc(paciente.documento)}</b>`:''}, correspondientes a la ${ctx.numeroConsulta?`consulta #${esc(ctx.numeroConsulta)}`:'atención clínica seleccionada'}${realizada1144}, atendida por <b>${esc(medico.nombre)}</b>.</p>
 
       <div class="ar-lines">
         ${medico.especialidad?`<div class="ar-line"><b>ESPECIALIDAD:</b> ${esc(medico.especialidad)}</div>`:''}

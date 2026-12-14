@@ -335,6 +335,7 @@
       'Fallo del sistema',
       'Emergencia',
       'Corrección clínica',
+      'Reemisión de receta', /* 1.14.4: documento reemitido con fecha de hoy */
       'Otro'
     ];
 

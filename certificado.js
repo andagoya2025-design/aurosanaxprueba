@@ -164,6 +164,47 @@ function hoy(){
   return `${p.year}-${p.month}-${p.day}`;
 }
 
+/* 1.14.4: día de la atención en formato YYYY-MM-DD (hora de Ecuador). */
+function diaCert(v){
+  const s=txt(v);
+  if(!s) return '';
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if(/^\d{4}-\d{2}-\d{2}T/.test(s)&&/(Z|[+-]\d{2}:?\d{2})$/.test(s)){
+    const d=new Date(s);
+    if(!isNaN(d)){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guayaquil',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}catch(_){}}
+  }
+  const m=s.match(/^(\d{4}-\d{2}-\d{2})/); if(m) return m[1];
+  const m2=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/); if(m2) return `${m2[3]}-${m2[2]}-${m2[1]}`;
+  return '';
+}
+function diaAtencionCert(){
+  try{return diaCert((state.contexto||contexto()).fechaAtencion);}catch(_){return '';}
+}
+/* 1.14.4 · REGLAS POR TIPO (instructivo IESS de certificados de reposo):
+   - Certificado médico: reposo opcional; «desde» = día de la consulta por defecto; el médico puede
+     ponerlo DESPUÉS (nunca antes: no se certifica reposo de días sin examen). Maternidad: desde el
+     día del parto (puede ser anterior a la consulta). «Hasta» se calcula solo. Fechas completas.
+   - Asistencia por consulta y prequirúrgico: no llevan reposo (días 0). */
+function certSinReposo(tipo){ return /asistencia|prequir/i.test(txt(tipo)); }
+function certMaternidad(){ return /maternidad/i.test(v('acContingencia')); }
+function desdeValidoCert(valor){
+  const at=diaAtencionCert();
+  const d=diaCert(valor)||at||v('acFecha')||hoy();
+  if(at && d<at && !certMaternidad()) return at;
+  return d;
+}
+function aplicarTipoCert(){
+  const sin=certSinReposo(v('acTipo'));
+  ['acDias','acDesde','acHasta','acContingencia'].forEach(id=>{
+    const e=document.getElementById(id); if(!e) return;
+    e.disabled=sin;
+    e.title=sin?'No aplica a este tipo de certificado.':'';
+  });
+  if(sin){ sv('acDias','0'); sv('acDesde',''); sv('acHasta',''); sv('acContingencia',''); }
+  const desde=document.getElementById('acDesde');
+  if(desde){ const at=diaAtencionCert(); if(at && !certMaternidad()) desde.min=at; else desde.removeAttribute('min'); }
+}
+
 function sumarDias(f,dias){
   const m=txt(f).match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if(!m) return '';
@@ -593,7 +634,7 @@ function html(){
               </select>
             </div>
             <div class="ac-field"><label>Reposo desde</label><input id="acDesde" type="date"></div>
-            <div class="ac-field"><label>Reposo hasta</label><input id="acHasta" type="date" readonly></div>
+            <div class="ac-field"><label>Reposo hasta</label><input id="acHasta" type="date"></div>
 
             <div class="ac-field full">
               <label>Diagnósticos de esta atención</label>
@@ -747,16 +788,35 @@ function abrirEditorAmpliado(id){
 function eventos(){
   document.getElementById('acDias')?.addEventListener('input',()=>{
     const d=Number(v('acDias')||0);
-    if(d>0 && !v('acDesde')) sv('acDesde',v('acFecha')||hoy());
+    /* 1.14.4: por defecto desde el día de la consulta; si el médico ya eligió otro día válido, se respeta. */
+    if(d>0) sv('acDesde',desdeValidoCert(v('acDesde')));
     calcularHasta();
   });
-  document.getElementById('acDesde')?.addEventListener('change',calcularHasta);
-  document.getElementById('acFecha')?.addEventListener('change',()=>{
-    if(Number(v('acDias')||0)>0){
-      sv('acDesde',v('acFecha')||hoy());
-      calcularHasta();
-    }
+  document.getElementById('acDesde')?.addEventListener('change',()=>{
+    const antes=v('acDesde'), valido=desdeValidoCert(antes);
+    if(antes && valido!==antes){ sv('acDesde',valido); msg('warn','El reposo no puede empezar antes del día de la consulta ('+fechaVisual(valido)+').'); }
+    calcularHasta();
   });
+  document.getElementById('acTipo')?.addEventListener('change',()=>{ aplicarTipoCert(); calcularHasta(); });
+  /* 1.14.4: segunda forma — la doctora pone el «hasta» y los días se calculan solos. */
+  document.getElementById('acHasta')?.addEventListener('change',()=>{
+    const hasta=diaCert(v('acHasta'));
+    if(!hasta){ calcularHasta(); return; }
+    const desde=desdeValidoCert(v('acDesde'));
+    sv('acDesde',desde);
+    if(hasta<desde){
+      msg('warn','El reposo no puede terminar antes de empezar ('+fechaVisual(desde)+').');
+      calcularHasta();
+      return;
+    }
+    const a=desde.split('-').map(Number), b=hasta.split('-').map(Number);
+    const dias=Math.round((Date.UTC(b[0],b[1]-1,b[2])-Date.UTC(a[0],a[1]-1,a[2]))/864e5)+1;
+    sv('acDias',String(Math.min(365,dias)));
+    calcularHasta();
+    msg('','');
+  });
+  document.getElementById('acContingencia')?.addEventListener('change',()=>{ aplicarTipoCert(); if(Number(v('acDias')||0)>0) sv('acDesde',desdeValidoCert(v('acDesde'))); calcularHasta(); });
+  /* 1.14.4: la fecha de emisión ya no mueve «Reposo desde» (antes lo cambiaba). */
   document.getElementById('acGuardar')?.addEventListener('click',guardar);
   document.getElementById('acVista')?.addEventListener('click',()=>vista(false));
   document.getElementById('acImprimir')?.addEventListener('click',()=>vista(true));
@@ -767,7 +827,7 @@ function eventos(){
 
 function calcularHasta(){
   const d=Number(v('acDias')||0);
-  const f=v('acDesde')||v('acFecha')||hoy();
+  const f=desdeValidoCert(v('acDesde')); /* 1.14.4 */
   if(d>0){
     if(!v('acDesde')) sv('acDesde',f);
     sv('acHasta',sumarDias(f,d));
@@ -1249,10 +1309,11 @@ function snapshotHistoria(ctx){
 function datos(){
   const c=state.contexto||contexto();
   const a=c.atencion||{};
-  const fecha=v('acFecha')||hoy();
-  const dias=Number(v('acDias')||0);
-  const desde=v('acDesde')||(dias?fecha:'');
-  const hasta=v('acHasta')||(dias?sumarDias(desde,dias):'');
+  /* 1.14.4: emisión = día en que se guarda/firma (automática); reposo desde la atención. */
+  const fecha=hoy();
+  const dias=certSinReposo(v('acTipo'))?0:Number(v('acDias')||0);
+  const desde=dias?desdeValidoCert(v('acDesde')):'';
+  const hasta=dias?sumarDias(desde,dias):'';
 
   const paciente=snapshotPaciente(c);
   const historia=snapshotHistoria(c);
@@ -1267,6 +1328,7 @@ function datos(){
     fecha_emision:fecha,
     fecha_atencion:c.fechaAtencion,
     hora_atencion:c.horaAtencion,
+    reglas_fechas:'1.14.4',
     dias_reposo:dias,
     contingencia:v('acContingencia'),
     reposo_desde:desde,
@@ -1375,6 +1437,7 @@ function abrir(id){
     preview.style.display='block';
     preview.scrollIntoView({behavior:'smooth',block:'start'});
   }
+  try{aplicarTipoCert();}catch(_){} /* 1.14.4 */
   msg('ok','Certificado cargado y vista preliminar actualizada.');
 }
 
@@ -1398,6 +1461,7 @@ function nuevo(){
   const preview=document.getElementById('acPreview');
   if(preview){ preview.innerHTML=''; preview.style.display='none'; }
 
+  try{aplicarTipoCert();}catch(_){} /* 1.14.4 */
   msg('','');
 }
 
@@ -1522,7 +1586,7 @@ function docHTML(data){
       <b>${esc(pac.nombre||'Paciente')}</b>, con documento de identidad
       <b>${esc(pac.numero_documento||'—')}</b>, número de historia clínica
       <b>${esc(hist.numero_historia||hist.id_historia||'—')}</b>, en la consulta
-      <b>#${esc(data.numero_consulta||'—')}</b>, atendida por
+      <b>#${esc(data.numero_consulta||'—')}</b>${d.reglas_fechas&&diaCert(d.fecha_atencion)?` realizada el <b>${esc(fechaVisual(diaCert(d.fecha_atencion)))}</b>${certSinReposo(tipo)&&/asistencia/i.test(tipo)&&/^\d{1,2}:\d{2}/.test(txt(d.hora_atencion))?` a las <b>${esc(txt(d.hora_atencion).slice(0,5))}</b>`:''}`:''}, atendida por
       <b>${esc(med.nombre||'Profesional tratante')}</b>.
     </p>
 

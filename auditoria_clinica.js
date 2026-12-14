@@ -238,6 +238,11 @@
     if(n === 'PLAN') return 'Plan clínico';
     if(n === 'RECETA') return 'Receta';
     if(n === 'HISTORIA_CLINICA') return 'Historia clínica';
+    if(n === 'CERTIFICADO') return 'Certificado'; /* 1.14.4 */
+    if(n === 'RECOMENDACION') return 'Recomendación';
+    if(n === 'ORDEN_MEDICA') return 'Orden médica';
+    if(n === 'MASTOLOGIA') return 'Mastología';
+    if(n === 'PEDIATRIA') return 'Pediatría';
     return texto(valor) || '—';
   }
 
@@ -248,6 +253,8 @@
     if(n === 'EMISION') return 'Emisión';
     if(n === 'CORRECCION') return 'Corrección';
     if(n === 'ENMIENDA') return 'Enmienda';
+    if(n === 'REEMISION') return 'Reemisión'; /* 1.14.4 */
+    if(n === 'GUARDADO_FUERA_DE_DIA') return 'Guardado en consulta abierta de otro día';
     return texto(valor) || '—';
   }
 

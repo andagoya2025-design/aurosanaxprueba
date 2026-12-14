@@ -205,6 +205,20 @@ function fechaEcuadorISO(){
   return `${p.year}-${p.month}-${p.day}`;
 }
 
+/* 1.14.4: día de la atención (YYYY-MM-DD, hora de Ecuador). */
+function diaOrden1144(v){
+  const s=txt(v);
+  if(!s) return '';
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if(/^\d{4}-\d{2}-\d{2}T/.test(s)&&/(Z|[+-]\d{2}:?\d{2})$/.test(s)){
+    const d=new Date(s);
+    if(!isNaN(d)){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guayaquil',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}catch(_){}}
+  }
+  const m=s.match(/^(\d{4}-\d{2}-\d{2})/); if(m) return m[1];
+  const m2=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/); if(m2) return `${m2[3]}-${m2[2]}-${m2[1]}`;
+  return '';
+}
+
 function fechaVisual(v){
   const m=txt(v).match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m?`${m[3]}/${m[2]}/${m[1]}`:(txt(v)||'—');
@@ -590,6 +604,8 @@ function datosDocumentoDesdePlan(diagnosticosAtencion=[]){
     detalle_json:{
       version:JSON_VERSION,
       fecha_emision:fechaEcuadorISO(),
+      fecha_atencion:diaOrden1144(ctx.fechaAtencion), /* 1.14.4 */
+      reglas_fechas:'1.14.4',
       id_atencion:ctx.id,
       numero_consulta:ctx.numeroConsulta,
       items:plan.items,
@@ -730,6 +746,9 @@ function datosCorreccionDesdeDocumento(reg,items,justificacion,diagnosticosCorre
   const motivo=justificacionTexto(justificacion);
   const detalle=Object.assign({},base.detalle_json,{
     version:JSON_VERSION,version_documento:versionNueva,correccion_de:txt(reg.id_orden),items:itemsUnicos(items),
+    /* 1.14.4: la nueva versión sale con fecha de HOY; la atención queda fija. */
+    fecha_emision:fechaEcuadorISO(),reglas_fechas:'1.14.4',
+    fecha_atencion:txt(base.detalle_json&&base.detalle_json.fecha_atencion)||diaOrden1144(contexto().fechaAtencion),
     diagnosticos:diagnosticosUnicosOrden(diagnosticosCorreccion===undefined?base.detalle_json.diagnosticos:diagnosticosCorreccion),
     auditoria_correccion:{
       motivo,
@@ -741,6 +760,7 @@ function datosCorreccionDesdeDocumento(reg,items,justificacion,diagnosticosCorre
   });
   return Object.assign({},base,{
     id_orden:txt(reg.id_orden),version:versionNueva,estado:'Emitida',detalle_json:detalle,
+    fecha_emision:fechaEcuadorISO(), /* 1.14.4 */
     motivo_correccion:motivo,
     motivo_correccion_tipo:txt(justificacion?.motivo_correccion_tipo),
     motivo_correccion_detalle:txt(justificacion?.motivo_correccion_detalle),
@@ -1402,7 +1422,7 @@ function docHTML(data,opciones={}){
   const doc=`<article class="aom-paper" style="--aom-color:${esc(color)}">
     <header class="aom-doc-head${logo?'':' no-logo'}">${logoHtml}<div><div class="aom-doc-brand">${esc(centro.nombre||'IASYN')}</div>${(medico.especialidad||centro.subtitulo)?`<div class="aom-doc-sub">${esc(medico.especialidad||centro.subtitulo)}</div>`:''}</div><div class="aom-doc-date">${ciudad ? esc(ciudad) + ', ' : ''}${esc(fechaVisual(data.fecha_emision||d.fecha_emision))}</div></header>
     <div class="aom-doc-title">ORDEN MÉDICA</div>
-    <section class="aom-doc-grid"><div><span class="aom-doc-label">Paciente:</span> ${esc(data.nombre_paciente||d.paciente?.nombre||'—')}</div><div><span class="aom-doc-label">Identificación:</span> ${esc(data.numero_documento||d.paciente?.numero_documento||'—')}</div><div><span class="aom-doc-label">Historia clínica:</span> ${esc(data.id_historia||d.historia?.numero_historia||d.historia?.id_historia||'—')}</div><div><span class="aom-doc-label">Consulta:</span> #${esc(data.numero_consulta||d.numero_consulta||'—')}</div><div><span class="aom-doc-label">ID orden:</span> ${esc(data.id_orden||'—')}</div><div><span class="aom-doc-label">Versión:</span> ${esc(data.version||1)}</div></section>
+    <section class="aom-doc-grid"><div><span class="aom-doc-label">Paciente:</span> ${esc(data.nombre_paciente||d.paciente?.nombre||'—')}</div><div><span class="aom-doc-label">Identificación:</span> ${esc(data.numero_documento||d.paciente?.numero_documento||'—')}</div><div><span class="aom-doc-label">Historia clínica:</span> ${esc(data.id_historia||d.historia?.numero_historia||d.historia?.id_historia||'—')}</div><div><span class="aom-doc-label">Consulta:</span> #${esc(data.numero_consulta||d.numero_consulta||'—')}${d.reglas_fechas&&diaOrden1144(d.fecha_atencion)?` · realizada el ${esc(fechaVisual(diaOrden1144(d.fecha_atencion)))}`:''}</div><div><span class="aom-doc-label">ID orden:</span> ${esc(data.id_orden||'—')}</div><div><span class="aom-doc-label">Versión:</span> ${esc(data.version||1)}</div></section>
     ${diagnosticos.length?`<section class="aom-doc-diagnosticos"><strong>DIAGNÓSTICOS DE LA ATENCIÓN</strong>${diagnosticos.map(dx=>`<div class="aom-dx-line">${dx.codigo_cie10?`<b>${esc(codigoCie10VisualOrden(dx.codigo_cie10))}</b>${dx.descripcion?' — ':''}`:''}${esc(dx.descripcion)}</div>`).join('')}</section>`:''}
     <table class="aom-doc-table"><thead><tr><th style="width:40px">#</th><th>Examen / procedimiento</th><th style="width:34mm">Categoría</th><th>Observación</th></tr></thead><tbody>${items.map((o,i)=>`<tr><td>${i+1}</td><td><strong>${esc(o.orden)}</strong>${o.codigo_cie10&&permitirCieItem(o)?`<br><small>CIE-10: ${esc(codigoCie10VisualOrden(o.codigo_cie10))}${o.diagnostico?` · ${esc(o.diagnostico)}`:''}</small>`:''}</td><td>${esc(o.cat||'OTROS')}</td><td>${esc(o.obs||'')}</td></tr>`).join('')}</tbody></table>
     ${txt(d.observaciones_generales)?`<div style="margin-top:15px;font-size:11.5px"><strong>Observaciones:</strong><br>${esc(d.observaciones_generales)}</div>`:''}

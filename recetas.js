@@ -79,6 +79,37 @@
     return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
   }
 
+  /* 1.14.4: día guardado (YYYY-MM-DD, hora de Ecuador) para el campo de fecha.
+     La hoja puede entregar «2026-12-11T05:00:00.000Z»; el campo date no lo acepta
+     y quedaba vacío → otro bloque ponía la fecha de hoy. */
+  function auroRecetaFechaDia_(v){
+    const s = String(v || '').trim();
+    if(!s) return '';
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    if(/^\d{4}-\d{2}-\d{2}T/.test(s) && /(Z|[+-]\d{2}:?\d{2})$/.test(s)){
+      const d = new Date(s);
+      if(!isNaN(d)){
+        try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guayaquil',year:'numeric',month:'2-digit',day:'2-digit'}).format(d); }catch(_e){}
+      }
+    }
+    const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+    if(m) return m[1];
+    const m2 = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if(m2) return m2[3] + '-' + m2[2] + '-' + m2[1];
+    return '';
+  }
+
+  /* 1.14.4 (idea de IASYN 2.30.2): «Ciudad, fecha» se achica sola si es larga (mínimo 75 %, legible);
+     si aun así no cabe, baja a 2 líneas dentro de la misma casilla. Sin ciudad: solo la fecha, como antes. */
+  function auroRecetaCiudadFechaHTML_(cfg, r){
+    const texto = [cfg && cfg.ciudad, fechaVisual(r && r.fecha)].filter(Boolean).join(', ');
+    const cabe = 22;
+    const escala = texto.length > cabe ? Math.max(0.75, cabe / texto.length) : 1;
+    return escala < 1
+      ? `<em style="display:block;font-style:normal;line-height:1.1;white-space:normal;overflow-wrap:anywhere;font-size:${escala.toFixed(2)}em">${safe(texto)}</em>`
+      : safe(texto);
+  }
+
   function fechaHoraVisual(){
     const d = new Date();
     return d.toLocaleString('es-EC', {
@@ -3288,7 +3319,7 @@
       id_atencion: obtenerIdAtencionActivaSeguro(),
       diagnosticos: auroRecetaDiagnosticosActualesSincronos(obtenerIdAtencionActivaSeguro()),
       paciente: paciente || {},
-      fecha: val('recFecha') || fechaHoyReceta(),
+      fecha: fechaHoyReceta(), /* 1.14.4: emisión = día en que se guarda/firma (automática) */
       medico: obtenerNombreMedicoReal(),
       id_medico: obtenerIdMedicoReal(),
       codigo_medico: obtenerCodigoCortoMedico(),
@@ -4394,7 +4425,7 @@
           <div class="auro-rx-dato auro-rx-cedula"><span>${safe(etiquetaCedula)}</span><b>${safe(cedula)}</b></div>
           <div class="auro-rx-dato auro-rx-sexo"><span>Sexo</span><b>${safe(sexo)}</b></div>
           <div class="auro-rx-dato auro-rx-edad"><span>Edad</span><b>${safe(edad)}</b></div>
-          <div class="auro-rx-dato auro-rx-fecha"><span>Fecha de emisión</span><b>${safe(fechaVisual(r.fecha))}</b></div>
+          <div class="auro-rx-dato auro-rx-fecha"><span>${cfg && cfg.ciudad ? 'Ciudad y fecha' : 'Fecha de emisión'}</span><b>${auroRecetaCiudadFechaHTML_(cfg, r)}</b></div>
           <div class="auro-rx-dato auro-rx-numero"><span>N.º de receta</span><b>${safe(idReceta === '—' ? '—' : idReceta)}</b></div>
           <div class="auro-rx-dato auro-rx-especialidad auro-rx-profesional"><span>Especialidad</span><b>${safe(especialidadProfesional)}</b></div>
           <div class="auro-rx-dato auro-rx-medico auro-rx-profesional"><span>Médico</span><b>${safe(nombreProfesional)}</b></div>
@@ -5608,7 +5639,7 @@
     setTimeout(function(){
       auroRecetaSincronizarFirmaPersistenteActual(false);
     }, 0);
-    setVal('recFecha', receta.fecha_receta || receta.fecha || fechaHoyReceta());
+    setVal('recFecha', auroRecetaFechaDia_(receta.fecha_receta || receta.fecha) || fechaHoyReceta()); /* 1.14.4 */
     setVal('recMedico', receta.medico || obtenerNombreMedicoReal());
     setVal('recCie10', receta.diagnostico_cie10 || receta.cie10 || '');
     setVal('recEstado', receta.estado || 'Emitida');
