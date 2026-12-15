@@ -169,6 +169,7 @@ function diaCert(v){
   const s=txt(v);
   if(!s) return '';
   if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if(/^\d{4}-\d{2}-\d{2}T00:00(?::00(?:\.0+)?)?Z$/.test(s)) return s.slice(0,10);   /* 1.14.10: «AAAA-MM-DDT00:00:00Z» = fecha sin hora guardada por Google a medianoche de Greenwich → se toma el día tal cual (antes restaba 5 h y salía un día antes). */
   if(/^\d{4}-\d{2}-\d{2}T/.test(s)&&/(Z|[+-]\d{2}:?\d{2})$/.test(s)){
     const d=new Date(s);
     if(!isNaN(d)){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guayaquil',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}catch(_){}}
@@ -817,12 +818,35 @@ function eventos(){
   });
   document.getElementById('acContingencia')?.addEventListener('change',()=>{ aplicarTipoCert(); if(Number(v('acDias')||0)>0) sv('acDesde',desdeValidoCert(v('acDesde'))); calcularHasta(); });
   /* 1.14.4: la fecha de emisión ya no mueve «Reposo desde» (antes lo cambiaba). */
+  document.getElementById('acGuardar')?.addEventListener('click',avisoContingencia1410,true); /* 1.14.10: aviso suave, no bloquea */
   document.getElementById('acGuardar')?.addEventListener('click',guardar);
   document.getElementById('acVista')?.addEventListener('click',()=>vista(false));
   document.getElementById('acImprimir')?.addEventListener('click',()=>vista(true));
   document.getElementById('acNuevo')?.addEventListener('click',nuevo);
   document.getElementById('acActualizar')?.addEventListener('click',actualizarCertificadosSeguro);
   document.querySelectorAll('#auroCertificadosApp [data-ac-expand]').forEach(btn=>{btn.addEventListener('click',()=>abrirEditorAmpliado(btn.getAttribute('data-ac-expand')));});
+}
+
+/* 1.14.10 · Aviso suave: reposo sin «Tipo de contingencia» (dato que usa el IESS).
+   No bloquea el guardado: marca la casilla en naranja y muestra una pastilla 5 s.
+   Freno: localStorage auro_sin_aviso_contingencia = 1 */
+function avisoContingencia1410(){
+  try{
+    if(localStorage.getItem('auro_sin_aviso_contingencia')==='1') return;
+    if(certSinReposo(v('acTipo')) || !(Number(v('acDias')||0)>0) || v('acContingencia')) return;
+    const sel=document.getElementById('acContingencia');
+    if(sel){
+      sel.style.borderColor='#f59e0b'; sel.style.boxShadow='0 0 0 3px rgba(245,158,11,.22)';
+      if(!sel.__aviso1410){ sel.__aviso1410=true; sel.addEventListener('change',()=>{ sel.style.borderColor=''; sel.style.boxShadow=''; }); }
+    }
+    let p=document.getElementById('auroAvisoContingencia1410');
+    if(!p){ p=document.createElement('div'); p.id='auroAvisoContingencia1410'; p.setAttribute('role','status');
+      p.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147482500;max-width:min(520px,92vw);background:#fff7ed;color:#9a3412;border:1px solid #fdba74;border-radius:999px;padding:8px 16px;font-weight:700;font-size:13.5px;box-shadow:0 8px 24px rgba(15,23,42,.16);text-align:center;pointer-events:none';
+      document.body.appendChild(p); }
+    p.textContent='⚠ Sugerencia: elija el «Tipo de contingencia» (lo pide el IESS). El certificado se guarda igual.';
+    p.style.display='block';
+    clearTimeout(p.__t); p.__t=setTimeout(()=>{ p.style.display='none'; },5000);
+  }catch(_e){}
 }
 
 function calcularHasta(){
