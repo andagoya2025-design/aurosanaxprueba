@@ -571,6 +571,7 @@
       .auro-rec-msg.ok{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
       .auro-rec-msg.error{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}
       .auro-rec-readonly input,.auro-rec-readonly textarea,.auro-rec-readonly select{background:#f8fafc!important;color:#475569!important}
+      .auro-rec-readonly [data-auro-solo-lectura]{cursor:text;user-select:text;-webkit-user-select:text}
       @media(max-width:900px){
         .auro-rec-context{grid-template-columns:repeat(2,minmax(0,1fr))}
         .auro-rec-context-item{border-bottom:1px solid #f0e1e9}
@@ -784,7 +785,9 @@
     const contextoInicial=state.contexto||contextoAtencion();
     const idInicial=txt(contextoInicial?.id);
     const firmado=['FIRMADA','FIRMADO'].includes(txt(estadoFirma().estado).toUpperCase());
-    if(!origen || origen.disabled || !contextoInicial?.editable || firmado || !idInicial) return;
+    if(!origen || !idInicial) return;
+    /* 1.14.5: firmado o atención no editable → se abre SOLO para leer y copiar. */
+    if(origen.disabled || origen.readOnly || !contextoInicial?.editable || firmado){ recAmpliarLectura1145(origen, id); return; }
     const titulo=id==='auroRecDieta'?'Dieta / cuidados recomendados':'Recomendaciones para el paciente';
     const dialog=document.createElement('dialog');
     dialog.className='auro-rec-expand-dialog';
@@ -827,6 +830,46 @@
     });
     if(typeof dialog.showModal==='function') dialog.showModal();
     else {dialog.setAttribute('open','');campo.focus();}
+  }
+
+  function recAmpliarLectura1145(origen, id){
+    const titulo=id==='auroRecDieta'?'Dieta / cuidados recomendados':'Recomendaciones para el paciente';
+    const dialog=document.createElement('dialog');
+    dialog.className='auro-rec-expand-dialog';
+    const panel=document.createElement('div');
+    panel.className='auro-rec-expand-panel';
+    const encabezado=document.createElement('h3');
+    encabezado.textContent=titulo;
+    const ayuda=document.createElement('div');
+    ayuda.className='auro-rec-expand-help';
+    ayuda.textContent='Solo lectura · puede seleccionar y copiar el texto. El documento no cambia.';
+    const campo=document.createElement('textarea');
+    campo.className='auro-rec-expand-text';
+    campo.value=origen.value;
+    campo.readOnly=true;
+    campo.setAttribute('aria-label',titulo);
+    const acciones=document.createElement('div');
+    acciones.className='auro-rec-expand-actions';
+    const cerrarBtn=document.createElement('button');
+    cerrarBtn.type='button'; cerrarBtn.textContent='Cerrar';
+    const copiar=document.createElement('button');
+    copiar.type='button'; copiar.className='aplicar'; copiar.textContent='Copiar texto';
+    acciones.append(cerrarBtn,copiar);
+    panel.append(encabezado,ayuda,campo,acciones);
+    dialog.append(panel);
+    document.body.append(dialog);
+    const cerrar=()=>{ if(dialog.open && typeof dialog.close==='function') dialog.close(); else dialog.remove(); };
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    cerrarBtn.addEventListener('click',cerrar);
+    copiar.addEventListener('click',async()=>{
+      let ok=false;
+      try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(campo.value); ok=true; } }catch(_){}
+      if(!ok){ try{ campo.focus(); campo.select(); ok=document.execCommand('copy'); }catch(_){} }
+      copiar.textContent=ok?'Copiado ✓':'Seleccione y copie';
+      setTimeout(()=>{copiar.textContent='Copiar texto';},1800);
+    });
+    if(typeof dialog.showModal==='function') dialog.showModal();
+    else dialog.setAttribute('open','');
   }
 
   function checksSeleccionados(tipo){
@@ -1472,7 +1515,7 @@ ${recDocumentoHTML()}
     if(firmado){
       document.querySelectorAll(
         '#auroRecomendacionesApp input,#auroRecomendacionesApp textarea,#auroRecomendacionesApp select'
-      ).forEach(el=>{el.disabled=true;});
+      ).forEach(el=>{recBloquearCampo1145(el, true);});
       const guardar=document.getElementById('auroRecBtnGuardar');
       const agregar=document.getElementById('auroRecBtnAgregarPlan');
       if(guardar) guardar.disabled=true;
@@ -1758,6 +1801,15 @@ ${recDocumentoHTML()}
     }
   }
 
+  /* 1.14.5: en solo lectura los TEXTOS quedan readOnly (se pueden seleccionar y copiar, no editar).
+     Casillas, listas y botones siguen apagados como antes. Nada firmado cambia. */
+  function recBloquearCampo1145(el, bloquear){
+    const tipo=String(el.type||'').toLowerCase();
+    const esTexto=el.tagName==='TEXTAREA' || (el.tagName==='INPUT' && ['','text','search','date','number','email','tel','url'].includes(tipo));
+    if(esTexto){ el.disabled=false; el.readOnly=!!bloquear; el.toggleAttribute('data-auro-solo-lectura', !!bloquear); }
+    else el.disabled=!!bloquear;
+  }
+
   function aplicarModo(){
     const ctx=state.contexto || contextoAtencion();
     const editable=ctx.editable === true && !['FIRMADA','FIRMADO'].includes(txt(estadoFirma().estado).toUpperCase());
@@ -1767,7 +1819,7 @@ ${recDocumentoHTML()}
     document.querySelectorAll(
       '#auroRecomendacionesApp input,#auroRecomendacionesApp textarea,#auroRecomendacionesApp select'
     ).forEach(el=>{
-      el.disabled=!editable;
+      recBloquearCampo1145(el, !editable);
     });
 
     const guardar=document.getElementById('auroRecBtnGuardar');
@@ -1777,7 +1829,8 @@ ${recDocumentoHTML()}
     if(agregarPlan) agregarPlan.disabled=!editable || !ctx.id;
     const nueva=document.getElementById('auroRecBtnNueva');
     if(nueva) nueva.disabled=!ctx.editable || !ctx.id;
-    document.querySelectorAll('[data-auro-rec-expand]').forEach(btn=>{btn.disabled=!editable || !ctx.id;});
+    /* 1.14.5: «Ampliar» también en solo lectura (abre para leer y copiar). */
+    document.querySelectorAll('[data-auro-rec-expand]').forEach(btn=>{btn.disabled=!ctx.id;});
 
     const estado=document.getElementById('auroRecEstado');
     if(estado){

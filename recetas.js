@@ -2001,7 +2001,9 @@
     return (
       (idPaciente && idRecetaPaciente && idPaciente === idRecetaPaciente) ||
       (cedulaPaciente && cedulaReceta && cedulaPaciente === cedulaReceta) ||
-      (nombrePaciente && nombreReceta && nombrePaciente === nombreReceta)
+      /* 1.14.5 A7: homónimos (papá/hijo) — si los dos tienen id y son distintos, NO se compara por nombre. */
+      (!(idPaciente && idRecetaPaciente && idPaciente !== idRecetaPaciente) &&
+        nombrePaciente && nombreReceta && nombrePaciente === nombreReceta)
     );
   }
 
@@ -3413,13 +3415,19 @@
         if(
           (idRecetaPaciente && idActivo && idRecetaPaciente === idActivo) ||
           (cedulaReceta && cedulaActiva && cedulaReceta === cedulaActiva) ||
-          (nombreReceta && nombreActivo && nombreReceta === nombreActivo)
+          (!(idRecetaPaciente && idActivo && idRecetaPaciente !== idActivo) &&
+            nombreReceta && nombreActivo && nombreReceta === nombreActivo)
         ){
           return activo;
         }
       }
 
       if(Array.isArray(window.patients)){
+        /* 1.14.5 A7: primero el id exacto. */
+        if(idRecetaPaciente){
+          const exacto = window.patients.find(p => String(p.id_paciente || p.id || '').trim() === idRecetaPaciente);
+          if(exacto) return exacto;
+        }
         return window.patients.find(p => {
           const id = String(p.id_paciente || p.id || '').trim();
           const cedula = String(p.cedula || p.numero_documento || p.documento || '').replace(/\D/g,'');
@@ -3433,7 +3441,8 @@
           return (
             (idRecetaPaciente && id && idRecetaPaciente === id) ||
             (cedulaReceta && cedula && cedulaReceta === cedula) ||
-            (nombreReceta && nombre && nombreReceta === nombre)
+            (!(idRecetaPaciente && id && idRecetaPaciente !== id) &&
+              nombreReceta && nombre && nombreReceta === nombre)
           );
         }) || null;
       }
@@ -3539,7 +3548,8 @@
       return partes.join(' ');
     }
     partes.push(pl(det.anios, 'año', 'años'));
-    if((det.anios < 2 || formato !== 'ANIOS') && det.meses) partes.push(pl(det.meses, 'mes', 'meses'));
+    /* 1.14.5 A1: menores de 5 años SIEMPRE años y meses (AM 00031-2020 Art. 6b), sin importar Configuración. */
+    if((det.anios < 5 || formato !== 'ANIOS') && det.meses) partes.push(pl(det.meses, 'mes', 'meses'));
     if(formato === 'COMPLETA' && det.dias) partes.push(pl(det.dias, 'día', 'días'));
     return partes.join(' ');
   }
@@ -3944,6 +3954,9 @@
       const cantidad = String(m.cantidad || '').trim();
       const indicaciones = auroRecetaIndicacionesTabla(m);
       const cantidadLetras = auroRecetaCantidadEnLetras(cantidad);
+      /* 1.14.5 A4: «1 frasco» → «1 (uno) frasco» (solo impresión). */
+      const cantidadUnidad = cantidadLetras ? null : cantidad.match(/^(\d{1,3})\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ].*)$/);
+      const cantidadUnidadLetras = cantidadUnidad ? auroRecetaCantidadEnLetras(cantidadUnidad[1]) : '';
 
       return `
         <tr>
@@ -3952,7 +3965,9 @@
           <td class="auro-rx-col-pres">${presentacion ? safe(presentacion) : '<span class="auro-rx-vacio">—</span>'}</td>
           <td class="auro-rx-col-cant">${cantidad ? (cantidadLetras
             ? `<span class="auro-rx-cantidad-inline"><span class="auro-rx-cantidad-num">${safe(cantidad)}</span> <span class="auro-rx-cantidad-letras">(${safe(cantidadLetras)})</span></span>`
-            : safe(cantidad)) : '<span class="auro-rx-vacio">—</span>'}</td>
+            : (cantidadUnidadLetras
+              ? `<span class="auro-rx-cantidad-inline"><span class="auro-rx-cantidad-num">${safe(cantidadUnidad[1])}</span> <span class="auro-rx-cantidad-letras">(${safe(cantidadUnidadLetras)}) ${safe(cantidadUnidad[2])}</span></span>`
+              : safe(cantidad))) : '<span class="auro-rx-vacio">—</span>'}</td>
           <td class="auro-rx-col-ind">${indicaciones ? safe(indicaciones) : '<span class="auro-rx-vacio">—</span>'}</td>
         </tr>`;
     }).join('');
@@ -4388,6 +4403,8 @@
       const rutas = {
         ubicacion: '<path d="M12 21s7-5.3 7-12a7 7 0 1 0-14 0c0 6.7 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/>',
         correo: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+        web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+        medico: '<circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/>',
         telefono: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 3a2 2 0 0 1-.6 1.7L7.1 10a16 16 0 0 0 6.9 6.9l1.6-1.9a2 2 0 0 1 1.7-.6l3 .5a2 2 0 0 1 1.7 2Z"/>'
       };
       return `<svg class="auro-rx-icono-contacto" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${rutas[tipo]}</svg>`;
@@ -4396,7 +4413,16 @@
     const pieContactoPaciente = [
       pieUbicacion ? `<div class="auro-rx-contacto-fila">${iconoPie('ubicacion')}<span>${safe(pieUbicacion)}</span></div>` : '',
       cfg.email ? `<div class="auro-rx-contacto-fila">${iconoPie('correo')}<span>${safe(cfg.email)}</span></div>` : '',
-      cfg.telefono ? `<div class="auro-rx-contacto-fila">${iconoPie('telefono')}<span>${safe(cfg.telefono)}</span></div>` : ''
+      cfg.telefono ? `<div class="auro-rx-contacto-fila">${iconoPie('telefono')}<span>${safe(cfg.telefono)}</span></div>` : '',
+      /* 1.14.5 A6: sitio web del centro, solo si está configurado. */
+      cfg.web ? `<div class="auro-rx-contacto-fila">${iconoPie('web')}<span>${safe(cfg.web)}</span></div>` : '',
+      /* 1.14.5 A3: contacto permanente del médico (ACESS-2023-0030), solo si su ficha lo tiene y no repite el del centro. */
+      (function(){
+        const tel = String(medico.telefono || '').trim();
+        const mail = String(medico.email || '').trim();
+        const partes = [tel && tel !== String(cfg.telefono || '').trim() ? tel : '', mail && mail !== String(cfg.email || '').trim() ? mail : ''].filter(Boolean);
+        return partes.length ? `<div class="auro-rx-contacto-fila">${iconoPie('medico')}<span>Contacto del médico: ${safe(partes.join(' · '))}</span></div>` : '';
+      })()
     ].filter(Boolean).join('');
 
     const registros = [
@@ -5363,6 +5389,7 @@
       <body>
         <div class="auro-preview-toolbar">
           <strong>Vista previa A4 vertical · Original y copia</strong>
+          <span id="auroSemaforoA4" title="Espacio en la hoja A4" style="display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800;background:#f1f5f9;color:#475569;white-space:nowrap">● Revisando espacio…</span>
           <div class="auro-preview-actions">
             <div class="auro-preview-zoom" aria-label="Controles de zoom">
               <button type="button" onclick="auroCambiarZoom(-10)" title="Disminuir zoom">−</button>
@@ -5453,6 +5480,32 @@
             }else{
               auroAplicarZoom();
             }
+
+            /* 1.14.5 A8: semáforo de espacio A4 (solo vista; misma medida que el aviso de Imprimir). */
+            function auroSemaforoA4(){
+              try{
+                const chip = document.getElementById('auroSemaforoA4');
+                if(!chip) return;
+                /* La hoja se compacta sola: se mide cuánto alto le queda a la zona de firma y QR
+                   (parte de abajo) frente al alto de media hoja. Se toma el ejemplar más apretado. */
+                let peor = 1, excede = false;
+                document.querySelectorAll('.auro-media-receta').forEach(function(ej){
+                  const c = ej.querySelector('.auro-ejemplar-contenido');
+                  const inf = ej.querySelector('.auro-rx-cuadrantes-inferiores');
+                  if(!c || !inf){ excede = true; return; }
+                  const rc = c.getBoundingClientRect(), ri = inf.getBoundingClientRect();
+                  if(ri.bottom > rc.bottom + 1) excede = true;
+                  peor = Math.min(peor, ri.height / Math.max(1, rc.height));
+                });
+                let t, bg, co;
+                if(excede || peor < 0.26){ t='🔴 Muy lleno: acorte el texto (firma y QR apretados)'; bg='#fee2e2'; co='#991b1b'; }
+                else if(peor < 0.40){ t='🟡 Justo: cabe compactado'; bg='#fef9c3'; co='#854d0e'; }
+                else { t='🟢 Cabe en la hoja A4'; bg='#dcfce7'; co='#166534'; }
+                chip.textContent = t; chip.style.background = bg; chip.style.color = co;
+              }catch(_){}
+            }
+            setTimeout(auroSemaforoA4, 350);
+            window.addEventListener('load', function(){ setTimeout(auroSemaforoA4, 150); });
           })();
         <\/script>
       </body>
@@ -8013,6 +8066,18 @@
     Único contrato para accesos externos del ERP.
     No expone funciones de guardado nuevas ni duplica lógica clínica.
   */
+  /* 1.14.5 A8: solo lectura, para la vista premium del módulo (no guarda nada). */
+  window.auroRecetaDiagnosticosVista = function(){
+    try{
+      const r = auroRecetaPrepararDatosParaRepresentacion(window.obtenerDatosReceta());
+      return auroRecetaDiagnosticosListaImpresion(r).map(dx => ({
+        codigo:String(dx.codigo || '').trim(),
+        texto:auroRecetaTextoDiagnosticoVisual(dx.texto || dx.descripcion || ''),
+        principal:!!dx.principal
+      }));
+    }catch(_){ return []; }
+  };
+
   window.auroRecetas = Object.assign({}, window.auroRecetas || {}, {
     version:'3.24 preparacion clinica unificada antirregresiva 2026-10-14',
     abrirVistaPacienteOficial:auroRecetaAbrirVistaPacienteOficial,

@@ -84,7 +84,7 @@ function pintarTarjeta(){
 }
 /* ---------- Recetas y documentos (solo administrador) ---------- */
 const OPC_RECETA=[
-  {clave:'documentos_edad_formato',titulo:'Edad en recetas y documentos',def:'ANIOS',desc:'En menores de 2 años siempre sale en meses y días.',ops:[['ANIOS','Solo años (ej. 45 años)'],['ANIOS_MESES','Años y meses (ej. 45 años 3 meses)'],['COMPLETA','Años, meses y días (ej. 45 años 3 meses 12 días)']]},
+  {clave:'documentos_edad_formato',titulo:'Edad en recetas y documentos',def:'ANIOS',desc:'En menores de 5 años siempre sale en años y meses (menores de 1 año: meses y días).',ops:[['ANIOS','Solo años (ej. 45 años)'],['ANIOS_MESES','Años y meses (ej. 45 años 3 meses)'],['COMPLETA','Años, meses y días (ej. 45 años 3 meses 12 días)']]},
   {clave:'receta_menores_representante',titulo:'Representante en la receta de un menor',def:'MENORES_12',desc:'De 12 a 17 años cuenta si en Pediatría se anotó quién lo acompaña hoy.',ops:[['MENORES_12','Menores de 12 siempre · de 12 a 17 solo si vino acompañado'],['TODOS_MENORES','En todos los menores de 18'],['NUNCA','Nunca']]},
   {clave:'receta_menores_peso',titulo:'Peso en la receta de un menor',def:'MENORES_12',desc:'Se toma del Examen físico de la misma atención.',ops:[['MENORES_12','Menores de 12 años'],['TODOS_MENORES','En todos los menores de 18'],['NUNCA','Nunca']]}
 ];
