@@ -5401,6 +5401,16 @@
             <button type="button" class="auro-preview-btn secondary" onclick="window.close()">Cerrar</button>
           </div>
         </div>
+        <!-- 1.14.6: explicación del semáforo y leyenda (idea de IASYN 2). Solo pantalla: no se imprime. -->
+        <style>@media print{#auroSemaforoA4Info{display:none!important}}</style>
+        <div id="auroSemaforoA4Info" style="margin:10px 18px 0;padding:9px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;color:#334155;line-height:1.45">
+          <div id="auroSemaforoA4Texto" style="font-weight:700">● Revisando espacio de la hoja A4…</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:4px;font-size:12px;color:#475569">
+            <span>🟢 Verde: cabe correctamente</span>
+            <span>🟡 Amarillo: espacio ajustado</span>
+            <span>🔴 Rojo: riesgo de recorte</span>
+          </div>
+        </div>
 
         <main class="auro-preview-stage">
           <div class="auro-preview-sheet" id="auroPreviewSheet">${html}</div>
@@ -5502,6 +5512,19 @@
                 else if(peor < 0.40){ t='🟡 Justo: cabe compactado'; bg='#fef9c3'; co='#854d0e'; }
                 else { t='🟢 Cabe en la hoja A4'; bg='#dcfce7'; co='#166534'; }
                 chip.textContent = t; chip.style.background = bg; chip.style.color = co;
+                /* 1.14.6: explicación completa del color (leyenda abajo). */
+                try{
+                  const caja = document.getElementById('auroSemaforoA4Info');
+                  const linea = document.getElementById('auroSemaforoA4Texto');
+                  if(caja && linea){
+                    let m;
+                    if(bg === '#fee2e2') m = '🔴 ESPACIO A4 MUY LLENO. La firma y el QR quedan apretados: riesgo de recorte. Acorte las indicaciones o divida la receta.';
+                    else if(bg === '#fef9c3') m = '🟡 ESPACIO A4 JUSTO. Se compactó el contenido para conservar medicamentos, diagnósticos, firma y pie del centro. Revise que se lea bien.';
+                    else m = '🟢 ESPACIO A4 CORRECTO. La receta cabe en la hoja con buen espacio.';
+                    linea.textContent = m; linea.style.color = co;
+                    caja.style.background = bg; caja.style.borderColor = 'transparent';
+                  }
+                }catch(_e2){}
               }catch(_){}
             }
             setTimeout(auroSemaforoA4, 350);
