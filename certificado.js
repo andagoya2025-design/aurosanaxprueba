@@ -947,6 +947,10 @@ function certCrearNuevo1412(){
   /* Decisión del dueño (15/12 12:58): un certificado FIRMADO (o con la firma en curso) nunca se
      sobrescribe, sea cual sea la atención: su PDF firmado ya no coincidiría. Solo se LEE el estado
      de firma que la pantalla ya tiene; no se toca la firma ni el motor. */
+  /* 1.14.13: mientras no se haya confirmado si está firmado (la consulta tarda 1-2 s o falló),
+     se trata como firmado: se crea uno nuevo y nunca se escribe encima. */
+  const idAt=txt(state.idAtencion||(state.contexto&&state.contexto.id));
+  if(!(state.firmasConsultadas1413 && state.firmasConsultadas1413.has(idAt))) return true;
   const ef=txt(estadoFirmaCertificado(state.editandoId)?.estado).toUpperCase();
   if(['FIRMADA','FIRMADO','PREPARANDO','PENDIENTE','TOMADA','PROCESO','EN_PROCESO','PROCESANDO'].includes(ef)) return true;
   const c=state.contexto||contexto();
@@ -1188,6 +1192,8 @@ async function consultarFirmasPersistentesAtencion(idAtencion,token){
     if(token!==state.token || txt(state.idAtencion)!==id) return [];
 
     const docs=Array.isArray(r?.documentos)?r.documentos:[];
+    /* 1.14.13: se marca que ya se sabe qué certificados de esta atención están firmados. */
+    if(r && r.success!==false){ try{ (state.firmasConsultadas1413||(state.firmasConsultadas1413=new Set())).add(id); }catch(_){} }
     const idsValidos=new Set(
       state.certificados
         .filter(c=>txt(c.id_atencion)===id)
