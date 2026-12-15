@@ -23,6 +23,20 @@
   if(typeof fetchAnterior !== 'function') return;
 
   var DESTINO = /^https:\/\/script\.google\.com\/macros\/s\//;
+  var LIMITE_DIAS = 30;   /* 1.14.12: reposo largo (aviso, no bloquea) */
+  function diasEntre(a, b){
+    var x = String(a).split('-').map(Number), y = String(b).split('-').map(Number);
+    return Math.round((Date.UTC(y[0],y[1]-1,y[2]) - Date.UTC(x[0],x[1]-1,x[2])) / 864e5);
+  }
+  var MOTIVOS_CERT = [
+    'Certificado pedido después de la consulta',
+    'Solicitud del paciente o de su empresa',
+    'El paciente perdió el documento',
+    'Reposo indicado según la evolución',
+    'Corrección de datos',
+    'Error de digitación',
+    'Otro'
+  ];
   var MOTIVOS = [
     'El paciente perdió el documento',
     'Corrección de datos',
@@ -85,14 +99,42 @@
   /* Devuelve {tipo, dia, original} si es una reemisión de otro día; si no, null. */
   function revisar(accion, datos){
     var hoy = hoyEcuador(), reg, det, dia;
-    if(accion === 'editarCertificado'){
+    if(accion === 'editarCertificado' || accion === 'guardarCertificado'){
+      /* 1.14.12: también certificados NUEVOS o corregidos el mismo día, si la consulta es de
+         otro día, el reposo empieza antes de hoy o dura más de LIMITE_DIAS. No bloquea. */
+      var razones = [], reemision = false;
+      det = {};
       var idc = txt(datos.id_certificado);
-      if(!idc) return null;
-      reg = certificadoGuardado(idc);
-      if(!reg) return null;
-      det = parse(reg.detalle_json);
-      dia = diaEcuador(reg.fecha_emision || det.fecha_emision);
-      return dia && dia < hoy ? {tipo:'certificado', art:'el', este:'Este', dia:dia, det:det} : null;
+      if(accion === 'editarCertificado' && idc){
+        reg = certificadoGuardado(idc);
+        if(reg){
+          det = parse(reg.detalle_json);
+          dia = diaEcuador(reg.fecha_emision || det.fecha_emision);
+          if(dia && dia < hoy){ reemision = true; razones.push('Se emitió el ' + visual(dia) + ' y saldrá con la fecha de hoy.'); }
+        }
+      }
+      var nuevo = parse(datos.detalle_json);
+      /* 1.14.12: «Guardar como certificado nuevo» (reemplaza_a): se trata como reemisión si el anterior es de otro día. */
+      var idReemp = txt(nuevo.reemplaza_a);
+      if(accion === 'guardarCertificado' && idReemp){
+        reg = certificadoGuardado(idReemp);
+        if(reg){
+          det = parse(reg.detalle_json);
+          dia = diaEcuador(reg.fecha_emision || det.fecha_emision);
+          if(dia && dia < hoy){ reemision = true; razones.push('El anterior se emitió el ' + visual(dia) + '. Se crea uno nuevo con la fecha de hoy y el anterior se conserva.'); }
+        }
+      }
+      var diaAt = diaEcuador(datos.fecha_atencion || nuevo.fecha_atencion);
+      if(diaAt && diaAt < hoy) razones.push('La consulta es del ' + visual(diaAt) + ' (hace ' + diasEntre(diaAt, hoy) + ' días).');
+      var dias = Number(datos.dias_reposo != null ? datos.dias_reposo : nuevo.dias_reposo) || 0;
+      var desde = diaEcuador(datos.reposo_desde || nuevo.reposo_desde);
+      if(dias > 0 && desde && desde < hoy) razones.push('El reposo empieza el ' + visual(desde) + ', antes de hoy (reposo pasado).');
+      if(dias > LIMITE_DIAS) razones.push('Reposo largo: ' + dias + ' días.');
+      /* Decisión del dueño (15/12 12:00): solo en consultas de DÍAS ANTERIORES (o reemisión de otro día).
+         En la consulta de hoy no se pregunta nada. */
+      if(!reemision && !(diaAt && diaAt < hoy)) return null;
+      if(!razones.length) return null;
+      return {tipo:'certificado', art:'el', este:'Este', dia:reemision ? dia : '', det:det, razones:razones, reemision:reemision, certificado:true};
     }
     if(accion === 'guardarRecomendacion' || accion === 'editarRecomendacion'){
       var idr = txt(datos.id_recomendacion);
@@ -117,12 +159,16 @@
       o.setAttribute('role','dialog');
       o.setAttribute('aria-modal','true');
       o.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;justify-content:center;padding:12px;pointer-events:none';
-      var opciones = MOTIVOS.map(function(m){ return '<option value="'+esc(m)+'">'+esc(m)+'</option>'; }).join('');
+      var lista = info.certificado ? MOTIVOS_CERT : MOTIVOS;
+      var titulo = info.razones ? (info.reemision ? '⚠ Revise antes de volver a emitir este certificado' : '⚠ Revise antes de guardar este certificado')
+                                : '⚠ ' + info.este + ' ' + tipo + ' es del ' + visual(dia);
+      var detalle = info.razones ? '<ul style="margin:6px 0 0;padding-left:18px;font-size:12.8px;color:#5b4630">' + info.razones.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><div style="font-size:13px;color:#5b4630;margin-top:6px;font-weight:700">¿Por qué?</div>'
+                                 : '<div style="font-size:13px;color:#5b4630;margin-top:3px">Se volverá a emitir con la fecha de hoy. ¿Por qué?</div>';
+      var opciones = lista.map(function(m){ return '<option value="'+esc(m)+'">'+esc(m)+'</option>'; }).join('');
       o.innerHTML =
         '<div style="pointer-events:auto;width:min(520px,100%);background:#fff;border:1px solid #f3c58a;border-radius:18px;box-shadow:0 18px 50px rgba(15,23,42,.22);font-family:inherit;color:#172033;overflow:hidden">' +
           '<div style="padding:14px 18px 10px;background:#fff8ef;border-bottom:1px solid #f6e2c6">' +
-            '<div style="font-size:15px;font-weight:800;color:#8a4b00">⚠ '+esc(info.este)+' '+esc(tipo)+' es del '+esc(visual(dia))+'</div>' +
-            '<div style="font-size:13px;color:#5b4630;margin-top:3px">Se volverá a emitir con la fecha de hoy. ¿Por qué?</div>' +
+            '<div style="font-size:15px;font-weight:800;color:#8a4b00">'+esc(titulo)+'</div>' + detalle +
           '</div>' +
           '<div style="padding:12px 18px 6px">' +
             '<select data-m="sel" style="width:100%;height:42px;border:1px solid #d0d5dd;border-radius:11px;padding:0 10px;font:inherit;font-size:14px;background:#fff">' +
@@ -133,9 +179,9 @@
           '</div>' +
           '<div style="display:flex;gap:8px;justify-content:flex-end;padding:8px 18px 14px">' +
             '<button type="button" data-r="no" style="border:1px solid #d0d5dd;border-radius:11px;padding:9px 14px;font-weight:700;font-size:14px;background:#fff;color:#344054;cursor:pointer">Cancelar</button>' +
-            '<button type="button" data-r="si" style="border:0;border-radius:11px;padding:9px 16px;font-weight:750;font-size:14px;background:#8b1e5a;color:#fff;cursor:pointer">Reemitir</button>' +
+            '<button type="button" data-r="si" style="border:0;border-radius:11px;padding:9px 16px;font-weight:750;font-size:14px;background:#8b1e5a;color:#fff;cursor:pointer">'+(info.razones && !info.reemision ? 'Guardar' : 'Reemitir')+'</button>' +
           '</div>' +
-          '<div style="padding:0 18px 12px;font-size:11.5px;color:#667085">El motivo queda guardado con el documento y en la auditoría.</div>' +
+          '<div style="padding:0 18px 12px;font-size:11.5px;color:#667085">'+(info.razones && !info.reemision ? 'El motivo queda guardado dentro del certificado.' : 'El motivo queda guardado con el documento y en la auditoría.')+'</div>' +
         '</div>';
       var sel = o.querySelector('[data-m="sel"]'), otro = o.querySelector('[data-m="otro"]'), err = o.querySelector('[data-m="err"]');
       sel.addEventListener('change', function(){ otro.style.display = sel.value === 'Otro' ? 'block' : 'none'; err.style.display = 'none'; if(sel.value === 'Otro') try{ otro.focus(); }catch(_e){} });
@@ -155,7 +201,7 @@
   }
 
   function respuestaCancelada(info){
-    var cuerpo = JSON.stringify({ success:false, cancelado_por_usuario:true, message:'No se volvió a emitir ' + info.art + ' ' + info.tipo + ': falta el motivo. Lo escrito sigue en pantalla.' });
+    var cuerpo = JSON.stringify({ success:false, cancelado_por_usuario:true, message:(info.razones && !info.reemision ? 'No se guardó el certificado' : 'No se volvió a emitir ' + info.art + ' ' + info.tipo) + ': falta el motivo. Lo escrito sigue en pantalla.' });
     try{ return new Response(cuerpo, {status:200, headers:{'Content-Type':'application/json'}}); }
     catch(_e){ return {ok:true, status:200, json:function(){ return Promise.resolve(JSON.parse(cuerpo)); }, text:function(){ return Promise.resolve(cuerpo); }}; }
   }
@@ -163,6 +209,21 @@
   function conMotivo(cuerpo, datos, info, motivo){
     var hoy = hoyEcuador();
     var nuevoDet = parse(datos.detalle_json);
+    if(info.certificado){
+      /* 1.14.12: motivo y razones dentro del certificado (y en Auditoría si es reemisión). */
+      var avisos = Array.isArray(info.det && info.det.avisos_emision) ? info.det.avisos_emision.slice(-20) : [];
+      avisos.push({ motivo:motivo, razones:info.razones, en:ahoraEcuador(), usuario:usuarioActual() });
+      nuevoDet.avisos_emision = avisos;
+      if(info.reemision){
+        var prev = Array.isArray(info.det && info.det.reemisiones) ? info.det.reemisiones.slice(-20) : [];
+        prev.push({ motivo:motivo, emitido_antes:info.dia, emitido_ahora:hoy, en:ahoraEcuador(), usuario:usuarioActual() });
+        nuevoDet.reemisiones = prev;
+      }
+      datos.detalle_json = JSON.stringify(nuevoDet);
+      datos.motivo_auditoria = (info.reemision ? 'Reemisión: ' : 'Certificado: ') + motivo;
+      cuerpo.data = datos;
+      return JSON.stringify(cuerpo);
+    }
     var previas = Array.isArray(info.det && info.det.reemisiones) ? info.det.reemisiones.slice(-20) : [];
     previas.push({ motivo:motivo, emitido_antes:info.dia, emitido_ahora:hoy, en:ahoraEcuador(), usuario:usuarioActual() });
     nuevoDet.reemisiones = previas;

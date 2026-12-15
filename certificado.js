@@ -495,6 +495,7 @@ function instalarCSS(){
 .ac-primary{background:linear-gradient(135deg,#8b1e5a,#c23b83);color:#fff}
 .ac-soft{background:#fdf2f8;color:#8b1e5a;border:1px solid #fbcfe8}
 /* Selección visual del certificado: independiente de firma, PDF y persistencia. */
+#acHistorial{padding-bottom:28px}.ac-item-reemplazado1412{opacity:.72}.ac-reemplazo1412{margin-top:4px;font-size:12px;color:#8a6d00;font-weight:650}.ac-reemplaza1412{margin-top:4px;font-size:12px;color:#1f7a4d;font-weight:650} /* 1.14.12 */
 #acHistorial .ac-btn.ac-abierto{background:#8b1e5a;color:#fff;border:1px solid #8b1e5a;box-shadow:0 3px 10px rgba(139,30,90,.16)}
 .ac-item{border:1px solid #e5e7eb;border-radius:13px;padding:11px;margin-bottom:8px}
 .ac-item:last-child{margin-bottom:0}
@@ -935,6 +936,29 @@ function fijarEstadoFirmaCertificado(id,estado,extra={}){
 }
 
 /* Se actualiza únicamente el botón Abrir, sin reconstruir ni consultar el historial. */
+
+/* 1.14.12: ¿se debe crear un certificado NUEVO en vez de sobrescribir?
+   Decisión del dueño (15/12 12:44): se puede corregir encima si la atención está ABIERTA
+   o si la consulta es de hoy o de ayer (máximo 1 día). Atención finalizada de días anteriores → nuevo.
+   Freno sin publicar: localStorage auro_cert_sobrescribir = 1 (siempre como antes). */
+function certCrearNuevo1412(){
+  if(!state.editandoId) return false;
+  try{ if(localStorage.getItem('auro_cert_sobrescribir')==='1') return false; }catch(_){}
+  /* Decisión del dueño (15/12 12:58): un certificado FIRMADO (o con la firma en curso) nunca se
+     sobrescribe, sea cual sea la atención: su PDF firmado ya no coincidiría. Solo se LEE el estado
+     de firma que la pantalla ya tiene; no se toca la firma ni el motor. */
+  const ef=txt(estadoFirmaCertificado(state.editandoId)?.estado).toUpperCase();
+  if(['FIRMADA','FIRMADO','PREPARANDO','PENDIENTE','TOMADA','PROCESO','EN_PROCESO','PROCESANDO'].includes(ef)) return true;
+  const c=state.contexto||contexto();
+  const a=c.atencion||{};
+  const est=norm(a.estado_atencion||a.estado||a.estado_consulta);
+  const finalizada=/(finaliz|cerrad|terminad|complet|atendid)/.test(est);
+  if(!finalizada) return false;
+  const dia=diaCert(c.fechaAtencion);
+  if(!dia) return true;
+  const h=hoy().split('-').map(Number); const ay=new Date(Date.UTC(h[0],h[1]-1,h[2]-1)); const ayer=isNaN(ay)?'':ay.toISOString().slice(0,10);
+  return !(ayer && dia>=ayer);
+}
 function actualizarBotonesCertificadoAbierto(){
   const elegido=txt(state.editandoId);
   document.querySelectorAll('#acHistorial [data-aceditar]').forEach(b=>{
@@ -943,6 +967,13 @@ function actualizarBotonesCertificadoAbierto(){
     b.textContent=activo?'Abierto ✓':'Abrir';
     b.setAttribute('aria-pressed',activo?'true':'false');
   });
+  /* 1.14.12: el botón dice lo que realmente pasa */
+  const g=document.getElementById('acGuardar');
+  if(g){
+    const nuevoCert=certCrearNuevo1412();
+    g.textContent=nuevoCert?'Guardar como certificado nuevo':'Emitir / Guardar certificado';
+    g.title=nuevoCert?'Se crea otro certificado con la fecha de hoy y el anterior (firmado o de una atención pasada) se conserva sin cambios.':'';
+  }
 }
 
 function renderHistorial(){
@@ -954,8 +985,12 @@ function renderHistorial(){
     return;
   }
 
+  const reemplazados=new Map(); /* 1.14.12: id viejo → id nuevo */
+  state.certificados.forEach(x=>{const r=txt(parse(x.detalle_json).reemplaza_a); if(r) reemplazados.set(r,txt(x.id_certificado));});
   b.innerHTML=[...state.certificados].reverse().map(c=>{
     const d=parse(c.detalle_json);
+    const porNuevo=reemplazados.get(txt(c.id_certificado))||'';
+    const marcaR=porNuevo?`<div class="ac-reemplazo1412">Reemplazado por ${esc(porNuevo)} · se conserva como respaldo</div>`:(txt(d.reemplaza_a)?`<div class="ac-reemplaza1412">Nuevo · reemplaza a ${esc(d.reemplaza_a)}</div>`:'');
     const ef=estadoFirmaCertificado(c.id_certificado);
     const firmada=ef.estado==='FIRMADA';
     const preparando=ef.estado==='PREPARANDO';
@@ -965,11 +1000,12 @@ function renderHistorial(){
     const botonCancelar=(preparando||proceso)
       ? `<button class="ac-btn ac-firma-cancelar" data-accancelarfirma="${esc(c.id_certificado)}">Cancelar firma</button>`
       : '';
-    return `<div class="ac-item">
+    return `<div class="ac-item${porNuevo?' ac-item-reemplazado1412':''}">
       <div class="ac-item-top">
         <div>
           <b>${esc(c.tipo_certificado||d.tipo_certificado||'Certificado')}</b>
           <div class="ac-meta">${esc(fechaVisual(c.fecha_emision||d.fecha_emision))} · ${esc(c.id_certificado)}</div>
+          ${marcaR}
         </div>
         <div class="ac-actions" style="margin-top:0">
           <button class="ac-btn ac-soft" data-aceditar="${esc(c.id_certificado)}">Abrir</button>
@@ -1398,6 +1434,19 @@ async function guardar(){
   if(c.bloqueada) return msg('warn','La atención está anulada, cancelada o archivada.');
 
   const data=datos();
+  /* 1.14.12: un certificado guardado NUNCA se sobrescribe. Al guardar uno abierto se crea
+     uno NUEVO con la fecha de hoy; el anterior queda intacto y marcado «Reemplazado por».
+     Freno sin publicar: localStorage auro_cert_sobrescribir = 1 (vuelve a como era antes). */
+  let reemplazaA='';
+  if(certCrearNuevo1412()){
+    reemplazaA=txt(state.editandoId);
+    const dn=parse(data.detalle_json);
+    dn.fecha_emision=hoy();
+    dn.reemplaza_a=reemplazaA;
+    data.detalle_json=JSON.stringify(dn);
+    data.fecha_emision=hoy();
+    delete data.id_certificado;
+  }
   if(!data.nombre_paciente) return msg('warn','No se pudo identificar al paciente de la atención.');
   if(!data.id_medico) return msg('warn','La atención seleccionada no tiene un médico responsable identificado.');
 
@@ -1407,11 +1456,13 @@ async function guardar(){
   if(b) b.disabled=true;
 
   try{
-    const r=await post(state.editandoId?'editarCertificado':'guardarCertificado',data);
+    const r=await post(state.editandoId&&!reemplazaA?'editarCertificado':'guardarCertificado',data);
     if(r?.success===false) throw Error(r.message||'No se pudo guardar.');
     state.editandoId=txt(r.id||r.id_certificado||data.id_certificado);
-    msg('ok','Certificado guardado correctamente.');
+    if(reemplazaA) sv('acFecha',hoy());
+    msg('ok',reemplazaA?('Certificado nuevo guardado. El anterior ('+reemplazaA+') se conserva sin cambios.'):'Certificado guardado correctamente.');
     await cargarHistorial(c.id,state.token);
+    try{ if(typeof window.auroHistoriaRefrescarEstadoConsultaActiva==='function' && (!window.auroHistoriaModuloActivo || window.auroHistoriaModuloActivo()==='hc_certificados')) window.auroHistoriaRefrescarEstadoConsultaActiva('hc_certificados'); }catch(_){} /* 1.14.12: hora real en «Última actualización» */
     try{if(nv)window.AURO_NOTIFICACIONES?.nvConfirm?.(nv,{kind:'certificado',action:nvAction,success:r?.success===true,confirmed:!!txt(r?.id||r?.id_certificado)&&(!r.id_atencion||txt(r.id_atencion)===txt(c.id))&&state.certificados.some(x=>txt(x.id_certificado)===txt(r.id||r.id_certificado)&&txt(x.id_atencion)===txt(c.id)),id:txt(r?.id||r?.id_certificado),attention:txt(c.id)});}catch(_){}
   }catch(e){
     msg('error',e.message||'Error al guardar el certificado.');
@@ -1430,7 +1481,7 @@ function abrir(id){
   actualizarBotonesCertificadoAbierto();
 
   sv('acTipo',c.tipo_certificado||d.tipo_certificado);
-  sv('acFecha',c.fecha_emision||d.fecha_emision);
+  sv('acFecha',diaCert(c.fecha_emision||d.fecha_emision)||txt(c.fecha_emision||d.fecha_emision)); /* 1.14.12: en formato de fecha (antes salía vacía si venía con hora) */
   sv('acDias',d.dias_reposo??0);
   sv('acContingencia',d.contingencia);
   sv('acDesde',d.reposo_desde);
@@ -1457,7 +1508,7 @@ function abrir(id){
   // Esto no altera el documento firmado ni el contrato de firma electrónica.
   const preview=document.getElementById('acPreview');
   if(preview){
-    preview.innerHTML=docHTML(c);
+    preview.innerHTML='<div class="ac-aviso-guardado1412" style="margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#f1f5f9;border:1px solid #e2e8f0;color:#334155;font-size:12.5px;font-weight:700">📄 Así está <b>guardado</b> este certificado. Si cambia algo arriba, lo verá al <b>Guardar</b> o con <b>Vista previa</b>.</div>'+docHTML(c); /* 1.14.12 */
     preview.style.display='block';
     preview.scrollIntoView({behavior:'smooth',block:'start'});
   }

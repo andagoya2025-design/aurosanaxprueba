@@ -30,17 +30,44 @@
   var VENTANA_MS = 3000;
   var armado = null;
   var ultimoSinConfirmar = null;
-  /* Anamnesis confirma su guardado con un aviso propio: si llega, el botón se pone verde. */
+  var ultimoClic = null;
+  /* 1.14.12 · Anamnesis: la barrita sigue SUS avisos (empieza al sincronizar, verde al confirmar). */
+  var anaBoton = null;
+  function botonAnamnesis(){
+    var u = ultimoClic;
+    if(u && (Date.now() - u.t) < 15000 && document.contains(u.boton)) return u.boton;
+    var x = ultimoSinConfirmar;
+    if(x && (Date.now() - x.t) < 20000 && document.contains(x.boton)) return x.boton;
+    return null;
+  }
+  window.addEventListener('aurosanax:anamnesis-sincronizando', function(){
+    try{
+      if(apagado()) return;
+      var b = botonAnamnesis(); if(!b) return;
+      anaBoton = b;
+      if(!(b.__auroBP && b.__auroBP.activo)){ var st = empezar(b); st.anamnesis = true; }
+      else b.__auroBP.anamnesis = true;
+    }catch(_e){}
+  });
   window.addEventListener('aurosanax:anamnesis-confirmada', function(){
     try{
-      var u = ultimoSinConfirmar;
-      if(!u || (Date.now() - u.t) > 20000 || !document.contains(u.boton) || apagado()) return;
-      ultimoSinConfirmar = null;
+      var b = anaBoton || botonAnamnesis(); anaBoton = null; ultimoSinConfirmar = null;
+      if(!b || !document.contains(b) || apagado()) return;
+      var st = b.__auroBP;
+      if(st){ clearInterval(st.reloj); st.activo = false; st.esperando = false; st.pendientes = 0; }
       estilos();
-      var b = u.boton;
       b.classList.add('auro-bp1149','auro-bp-ok');
       pintar(b, 100, '✓ Guardado 100 %');
       setTimeout(function(){ if(!(b.__auroBP && b.__auroBP.activo)) quitar(b); }, 1800);
+    }catch(_e){}
+  });
+  window.addEventListener('aurosanax:anamnesis-sincronizacion-pendiente', function(){
+    try{
+      var b = anaBoton; anaBoton = null;
+      if(!b) return;
+      var st = b.__auroBP;
+      if(st){ clearInterval(st.reloj); st.activo = false; st.esperando = false; st.pendientes = 0; }
+      quitar(b);
     }catch(_e){}
   });
 
@@ -84,7 +111,7 @@
     try{
       if(apagado()) return;
       var b = botonDe(e.target);
-      if(b) armado = { boton:b, t:Date.now() };
+      if(b){ armado = { boton:b, t:Date.now() }; ultimoClic = { boton:b, t:Date.now() }; }
     }catch(_e){}
   }, true);
 
@@ -92,7 +119,7 @@
   function empezar(b){
     if(b.__auroBP && b.__auroBP.activo){ b.__auroBP.pendientes++; return b.__auroBP; }
     estilos();
-    if(b.__auroBP && b.__auroBP.limpiar) clearTimeout(b.__auroBP.limpiar);
+    if(b.__auroBP){ clearTimeout(b.__auroBP.limpiar); clearTimeout(b.__auroBP.tope); }
     var posAntes = b.style.position;
     var ponerPos = false;
     try{ ponerPos = getComputedStyle(b).position === 'static'; }catch(_e){}
@@ -101,6 +128,8 @@
     b.classList.remove('auro-bp-ok','auro-bp-err');
     b.classList.add('auro-bp1149');
     pintar(b, 5, 'Guardando… 5 %');
+    /* 1.14.12: tope de seguridad: si nada responde en 40 s, la barrita se quita sola. */
+    st.tope = setTimeout(function(){ try{ if(b.__auroBP === st && (st.activo || st.esperando)){ clearInterval(st.reloj); st.activo = false; st.esperando = false; quitar(b); } }catch(_e){} }, 40000);
     st.reloj = setInterval(function(){
       var s = (Date.now() - st.t0) / 1000;
       var pct = Math.min(92, Math.round(5 + 87 * (1 - Math.exp(-s / 3.5))));
@@ -124,11 +153,23 @@
     if(st.cancelado){ quitar(b); return; }
     /* 1.14.11: envío «a ciegas» (Anamnesis usa no-cors) o corte de red: el módulo
        confirma por su cuenta → la barrita solo se quita, sin verde ni rojo. */
-    if(st.sinConfirmar && st.ok){ quitar(b); ultimoSinConfirmar = { boton:b, t:Date.now() }; return; }
+    if(st.sinConfirmar && st.ok){
+      ultimoSinConfirmar = { boton:b, t:Date.now() };
+      if(st.anamnesis){ st.esperando = true; pintar(b, 96, 'Confirmando… 96 %'); return; }   /* Anamnesis confirma con su aviso (tope 40 s) */
+      quitar(b); return;
+    }
     if(st.ok){
-      b.classList.add('auro-bp-ok');
-      pintar(b, 100, '✓ Guardado 100 %');
-      st.limpiar = setTimeout(function(){ quitar(b); }, 1800);
+      /* 1.14.12: el módulo sigue trabajando (vuelve a leer, confirma) con el botón apagado:
+         se queda en «Confirmando… 96 %» hasta que el botón vuelve a estar libre (máx. 25 s). */
+      var t0 = Date.now();
+      var listo = function(){
+        if(st.activo) return;   /* empezó otro guardado */
+        if(b.disabled && (Date.now() - t0) < 25000){ pintar(b, 96, 'Confirmando… 96 %'); st.limpiar = setTimeout(listo, 200); return; }
+        b.classList.add('auro-bp-ok');
+        pintar(b, 100, '✓ Guardado 100 %');
+        st.limpiar = setTimeout(function(){ quitar(b); }, 1800);
+      };
+      listo();
     }else{
       b.classList.add('auro-bp-err');
       pintar(b, 100, '⚠ No se guardó');
