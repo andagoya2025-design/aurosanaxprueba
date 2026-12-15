@@ -6818,6 +6818,29 @@ window.auroPlanGuardarPlanClinicoConUXPlanJS = guardarPlanClinicoConUX;
     return window.auroFirmaElectronica.obtenerEstadoVersionDocumento(verificado);
   }
 
+  /* 1.14.9 · Mientras se verifica la firma de una receta que todavía no se verificó
+     en esta pantalla, el botón dice «Verificando firma…» (antes quedaba con el texto
+     anterior). Solo aparece si la verificación tarda más de 0,35 s, y no vuelve a
+     aparecer al re-verificar la misma receta. La verificación es la misma de siempre.
+     Freno: localStorage auro_sin_verificando_firma = 1 */
+  let ultimaClaveVerificada1149 = '';
+  function claveDocumento1149(){
+    try{
+      const r = obtenerDocumentoGuardadoActual();
+      const d = r && r.documento && typeof r.documento === 'object' ? r.documento : r;
+      return d ? String(d.id_atencion || '').trim() + '|' + String(d.id_receta || '').trim() : '';
+    }catch(_e){ return ''; }
+  }
+  function pintarVerificando1149(){
+    const b = btn();
+    if(!b || operativo) return;
+    b.disabled = true;
+    b.setAttribute('data-auro-estado-documental','VERIFICANDO');
+    b.style.cursor = 'wait';
+    b.title = 'Verificando si esta receta ya está firmada…';
+    b.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> Verificando firma…';
+  }
+
   function pintarFirmaNoVerificada(){
     const b = btn();
     if(!b || operativo) return;
@@ -6845,8 +6868,22 @@ window.auroPlanGuardarPlanClinicoConUXPlanJS = guardarPlanClinicoConUX;
       return {success:true, estado:'RECETA_NO_GUARDADA'};
     }
 
+    let aviso1149 = null;
+    let clave1149 = '';
+    try{
+      let freno1149 = false;
+      try{ freno1149 = localStorage.getItem('auro_sin_verificando_firma') === '1'; }catch(_f){}
+      clave1149 = claveDocumento1149();
+      if(!freno1149 && clave1149 && clave1149 !== ultimaClaveVerificada1149){
+        aviso1149 = setTimeout(function(){
+          if(miSecuencia === secuencia && !operativo && contextoFirmaVigente()) pintarVerificando1149();
+        }, 350);
+      }
+    }catch(_e1149){}
     try{
       const r = await obtenerEstadoPersistente();
+      if(aviso1149){ clearTimeout(aviso1149); aviso1149 = null; }
+      if(r && r.success && clave1149) ultimaClaveVerificada1149 = clave1149;
       if(miSecuencia !== secuencia || operativo) return r;
       if(!actualizarVisibilidadFirma()) return r;
       if(r && r.success){
@@ -6858,6 +6895,7 @@ window.auroPlanGuardarPlanClinicoConUXPlanJS = guardarPlanClinicoConUX;
       }
       return r;
     }catch(error){
+      if(aviso1149){ clearTimeout(aviso1149); aviso1149 = null; }
       if(miSecuencia === secuencia && !operativo && contextoFirmaVigente()){
         pintarFirmaNoVerificada();
       }

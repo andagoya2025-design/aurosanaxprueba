@@ -1,0 +1,162 @@
+/* ==========================================================================
+ * AUROSANAX 1.14.9 · BOTÓN QUE SE VUELVE BARRITA AL GUARDAR (15/12/2026)
+ * --------------------------------------------------------------------------
+ * Idea de la plataforma IASYN DIGITAL (barra de la compra): al tocar un botón
+ * «Guardar…» o «Actualizar…», el MISMO botón se vuelve barrita: dice
+ * «Guardando 35 %» y se va llenando. Sube sola hasta 92 % mientras se espera a
+ * Google y llega a 100 % «✓ Guardado» cuando el sistema responde que guardó.
+ * Si no se guardó: «⚠ No se guardó».
+ * - SOLO VISUAL: no cambia el texto del botón, no lo bloquea, no envía nada,
+ *   no lee nada extra. Solo mira el guardado que el módulo ya hace.
+ * - Fuera: firmar, QR, PDF, imprimir, descargar, motor, sesión.
+ * - Si algo falla aquí, el guardado sigue igual (todo va en try/catch).
+ * Freno sin publicar: localStorage auro_sin_boton_progreso = 1
+ * Para deshacer: quitar la línea <script src="boton_progreso.js"> de index.html.
+ * ========================================================================== */
+(function(){
+  'use strict';
+  if(window.__auroBotonProgreso1149) return;
+  window.__auroBotonProgreso1149 = true;
+
+  var fetchAnterior = window.fetch;
+  if(typeof fetchAnterior !== 'function') return;
+
+  var DESTINO = /^https:\/\/script\.google\.com\/macros\/s\//;
+  var ES_GUARDADO = /^(guardar|editar|actualizar|registrar|crear)[A-Za-z0-9_]*$/;
+  var NUNCA_ACCION = /firma|firmad|lote|sesion|token|login|clave|motor|qr|pdf|latido|respaldo/i;
+  var TEXTO_BOTON = /\b(guardar|actualizar|grabar)\b/i;
+  var NUNCA_BOTON = /\bfirm|\bqr\b|pdf|imprim|descarg|motor|clave|contrase|ingresar|login|sesi[oó]n/i;   /* \b: «Confirma» no cuenta como firma */
+  var VENTANA_MS = 3000;
+  var armado = null;
+
+  function apagado(){ try{ return localStorage.getItem('auro_sin_boton_progreso') === '1'; }catch(_e){ return false; } }
+
+  function estilos(){
+    if(document.getElementById('auroBP1149Css')) return;
+    var st = document.createElement('style');
+    st.id = 'auroBP1149Css';
+    /* El mismo botón se vuelve barrita: una capa cubre el botón con su mismo color
+       y el texto «Guardando N %», y encima se va llenando de izquierda a derecha.
+       El texto real del botón no se toca (queda debajo de la capa). */
+    st.textContent =
+      '.auro-bp1149{position:relative;overflow:hidden}' +
+      '.auro-bp1149::after{content:attr(data-auro-bp);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;' +
+        'background:inherit;color:inherit;font-weight:800;white-space:nowrap;border-radius:inherit;pointer-events:none;z-index:2}' +
+      '.auro-bp1149::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--auro-bp,0%);' +
+        'background:rgba(255,255,255,.28);transition:width .35s ease;pointer-events:none;z-index:3}' +
+      '.auro-bp1149.auro-bp-ok::after{background:#15803d;color:#fff}' +
+      '.auro-bp1149.auro-bp-ok::before{width:0}' +
+      '.auro-bp1149.auro-bp-err::after{background:#b42318;color:#fff}' +
+      '.auro-bp1149.auro-bp-err::before{width:0}' +
+      '@media print{.auro-bp1149::before,.auro-bp1149::after{display:none!important}}';
+    document.head.appendChild(st);
+  }
+
+  function botonDe(el){
+    try{
+      var b = el && el.closest ? el.closest('button, .btn, [role="button"], input[type="button"], input[type="submit"]') : null;
+      if(!b) return null;
+      if(b.closest('#auro1146Motivo, #auro1144Aviso')) return null;
+      var texto = String(b.innerText || b.value || b.textContent || '').trim();
+      var marcas = [b.id, b.className, b.getAttribute('data-accion'), b.title].join(' ');
+      if(!TEXTO_BOTON.test(texto)) return null;
+      if(NUNCA_BOTON.test(texto) || NUNCA_BOTON.test(marcas)) return null;
+      return b;
+    }catch(_e){ return null; }
+  }
+
+  document.addEventListener('click', function(e){
+    try{
+      if(apagado()) return;
+      var b = botonDe(e.target);
+      if(b) armado = { boton:b, t:Date.now() };
+    }catch(_e){}
+  }, true);
+
+  /* ---------- barrita en el botón ---------- */
+  function empezar(b){
+    if(b.__auroBP && b.__auroBP.activo){ b.__auroBP.pendientes++; return b.__auroBP; }
+    estilos();
+    if(b.__auroBP && b.__auroBP.limpiar) clearTimeout(b.__auroBP.limpiar);
+    var posAntes = b.style.position;
+    var ponerPos = false;
+    try{ ponerPos = getComputedStyle(b).position === 'static'; }catch(_e){}
+    var st = { activo:true, pendientes:1, ok:true, cancelado:false, t0:Date.now(), posAntes:posAntes, ponerPos:ponerPos, reloj:null, limpiar:null };
+    b.__auroBP = st;
+    b.classList.remove('auro-bp-ok','auro-bp-err');
+    b.classList.add('auro-bp1149');
+    pintar(b, 5, 'Guardando… 5 %');
+    st.reloj = setInterval(function(){
+      var s = (Date.now() - st.t0) / 1000;
+      var pct = Math.min(92, Math.round(5 + 87 * (1 - Math.exp(-s / 3.5))));
+      pintar(b, pct, 'Guardando… ' + pct + ' %');
+    }, 250);
+    return st;
+  }
+  function pintar(b, pct, txt){
+    try{ b.style.setProperty('--auro-bp', pct + '%'); b.setAttribute('data-auro-bp', txt); }catch(_e){}
+  }
+  function quitar(b){
+    try{
+      b.classList.remove('auro-bp1149','auro-bp-ok','auro-bp-err');
+      b.style.removeProperty('--auro-bp');
+      b.removeAttribute('data-auro-bp');
+    }catch(_e){}
+  }
+  function terminar(b, st){
+    clearInterval(st.reloj);
+    st.activo = false;
+    if(st.cancelado){ quitar(b); return; }
+    if(st.ok){
+      b.classList.add('auro-bp-ok');
+      pintar(b, 100, '✓ Guardado 100 %');
+      st.limpiar = setTimeout(function(){ quitar(b); }, 1800);
+    }else{
+      b.classList.add('auro-bp-err');
+      pintar(b, 100, '⚠ No se guardó');
+      st.limpiar = setTimeout(function(){ quitar(b); }, 4000);
+    }
+  }
+  function revisarRespuesta(res, st){
+    try{
+      if(!res || !res.ok){ st.ok = false; return Promise.resolve(); }
+      return res.clone().json().then(function(j){
+        if(j && j.cancelado_por_usuario) st.cancelado = true;
+        else if(j && (j.success === false || j.ok === false || j.bloqueado === true)) st.ok = false;
+      }, function(){ /* respuesta sin JSON: se toma como guardado si el servidor respondió OK */ });
+    }catch(_e){ return Promise.resolve(); }
+  }
+
+  window.fetch = function(input, init){
+    var b = null;
+    try{
+      if(armado && !apagado() && (Date.now() - armado.t) < VENTANA_MS){
+        var url = typeof input === 'string' ? input : (input && typeof input.url === 'string' ? input.url : '');
+        var metodo = String((init && init.method) || 'GET').toUpperCase();
+        if(url && DESTINO.test(url) && metodo === 'POST' && init && typeof init.body === 'string' && init.body.charAt(0) === '{'){
+          var c = JSON.parse(init.body);
+          var accion = String((c && (c.accion || c.action)) || '').trim();
+          if(ES_GUARDADO.test(accion) && !NUNCA_ACCION.test(accion) && document.contains(armado.boton)){
+            b = armado.boton;
+            armado.t = Date.now();   /* un mismo guardado puede enviar 2 o 3 pedidos seguidos */
+          }
+        }
+      }
+    }catch(_e){ b = null; }
+
+    var p = fetchAnterior.apply(this, arguments);
+    if(!b) return p;
+
+    var st;
+    try{ st = empezar(b); }catch(_e){ return p; }
+    var fin = function(){
+      try{
+        st.pendientes--;
+        if(st.pendientes <= 0) terminar(b, st);
+      }catch(_e){}
+    };
+    p.then(function(res){ return revisarRespuesta(res, st).then(fin, fin); },
+           function(){ try{ st.ok = false; }catch(_e){} fin(); });
+    return p;
+  };
+})();
