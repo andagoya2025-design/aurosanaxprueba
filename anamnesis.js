@@ -3130,7 +3130,9 @@ Función:
       }
 
       state.cacheAtenciones[idAtencion] = auroClonarAnamnesis(data);
-      state.firmaPersistidaPorAtencion[idAtencion] = auroFirmaAnamnesis(data);
+      /* 1.14.14: si lo que se muestra NO vino de Google (solo copia de este equipo), no se marca como
+         guardado: así el siguiente cambio o «Recuperar dictado» sí lo envía. Antes quedaba solo en el equipo. */
+      state.firmaPersistidaPorAtencion[idAtencion] = remoto ? auroFirmaAnamnesis(data) : '';
 
       const cacheLocal = auroLeerCacheAnamnesisLocal();
       cacheLocal[idAtencion] = auroClonarAnamnesis(data);
@@ -3314,7 +3316,13 @@ Función:
           auroTokenContextoValido(token, false)) {
         state.cambiosUsuarioPorAtencion[idAtencionActual] = false;
       }
-    }, 700);
+    }, auroEsperaGuardadoAnamnesis1414());
+  }
+  /* 1.14.14: el guardado automático espera 2 s sin cambios (antes 0,7 s), para no guardar a
+     mitad de una serie de clics. Freno sin publicar: localStorage auro_anamnesis_espera_corta = 1 */
+  function auroEsperaGuardadoAnamnesis1414() {
+    try { if (localStorage.getItem('auro_anamnesis_espera_corta') === '1') return 700; } catch (_) {}
+    return 2000;
   }
 
   function auroInstalarSincronizacionAtencion() {

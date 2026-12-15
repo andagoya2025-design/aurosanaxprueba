@@ -118,6 +118,15 @@
   /* ---------- barrita en el botón ---------- */
   function empezar(b){
     if(b.__auroBP && b.__auroBP.activo){ b.__auroBP.pendientes++; return b.__auroBP; }
+    /* 1.14.14: el módulo manda otro envío (Examen físico: examen → detalle → diagnósticos):
+       la MISMA barrita sigue, sin volver a 5 % ni ponerse verde antes de tiempo. */
+    if(b.__auroBP && b.__auroBP.cerrando && b.classList.contains('auro-bp1149')){
+      var sc = b.__auroBP;
+      clearTimeout(sc.limpiar); sc.cerrando = false; sc.activo = true; sc.pendientes = 1;
+      b.classList.remove('auro-bp-ok','auro-bp-err');
+      clearInterval(sc.reloj); sc.reloj = setInterval(function(){ tic(b, sc); }, 250);
+      return sc;
+    }
     estilos();
     if(b.__auroBP){ clearTimeout(b.__auroBP.limpiar); clearTimeout(b.__auroBP.tope); }
     var posAntes = b.style.position;
@@ -130,12 +139,16 @@
     pintar(b, 5, 'Guardando… 5 %');
     /* 1.14.12: tope de seguridad: si nada responde en 40 s, la barrita se quita sola. */
     st.tope = setTimeout(function(){ try{ if(b.__auroBP === st && (st.activo || st.esperando)){ clearInterval(st.reloj); st.activo = false; st.esperando = false; quitar(b); } }catch(_e){} }, 40000);
-    st.reloj = setInterval(function(){
-      var s = (Date.now() - st.t0) / 1000;
-      var pct = Math.min(92, Math.round(5 + 87 * (1 - Math.exp(-s / 3.5))));
-      pintar(b, pct, 'Guardando… ' + pct + ' %');
-    }, 250);
+    st.reloj = setInterval(function(){ tic(b, st); }, 250);
     return st;
+  }
+  function tic(b, st){
+    /* 1.14.14: mientras la tarjeta pide el motivo, todavía no se guarda nada: no avanza. */
+    if(document.getElementById('auro1146Motivo')){ st.t0 += 250; pintar(b, 0, 'Esperando el motivo…'); return; }
+    var s = (Date.now() - st.t0) / 1000;
+    var pct = Math.max(st.max || 0, Math.min(92, Math.round(5 + 87 * (1 - Math.exp(-s / 3.5)))));
+    st.max = pct;   /* 1.14.14: nunca retrocede */
+    pintar(b, pct, 'Guardando… ' + pct + ' %');
   }
   function pintar(b, pct, txt){
     try{ b.style.setProperty('--auro-bp', pct + '%'); b.setAttribute('data-auro-bp', txt); }catch(_e){}
@@ -162,9 +175,13 @@
       /* 1.14.12: el módulo sigue trabajando (vuelve a leer, confirma) con el botón apagado:
          se queda en «Confirmando… 96 %» hasta que el botón vuelve a estar libre (máx. 25 s). */
       var t0 = Date.now();
+      st.cerrando = true;
       var listo = function(){
         if(st.activo) return;   /* empezó otro guardado */
+        /* 1.14.14: espera 1,5 s de calma por si el módulo manda otro envío seguido. */
+        if((Date.now() - t0) < 1500){ tic(b, st); st.limpiar = setTimeout(listo, 200); return; }   /* sigue avanzando, sin saltos */
         if(b.disabled && (Date.now() - t0) < 25000){ pintar(b, 96, 'Confirmando… 96 %'); st.limpiar = setTimeout(listo, 200); return; }
+        st.cerrando = false;
         b.classList.add('auro-bp-ok');
         pintar(b, 100, '✓ Guardado 100 %');
         st.limpiar = setTimeout(function(){ quitar(b); }, 1800);
@@ -212,6 +229,7 @@
     try{ st = empezar(b); }catch(_e){ return p; }
     var fin = function(){
       try{
+        if(armado && armado.boton === b) armado.t = Date.now();   /* 1.14.14: el siguiente envío del mismo guardado se junta */
         st.pendientes--;
         if(st.pendientes <= 0) terminar(b, st);
       }catch(_e){}

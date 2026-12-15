@@ -52,7 +52,33 @@ No guarda datos, no usa Apps Script ni Google Sheets.
     document.head.appendChild(st);
   }
 
+  /* 1.14.14: mientras el micrófono está encendido el texto aparece en pantalla, pero el aviso de
+     «cambio» (que hace guardar a Anamnesis) se da UNA sola vez al detener. Antes se daba con cada
+     frase y Anamnesis guardaba pedazos mientras se seguía dictando. Mientras se dicta NO se guarda
+     en Google: el texto queda en una copia de respaldo SOLO en este equipo. Si la página se cierra a
+     mitad del dictado, al volver aparece «Recuperar dictado» (el médico decide).
+     Freno sin publicar: localStorage auro_dictado_guardar_cada_frase = 1 */
+  const RESPALDO = 'auro_dictado_respaldo_1414';
+  function idAtencion(){ try{ return String(window.getIdAtencionActiva?.() || '').trim(); }catch(_e){ return ''; } }
+  function leerRespaldo(){ try{ return JSON.parse(localStorage.getItem(RESPALDO) || 'null'); }catch(_e){ return null; } }
+  function borrarRespaldo(){ try{ localStorage.removeItem(RESPALDO); }catch(_e){} }
+  const CARGA = Date.now() + '-' + Math.random().toString(36).slice(2);   /* esta apertura de la página */
+  function guardarRespaldo(campo){
+    try{ if(campo.id) localStorage.setItem(RESPALDO, JSON.stringify({ at:idAtencion(), campo:campo.id, texto:campo.value, t:Date.now(), carga:CARGA })); }catch(_e){}
+  }
+  /* El respaldo se borra solo cuando Anamnesis confirma que guardó en Google esa atención. */
+  window.addEventListener('aurosanax:anamnesis-confirmada', ev => {
+    try{ const r = leerRespaldo(); const at = String(ev?.detail?.id_atencion || idAtencion()); if(r && r.at === at && r.carga === CARGA) borrarRespaldo(); }catch(_e){}
+  });
+  function avisarCambio(campo){
+    if(!campo) return;
+    campo.__auroDictadoPend1414 = false;
+    try{ campo.dispatchEvent(new Event('input',{bubbles:true})); campo.dispatchEvent(new Event('change',{bubbles:true})); }catch(_e){}
+  }
+  function cadaFrase(){ try{ return localStorage.getItem('auro_dictado_guardar_cada_frase') === '1'; }catch(_e){ return false; } }
+
   function limpiarEstado(){
+    try{ if(state.target && state.target.__auroDictadoPend1414) avisarCambio(state.target); }catch(_e){}
     if(state.button){
       state.button.classList.remove('auro-escuchando');
       state.button.innerHTML = '<i class="bi bi-mic"></i> Dictar';
@@ -86,8 +112,12 @@ No guarda datos, no usa Apps Script ni Google Sheets.
     campo.value = antes + espacio + frag + despues;
     const pos = (antes + espacio + frag).length;
     try{ campo.selectionStart = pos; campo.selectionEnd = pos; }catch(_e){}
-    campo.dispatchEvent(new Event('input',{bubbles:true}));
-    campo.dispatchEvent(new Event('change',{bubbles:true}));
+    if(state.listening && state.target === campo && !cadaFrase()){
+      campo.__auroDictadoPend1414 = true;   /* 1.14.14: se avisa (y se guarda) al detener */
+      guardarRespaldo(campo);               /* respaldo solo en este equipo, no se envía */
+    }else{
+      avisarCambio(campo);
+    }
     campo.focus();
   }
 
@@ -222,6 +252,35 @@ No guarda datos, no usa Apps Script ni Google Sheets.
     });
 
     window.auroDetenerDictadoClinico = () => detener('Dictado detenido.');
+
+    /* 1.14.14: si quedó un dictado sin guardar (la página se cerró dictando), se ofrece recuperarlo. */
+    setInterval(revisarRespaldo, 2500);
+  }
+
+  function revisarRespaldo(){
+    try{
+      if(state.listening) return;
+      const r = leerRespaldo(); if(!r) return;
+      if(!r.t || Date.now() - r.t > 3*24*3600*1000){ borrarRespaldo(); return; }
+      if(r.carga === CARGA) return;   /* misma apertura: el guardado normal se encarga */
+      if(!r.at || r.at !== idAtencion()) return;
+      const campo = document.getElementById(r.campo);
+      if(!campo || !esVisible(campo)) return;
+      if(document.getElementById('auroDictadoRecuperar1414')) return;
+      const caja = document.createElement('div');
+      caja.id = 'auroDictadoRecuperar1414';
+      caja.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:7px 12px;border-radius:999px;background:#fff7e6;border:1px solid #f5c26b;font-size:12.5px;color:#7a4b00;font-weight:650';
+      const hora = new Date(r.t).toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit'});
+      caja.innerHTML = '<span>⚠ Hay un dictado de las ' + hora + ' que no se alcanzó a guardar.</span>' +
+        '<button type="button" data-r="si" style="border:0;border-radius:999px;padding:4px 12px;background:#8b1e5a;color:#fff;font-weight:700;cursor:pointer">Recuperar dictado</button>' +
+        '<button type="button" data-r="no" style="border:1px solid #d0d5dd;border-radius:999px;padding:4px 12px;background:#fff;color:#344054;cursor:pointer">Descartar</button>';
+      campo.insertAdjacentElement('beforebegin', caja);
+      caja.querySelector('[data-r="si"]').onclick = () => {
+        campo.value = r.texto; borrarRespaldo(); caja.remove();
+        try{ campo.dispatchEvent(new Event('input',{bubbles:true})); campo.dispatchEvent(new Event('change',{bubbles:true})); }catch(_e){}
+      };
+      caja.querySelector('[data-r="no"]').onclick = () => { borrarRespaldo(); caja.remove(); };
+    }catch(_e){}
   }
 
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init,{once:true});
