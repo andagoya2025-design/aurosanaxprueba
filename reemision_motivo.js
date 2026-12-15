@@ -6,8 +6,9 @@
  * receta. Sin motivo no se reemite (lo escrito sigue en pantalla).
  * - Mismo día, documento nuevo o «Nueva recomendación»: no pregunta nada.
  * - El motivo queda guardado DENTRO del documento (detalle_json → reemisiones:
- *   motivo, fecha anterior, fecha nueva, hora y usuario). No se agregan campos
- *   nuevos al pedido: el Cloud actual (98) lo guarda tal cual.
+ *   motivo, fecha anterior, fecha nueva, hora y usuario).
+ * - 1.14.8: también viaja como motivo_auditoria → el Cloud 98 lo pone como
+ *   «Motivo» en Configuración → Auditoría clínica (sin SCRIB nuevo).
  * - No cambia lo que se imprime ni la firma. No toca firma, motor, Aura ni voz.
  * - Si algo falla al revisar, el guardado sigue como antes (nunca bloquea por error).
  * Freno sin publicar: localStorage auro_sin_motivo_reemision = 1
@@ -133,7 +134,7 @@
             '<button type="button" data-r="no" style="border:1px solid #d0d5dd;border-radius:11px;padding:9px 14px;font-weight:700;font-size:14px;background:#fff;color:#344054;cursor:pointer">Cancelar</button>' +
             '<button type="button" data-r="si" style="border:0;border-radius:11px;padding:9px 16px;font-weight:750;font-size:14px;background:#8b1e5a;color:#fff;cursor:pointer">Reemitir</button>' +
           '</div>' +
-          '<div style="padding:0 18px 12px;font-size:11.5px;color:#667085">El motivo queda guardado con el documento.</div>' +
+          '<div style="padding:0 18px 12px;font-size:11.5px;color:#667085">El motivo queda guardado con el documento y en la auditoría.</div>' +
         '</div>';
       var sel = o.querySelector('[data-m="sel"]'), otro = o.querySelector('[data-m="otro"]'), err = o.querySelector('[data-m="err"]');
       sel.addEventListener('change', function(){ otro.style.display = sel.value === 'Otro' ? 'block' : 'none'; err.style.display = 'none'; if(sel.value === 'Otro') try{ otro.focus(); }catch(_e){} });
@@ -165,6 +166,9 @@
     previas.push({ motivo:motivo, emitido_antes:info.dia, emitido_ahora:hoy, en:ahoraEcuador(), usuario:usuarioActual() });
     nuevoDet.reemisiones = previas;
     datos.detalle_json = JSON.stringify(nuevoDet);
+    /* 1.14.8: el Cloud 98 ya anota la reemisión en Auditoría clínica y usa este campo
+       como motivo (auroControlClinicoMotivo_). No se guarda en la hoja del documento. */
+    datos.motivo_auditoria = 'Reemisión: ' + motivo;
     cuerpo.data = datos;
     return JSON.stringify(cuerpo);
   }
