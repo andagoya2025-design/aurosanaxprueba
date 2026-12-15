@@ -5,7 +5,8 @@
  * «Guardar…» o «Actualizar…», el MISMO botón se vuelve barrita: dice
  * «Guardando 35 %» y se va llenando. Sube sola hasta 92 % mientras se espera a
  * Google y llega a 100 % «✓ Guardado» cuando el sistema responde que guardó.
- * Si no se guardó: «⚠ No se guardó».
+ * Si el servidor responde que NO guardó: «⚠ No se guardó». Si el envío no da
+ * respuesta legible (Anamnesis usa no-cors) la barrita solo se quita (1.14.11).
  * - SOLO VISUAL: no cambia el texto del botón, no lo bloquea, no envía nada,
  *   no lee nada extra. Solo mira el guardado que el módulo ya hace.
  * - Fuera: firmar, QR, PDF, imprimir, descargar, motor, sesión.
@@ -28,6 +29,20 @@
   var NUNCA_BOTON = /\bfirm|\bqr\b|pdf|imprim|descarg|motor|clave|contrase|ingresar|login|sesi[oó]n/i;   /* \b: «Confirma» no cuenta como firma */
   var VENTANA_MS = 3000;
   var armado = null;
+  var ultimoSinConfirmar = null;
+  /* Anamnesis confirma su guardado con un aviso propio: si llega, el botón se pone verde. */
+  window.addEventListener('aurosanax:anamnesis-confirmada', function(){
+    try{
+      var u = ultimoSinConfirmar;
+      if(!u || (Date.now() - u.t) > 20000 || !document.contains(u.boton) || apagado()) return;
+      ultimoSinConfirmar = null;
+      estilos();
+      var b = u.boton;
+      b.classList.add('auro-bp1149','auro-bp-ok');
+      pintar(b, 100, '✓ Guardado 100 %');
+      setTimeout(function(){ if(!(b.__auroBP && b.__auroBP.activo)) quitar(b); }, 1800);
+    }catch(_e){}
+  });
 
   function apagado(){ try{ return localStorage.getItem('auro_sin_boton_progreso') === '1'; }catch(_e){ return false; } }
 
@@ -81,7 +96,7 @@
     var posAntes = b.style.position;
     var ponerPos = false;
     try{ ponerPos = getComputedStyle(b).position === 'static'; }catch(_e){}
-    var st = { activo:true, pendientes:1, ok:true, cancelado:false, t0:Date.now(), posAntes:posAntes, ponerPos:ponerPos, reloj:null, limpiar:null };
+    var st = { activo:true, pendientes:1, ok:true, cancelado:false, sinConfirmar:false, t0:Date.now(), posAntes:posAntes, ponerPos:ponerPos, reloj:null, limpiar:null };
     b.__auroBP = st;
     b.classList.remove('auro-bp-ok','auro-bp-err');
     b.classList.add('auro-bp1149');
@@ -107,6 +122,9 @@
     clearInterval(st.reloj);
     st.activo = false;
     if(st.cancelado){ quitar(b); return; }
+    /* 1.14.11: envío «a ciegas» (Anamnesis usa no-cors) o corte de red: el módulo
+       confirma por su cuenta → la barrita solo se quita, sin verde ni rojo. */
+    if(st.sinConfirmar && st.ok){ quitar(b); ultimoSinConfirmar = { boton:b, t:Date.now() }; return; }
     if(st.ok){
       b.classList.add('auro-bp-ok');
       pintar(b, 100, '✓ Guardado 100 %');
@@ -119,7 +137,9 @@
   }
   function revisarRespuesta(res, st){
     try{
-      if(!res || !res.ok){ st.ok = false; return Promise.resolve(); }
+      if(!res){ st.sinConfirmar = true; return Promise.resolve(); }
+      if(res.type === 'opaque' || res.status === 0){ st.sinConfirmar = true; return Promise.resolve(); }
+      if(!res.ok){ st.ok = false; return Promise.resolve(); }
       return res.clone().json().then(function(j){
         if(j && j.cancelado_por_usuario) st.cancelado = true;
         else if(j && (j.success === false || j.ok === false || j.bloqueado === true)) st.ok = false;
@@ -156,7 +176,7 @@
       }catch(_e){}
     };
     p.then(function(res){ return revisarRespuesta(res, st).then(fin, fin); },
-           function(){ try{ st.ok = false; }catch(_e){} fin(); });
+           function(){ try{ st.sinConfirmar = true; }catch(_e){} fin(); });   /* corte/aborto: el módulo decide, aquí no se pinta rojo */
     return p;
   };
 })();
