@@ -48,6 +48,10 @@ No guarda datos, no usa Apps Script ni Google Sheets.
       .auro-dictado-btn.auro-escuchando{border-color:#dc2626;color:#b91c1c;background:#fef2f2}
       .auro-dictado-status{font-size:12px;color:#6b7280}
       .auro-dictado-status.activo{color:#b91c1c;font-weight:700}
+      .auro-ampliar-btn{border:1px solid #d9c6df;background:#fff;color:#854b91;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer}
+      .auro-ampliar-btn:hover{background:#faf3fc}
+      textarea.auro-campo-ampliado{min-height:62vh!important;height:62vh;font-size:16px!important;line-height:1.65!important;resize:vertical}
+      @media print{.auro-ampliar-btn{display:none!important}}
     `;
     document.head.appendChild(st);
   }
@@ -68,17 +72,41 @@ No guarda datos, no usa Apps Script ni Google Sheets.
   }
   /* El respaldo se borra solo cuando Anamnesis confirma que guardó en Google esa atención. */
   window.addEventListener('aurosanax:anamnesis-confirmada', ev => {
-    try{ const r = leerRespaldo(); const at = String(ev?.detail?.id_atencion || idAtencion()); if(r && r.at === at && r.carga === CARGA) borrarRespaldo(); }catch(_e){}
+    try{ const r = leerRespaldo(); const at = String(ev?.detail?.id_atencion || idAtencion()); if(r && r.at === at) borrarRespaldo(); }catch(_e){}
   });
+  /* Si el médico escribe a mano en ese campo, la copia se pone al día (no es un dictado perdido). */
+  document.addEventListener('input', ev => {
+    try{
+      const c = ev.target; if(!c || state.listening || c.dataset?.auroAsignandoContexto === 'true') return;
+      const r = leerRespaldo(); if(r && c.id === r.campo && r.at === idAtencion()){ r.texto = c.value; r.t = Date.now(); localStorage.setItem(RESPALDO, JSON.stringify(r)); }
+    }catch(_e){}
+  }, true);
   function avisarCambio(campo){
     if(!campo) return;
     campo.__auroDictadoPend1414 = false;
     try{ campo.dispatchEvent(new Event('input',{bubbles:true})); campo.dispatchEvent(new Event('change',{bubbles:true})); }catch(_e){}
   }
+  /* 1.14.15 · Decisión del dueño: lo dictado QUEDA ESCRITO en el campo, pero NO se guarda en Google
+     por sí solo (ni al detener). Se guarda cuando el médico pulsa «Guardar/Actualizar historia»
+     (o con su siguiente cambio escrito a mano, como siempre). Mientras tanto queda una copia en este equipo. */
+  function dejarEscrito(campo, mensaje){
+    if(!campo) return;
+    campo.__auroDictadoPend1414 = false;
+    try{
+      campo.dataset.auroAsignandoContexto = 'true';   /* Anamnesis no lo toma como edición para guardar sola */
+      campo.dispatchEvent(new Event('input',{bubbles:true}));
+      campo.dispatchEvent(new Event('change',{bubbles:true}));
+    }catch(_e){}finally{ delete campo.dataset.auroAsignandoContexto; }
+    try{ window.auroAnamnesis?.guardarAnamnesisTemporal?.(); }catch(_e){}   /* copia solo en este equipo */
+    guardarRespaldo(campo);
+    const st = (state.button && state.button.parentElement?.querySelector('.auro-dictado-status')) ||
+               campo.parentElement?.querySelector('.auro-dictado-status');
+    setTimeout(() => { try{ if(st){ st.textContent = mensaje || '✓ Dictado listo en el campo · aún sin guardar. Pulse «Guardar historia» o «Actualizar historia» para guardarlo.'; st.classList.remove('activo'); } }catch(_e){} }, 60);
+  }
   function cadaFrase(){ try{ return localStorage.getItem('auro_dictado_guardar_cada_frase') === '1'; }catch(_e){ return false; } }
 
   function limpiarEstado(){
-    try{ if(state.target && state.target.__auroDictadoPend1414) avisarCambio(state.target); }catch(_e){}
+    try{ if(state.target && state.target.__auroDictadoPend1414){ if(cadaFrase()) avisarCambio(state.target); else dejarEscrito(state.target); } }catch(_e){}
     if(state.button){
       state.button.classList.remove('auro-escuchando');
       state.button.innerHTML = '<i class="bi bi-mic"></i> Dictar';
@@ -121,7 +149,7 @@ No guarda datos, no usa Apps Script ni Google Sheets.
     campo.focus();
   }
 
-  function iniciar(campo, boton){
+  function iniciar(campo, boton, auto){
     if(!SpeechRecognition){
       alert('El dictado por voz no está disponible en este navegador. Puede seguir escribiendo normalmente.');
       return;
@@ -149,6 +177,8 @@ No guarda datos, no usa Apps Script ni Google Sheets.
     r.maxAlternatives = 1;
 
     state.recognition = r;
+    state.errorFatal = false;
+    if(!auto) state.reinicios = 0;
     state.target = campo;
     state.button = boton;
     state.listening = true;
@@ -166,15 +196,35 @@ No guarda datos, no usa Apps Script ni Google Sheets.
       for(let i=event.resultIndex;i<event.results.length;i++){
         if(event.results[i].isFinal) txt += ' ' + (event.results[i][0]?.transcript || '');
       }
+      state.reinicios = 0;
       insertarTexto(state.target, txt);
     };
 
     r.onerror = event => {
+      const err = String(event?.error||'');
+      /* 1.14.14: «sin voz» o «abortado» son pausas normales; solo los errores reales apagan el dictado. */
+      if(/no-speech|aborted/.test(err) && !cadaFrase()) return;
+      state.errorFatal = true;
       const status = boton.parentElement?.querySelector('.auro-dictado-status');
-      if(status) status.textContent = /not-allowed|service-not-allowed/.test(String(event?.error||'')) ? 'Permiso de micrófono bloqueado.' : 'Dictado detenido.';
+      if(status) status.textContent = /not-allowed|service-not-allowed/.test(err) ? 'Permiso de micrófono bloqueado.' : 'Dictado detenido.';
     };
 
-    r.onend = () => { try{nv?.micEnd?.(r);}catch(_e){} limpiarEstado(); };
+    r.onend = () => {
+      try{nv?.micEnd?.(r);}catch(_e){}
+      /* 1.14.14: Chrome apaga el micrófono SOLO cuando uno hace una pausa. Eso no es «Detener»:
+         se vuelve a encender en el mismo campo y lo dictado sigue sin guardarse hasta que el médico
+         pulse Detener (o cambie de módulo/pestaña). Máximo 30 reencendidos seguidos sin voz (~4 min). */
+      if(state.recognition === r && state.listening && !state.errorFatal && !cadaFrase() &&
+         (state.reinicios || 0) < 30 && state.target && esVisible(state.target) && state.button){
+        state.reinicios = (state.reinicios || 0) + 1;
+        const campo = state.target, boton = state.button;
+        state.listening = false; state.recognition = null;
+        try{ iniciar(campo, boton, true); }catch(_e){}
+        if(!state.listening) limpiarEstado();
+        return;
+      }
+      if(state.recognition === r || !state.recognition) limpiarEstado();
+    };
 
     try{ r.start(); }catch(e){ try{nv?.micEnd?.(r);}catch(_e){} console.warn('AUROSANAX Dictado Clínico:', e); limpiarEstado(); }
   }
@@ -199,7 +249,24 @@ No guarda datos, no usa Apps Script ni Google Sheets.
       iniciar(campo, btn);
     });
 
-    wrap.append(btn,status);
+    /* 1.14.15: «Ampliar campo» — el mismo campo se agranda ahí mismo (se puede seguir dictando o
+       escribiendo dentro). No guarda nada ni cambia el texto; solo cambia el tamaño. */
+    const amp = document.createElement('button');
+    amp.type = 'button';
+    amp.className = 'auro-ampliar-btn';
+    amp.textContent = '⛶ Ampliar campo';
+    amp.addEventListener('click', ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      const grande = !campo.classList.contains('auro-campo-ampliado');
+      if(grande){ campo.__auroAltoAntes = campo.style.height || ''; campo.style.height = ''; }
+      else { campo.style.height = campo.__auroAltoAntes || ''; }
+      campo.classList.toggle('auro-campo-ampliado', grande);
+      amp.textContent = grande ? '↙ Reducir campo' : '⛶ Ampliar campo';
+      try{ if(grande) wrap.scrollIntoView({block:'start', behavior:'smooth'}); }catch(_e){}
+      try{ campo.focus({preventScroll:true}); }catch(_e){}
+    });
+
+    wrap.append(btn,amp,status);
     campo.insertAdjacentElement('beforebegin',wrap);
   }
 
@@ -262,22 +329,22 @@ No guarda datos, no usa Apps Script ni Google Sheets.
       if(state.listening) return;
       const r = leerRespaldo(); if(!r) return;
       if(!r.t || Date.now() - r.t > 3*24*3600*1000){ borrarRespaldo(); return; }
-      if(r.carga === CARGA) return;   /* misma apertura: el guardado normal se encarga */
       if(!r.at || r.at !== idAtencion()) return;
       const campo = document.getElementById(r.campo);
       if(!campo || !esVisible(campo)) return;
+      if(String(campo.value || '').trim() === String(r.texto || '').trim()) return;   /* ya está en el campo */
       if(document.getElementById('auroDictadoRecuperar1414')) return;
       const caja = document.createElement('div');
       caja.id = 'auroDictadoRecuperar1414';
       caja.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:7px 12px;border-radius:999px;background:#fff7e6;border:1px solid #f5c26b;font-size:12.5px;color:#7a4b00;font-weight:650';
       const hora = new Date(r.t).toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit'});
-      caja.innerHTML = '<span>⚠ Hay un dictado de las ' + hora + ' que no se alcanzó a guardar.</span>' +
+      caja.innerHTML = '<span>⚠ Hay un dictado de las ' + hora + ' que no se guardó.</span>' +
         '<button type="button" data-r="si" style="border:0;border-radius:999px;padding:4px 12px;background:#8b1e5a;color:#fff;font-weight:700;cursor:pointer">Recuperar dictado</button>' +
         '<button type="button" data-r="no" style="border:1px solid #d0d5dd;border-radius:999px;padding:4px 12px;background:#fff;color:#344054;cursor:pointer">Descartar</button>';
       campo.insertAdjacentElement('beforebegin', caja);
       caja.querySelector('[data-r="si"]').onclick = () => {
-        campo.value = r.texto; borrarRespaldo(); caja.remove();
-        try{ campo.dispatchEvent(new Event('input',{bubbles:true})); campo.dispatchEvent(new Event('change',{bubbles:true})); }catch(_e){}
+        campo.value = r.texto; caja.remove();
+        dejarEscrito(campo, '✓ Dictado recuperado en el campo · aún sin guardar. Pulse «Guardar historia» o «Actualizar historia» para guardarlo.');
       };
       caja.querySelector('[data-r="no"]').onclick = () => { borrarRespaldo(); caja.remove(); };
     }catch(_e){}
