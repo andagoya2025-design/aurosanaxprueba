@@ -1,5 +1,7 @@
 /* ==========================================================================
- * AUROSANAX 1.15.0 · CONSENTIMIENTOS INFORMADOS EN LA HISTORIA (15/12/2026)
+ * AUROSANAX 1.15.1 · CONSENTIMIENTOS INFORMADOS EN LA HISTORIA (15/12/2026)
+ * 1.15.1: versión elegante; la última hoja es SIEMPRE la de firmas (casillas de fotos + A, B y C);
+ *         la firma del profesional va en A, a la derecha, igual en todos (lista para la firma electrónica).
  * --------------------------------------------------------------------------
  * Pestaña nueva «Consentimientos» dentro de la Historia clínica, junto a
  * Certificados, por atención:
@@ -33,7 +35,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.15.0';
+  var VERSION = '1.15.1';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -137,7 +139,7 @@
   };
   var CLAUSULA9 = {
     t:'9. AUTORIZACIÓN DE DATOS Y FOTOGRAFÍAS (LOPDP)',
-    p:'Autorizo de forma explícita el tratamiento de mis datos de salud para mi atención, historia clínica, facturación y seguimiento. Mis datos se guardan en servicios de Google (pueden estar fuera del Ecuador) con acceso solo del personal autorizado. Puedo pedir acceso, corrección o eliminación cuando la ley lo permita. Marque lo que autoriza:',
+    p:'Autorizo de forma explícita el tratamiento de mis datos de salud para mi atención, historia clínica, facturación y seguimiento. Mis datos se guardan en servicios de Google (pueden estar fuera del Ecuador) con acceso solo del personal autorizado. Puedo pedir acceso, corrección o eliminación cuando la ley lo permita. Lo que autorizo lo marco en la hoja de firmas.',
     checks:['Fotografías clínicas solo para mi historia clínica y seguimiento.', 'Uso en docencia o publicaciones, sin mostrar mi rostro ni datos que me identifiquen.', 'Uso en redes sociales y publicidad del centro, sin identificarme (nunca zonas íntimas).']
   };
   var LEGAL = 'Basado en: Acuerdo Ministerial 5316 (MSP, formulario 024) · Ley Orgánica de Salud art. 7 · Ley de Derechos y Amparo del Paciente art. 6 · LOPDP arts. 8 y 26 · AM 00006-2026.';
@@ -358,39 +360,43 @@
    * HOJA IMPRESA
    * ---------------------------------------------------------------------- */
   var CSS_DOC = [
-    '.chx-doc{--chx:#8b1e5a;font-family:"Segoe UI",Arial,sans-serif;color:#1f2937;font-size:12px;line-height:1.65;-webkit-print-color-adjust:exact;print-color-adjust:exact}',
+    '.chx-doc{--chx:#8b1e5a;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#1f2937;font-size:11.6px;line-height:1.62;-webkit-print-color-adjust:exact;print-color-adjust:exact}',
     '.chx-doc *{box-sizing:border-box}',
     '.chx-hoja{width:180mm;height:273mm;display:flex;flex-direction:column;background:#fff;overflow:hidden}',
-    '.chx-cab{display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--chx);padding-bottom:7px;margin-bottom:10px;flex:0 0 auto}',
-    '.chx-logo{width:52px;height:52px;object-fit:contain}',
-    '.chx-logo-l{width:50px;height:50px;border-radius:12px;background:var(--chx);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}',
-    '.chx-marca{font-size:17px;font-weight:800;color:var(--chx);line-height:1.2}.chx-sub{font-size:10.5px;color:#6b7280;line-height:1.3}',
-    '.chx-ref{margin-left:auto;text-align:right;font-size:9.5px;color:#6b7280;line-height:1.35}',
+    '.chx-cab{display:flex;align-items:center;gap:12px;padding-bottom:8px;margin-bottom:12px;flex:0 0 auto;position:relative}',
+    '.chx-cab:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.5px;border-radius:2px;background:linear-gradient(90deg,var(--chx),#c23b83 60%,#f3d6e6)}',
+    '.chx-logo{width:46px;height:46px;object-fit:contain}',
+    '.chx-logo-l{width:44px;height:44px;border-radius:12px;background:var(--chx);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px}',
+    '.chx-marca{font-size:16px;font-weight:800;color:var(--chx);line-height:1.15;letter-spacing:.2px}.chx-sub{font-size:9.5px;color:#6b7280;line-height:1.3;margin-top:1px}',
+    '.chx-ref{margin-left:auto;text-align:right;font-size:8.6px;color:#6b7280;line-height:1.45;letter-spacing:.4px;text-transform:uppercase}.chx-ref b{color:var(--chx);font-size:9.4px;letter-spacing:.6px}',
     '.chx-cuerpo{flex:1 1 auto;overflow:hidden;min-height:0}',
-    '.chx-pie{flex:0 0 auto;border-top:1px solid #e5e7eb;margin-top:6px;padding-top:4px;font-size:9px;color:#6b7280}',
-    '.chx-pie-1{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#374151}',
-    '.chx-pie-1 b{color:var(--chx);font-size:9.5px}.chx-pie-2{text-align:center;margin-top:2px}',
-    '.chx-doc h1{font-size:16px;text-align:center;margin:4px 0 2px;letter-spacing:.6px;color:#111827}',
-    '.chx-doc h2{font-size:13px;text-align:center;margin:0 0 14px;color:var(--chx)}',
-    '.chx-caja{border:1px solid #f1d9e6;background:#faf5f8;border-radius:10px;padding:10px 14px;margin-bottom:14px}',
-    '.chx-caja h4{margin:0 0 4px;font-size:11px;color:var(--chx);letter-spacing:.3px}',
-    '.chx-g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px 14px}.chx-g .chx-w{grid-column:1/-1}.chx-g .chx-w2{grid-column:2/-1}.chx-g span{color:#6b7280}',
-    '.chx-h3{font-size:12px;margin:0 0 4px;color:var(--chx);letter-spacing:.2px;font-weight:700}',
-    '.chx-p{margin:0 0 12px;text-align:justify}',
-    '.chx-linea{border-bottom:1px solid #9ca3af;height:20px;margin-bottom:4px}',
-    '.chx-chk{list-style:none;padding:0;margin:0 0 12px}.chx-chk li{margin:0 0 2px}.chx-chk li:before{content:"\\2610  ";font-size:13px}',
-    '.chx-bl{border:1.5px solid var(--chx);border-radius:11px;padding:10px 14px 12px;margin:12px 0}',
-    '.chx-bl h3{display:inline-block;margin:0 0 5px;color:#fff;background:var(--chx);border-radius:99px;padding:2px 11px;font-size:12px}',
+    '.chx-pie{flex:0 0 auto;border-top:1px solid #eadbe3;margin-top:8px;padding-top:5px;font-size:8.4px;color:#6b7280;line-height:1.5}',
+    '.chx-pie-1,.chx-pie-2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}',
+    '.chx-pie-1 span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#374151;font-weight:600}',
+    '.chx-pie-1 b{color:var(--chx);font-size:9px;white-space:nowrap}.chx-pie-2 span:last-child{text-align:right}',
+    '.chx-doc h1{font-size:15px;text-align:center;margin:2px 0 1px;letter-spacing:2.2px;color:#111827;font-weight:800}',
+    '.chx-doc h2{font-size:11.5px;text-align:center;margin:0 0 14px;color:var(--chx);letter-spacing:1px;font-weight:700}',
+    '.chx-caja{border:1px solid #f0dbe6;background:linear-gradient(180deg,#fdf8fb,#faf3f7);border-radius:12px;padding:10px 14px 9px;margin-bottom:14px}',
+    '.chx-caja h4{margin:0 0 6px;font-size:9.6px;color:var(--chx);letter-spacing:1.1px;font-weight:800;text-transform:uppercase}',
+    '.chx-g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px 16px;font-size:11px}.chx-g .chx-w{grid-column:1/-1}.chx-g .chx-w2{grid-column:span 2}.chx-g span{color:#6b7280}.chx-g .chx-nw{white-space:nowrap}',
+    '.chx-h3{font-size:10.4px;margin:0 0 3px;color:var(--chx);letter-spacing:.9px;font-weight:800;text-transform:uppercase;padding-left:9px;border-left:3px solid var(--chx);line-height:1.35}',
+    '.chx-p{margin:0 0 11px;text-align:justify;hyphens:auto}',
+    '.chx-linea{border-bottom:1px solid #b8bec8;height:20px;margin-bottom:4px}',
+    '.chx-chk{list-style:none;padding:0 0 0 12px;margin:0 0 11px}.chx-chk li{margin:0 0 3px}.chx-chk li:before{content:"\\2610  ";font-size:12.5px;color:var(--chx)}',
+    '.chx-bl{border:1.2px solid var(--chx);border-radius:12px;padding:10px 15px 11px;margin:6px 0 9px}',
+    '.chx-bl h3{display:inline-block;margin:0 0 6px;color:#fff;background:var(--chx);border-radius:99px;padding:2px 12px;font-size:10.2px;letter-spacing:1px;font-weight:800}',
     '.chx-bl p{margin:0 0 6px;text-align:justify}',
     '.chx-bl.chx-neg{border-color:#b45309}.chx-bl.chx-neg h3{background:#b45309}.chx-bl.chx-rev{border-color:#475569}.chx-bl.chx-rev h3{background:#475569}',
-    '.chx-opc-t{font-size:9px;color:#6b7280;margin-top:6px}',
-    '.chx-opc{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;margin:14px 0 4px}',
-    '.chx-fi{text-align:center;font-size:9.8px;line-height:1.4}.chx-fi .chx-r{border-top:1px solid #111;margin-bottom:2px}.chx-fi b{display:block;font-size:10.3px}',
-    '.chx-opc .chx-fi{font-size:9.3px;color:#4b5563}.chx-opc .chx-fi .chx-r{border-top:1px dashed #9ca3af}',
-    '.chx-prin{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:22px}.chx-prin .chx-fi{font-size:10.4px}.chx-prin .chx-fi b{font-size:11px}',
-    '.chx-efirma{border:1.5px dashed #c4b5fd;border-radius:8px;height:58px;display:flex;align-items:center;justify-content:center;color:#7c3aed;font-size:9px;margin-bottom:4px;background:#faf5ff}',
-    '.chx-leg{font-size:9px;color:#6b7280;text-align:center;margin-top:6px;line-height:1.4}',
-    '.chx-pend{color:#9ca3af}'
+    '.chx-opc-t{font-size:8.4px;color:#9ca3af;margin-top:6px;letter-spacing:.3px}',
+    '.chx-opc{display:grid;grid-template-columns:1fr 1fr;gap:10px 22mm;margin:6px 0 2px}',
+    '.chx-fi{text-align:center;font-size:9.6px;line-height:1.4;color:#374151}.chx-fi .chx-r{border-top:1px solid #111;margin-bottom:3px}.chx-fi b{display:block;font-size:10.4px;color:#111827}',
+    '.chx-opc .chx-fi{font-size:8.8px;color:#6b7280}.chx-opc .chx-fi b{font-size:9.4px;color:#4b5563}.chx-opc .chx-fi .chx-r{border-top:1px dashed #c3c8d0}',
+    '.chx-prin{display:grid;grid-template-columns:1fr 1fr;gap:22mm;margin-top:4px}',
+    '.chx-espacio{height:14mm}',
+    '.chx-fotos{border:1px solid #f0dbe6;background:#fdf8fb;border-radius:10px;padding:5px 12px;margin:0 0 4px;font-size:10px;line-height:1.4}.chx-fotos b{color:var(--chx);font-size:9.4px;letter-spacing:.6px;text-transform:uppercase}',
+    '.chx-fotos ul{list-style:none;margin:3px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px 12px}.chx-fotos li:before{content:"\\2610  ";font-size:12px;color:var(--chx)}',
+    '.chx-leg{font-size:8.4px;color:#9ca3af;text-align:center;margin-top:6px;line-height:1.45}',
+    '.chx-pend{color:#9ca3af;font-weight:500}'
   ].join('\n');
 
   function linea(n){ var h = ''; for(var i = 0; i < (n || 2); i++) h += '<div class="chx-blk chx-linea"></div>'; return h; }
@@ -407,12 +413,12 @@
   }
   function firmas(D, testigoNota){
     var p = D.paciente, m = D.medico;
-    return '<div class="chx-opc-t">Solo si aplica (puede quedar en blanco):</div>' +
-      '<div class="chx-opc"><div class="chx-fi"><div class="chx-r"></div><b>Testigo</b>Nombre / C.I.' + (testigoNota ? ' · ' + esc(testigoNota) : '') + '</div>' +
-      '<div class="chx-fi"><div class="chx-r"></div><b>Persona de apoyo (discapacidad)</b>Nombre / C.I.</div></div>' +
+    return '' +
+      '<div class="chx-opc"><div class="chx-fi"><div class="chx-espacio" style="height:7mm"></div><div class="chx-r"></div><b>Testigo (si aplica)</b>Nombre y C.I.' + (testigoNota ? ' · ' + esc(testigoNota) : '') + '</div>' +
+      '<div class="chx-fi"><div class="chx-espacio" style="height:7mm"></div><div class="chx-r"></div><b>Persona de apoyo (si aplica)</b>Nombre y C.I. · discapacidad</div></div>' +
       '<div class="chx-prin">' +
-        '<div class="chx-fi"><div style="height:58px"></div><div class="chx-r"></div><b>Paciente</b>' + esc(p.nombre || '______________________') + (p.documento ? ' · C.I. ' + esc(p.documento) : '') + '</div>' +
-        '<div class="chx-fi"><div class="chx-efirma">Espacio fijo · firma a mano o electrónica (futuro)</div><div class="chx-r"></div><b>Profesional</b>' + esc(m.nombre || '______________________') + (m.registro ? ' · Reg. ' + esc(m.registro) : '') + '</div>' +
+        '<div class="chx-fi"><div class="chx-espacio"></div><div class="chx-r"></div><b>' + esc(p.nombre || 'Paciente') + '</b>Paciente' + (p.documento ? ' · C.I. ' + esc(p.documento) : '') + '</div>' +
+        '<div class="chx-fi chx-fi-med"><div class="chx-espacio"></div><div class="chx-r"></div><b>' + esc(m.nombre || 'Profesional tratante') + '</b>' + esc(m.especialidad || 'Profesional') + (m.registro ? '<br>Reg. MSP/ACESS ' + esc(m.registro) : '') + '</div>' +
       '</div>';
   }
   function bloques(D){
@@ -424,10 +430,11 @@
     var h = '';
     h += '<div class="chx-blk" data-sigue="1"><h1>CONSENTIMIENTO INFORMADO</h1><h2>PARA: ' + esc((proc || pl.nombre || 'PROCEDIMIENTO').toUpperCase()) + '</h2></div>';
     h += '<div class="chx-blk chx-caja"><h4>A. DATOS DEL ESTABLECIMIENTO Y DE LA PACIENTE</h4><div class="chx-g">' +
-      '<div><span>Paciente:</span> <b>' + esc(p.nombre || '—') + '</b></div><div><span>C.I.:</span> <b>' + esc(p.documento || '—') + '</b></div><div><span>N.° historia clínica:</span> <b>' + esc(D.hc || '—') + '</b></div>' +
-      '<div><span>Sexo:</span> <b>' + esc(p.sexo || '—') + '</b></div><div><span>Edad:</span> <b>' + (p.edad !== null ? esc(p.edad) + ' años' : '—') + '</b></div><div><span>Fecha nac.:</span> <b>' + esc(p.nacimiento ? fechaVisual(p.nacimiento) : '—') + '</b></div>' +
-      '<div><span>Teléfono:</span> <b>' + esc(p.telefono || '—') + '</b></div><div class="chx-w2"><span>Dirección:</span> <b>' + esc(p.direccion || '—') + '</b></div>' +
-      '<div><span>Lugar:</span> <b>' + esc(c.ciudad || '—') + '</b></div><div><span>Fecha:</span> <b>' + esc(fechaVisual(b.fecha)) + '</b></div><div><span>Hora:</span> <b>' + esc(b.hora) + '</b></div>' +
+      '<div class="chx-w2 chx-nw"><span>Paciente:</span> <b>' + esc(p.nombre || '—') + '</b></div><div class="chx-nw"><span>C.I.:</span> <b>' + esc(p.documento || '—') + '</b></div>' +
+      '<div class="chx-w2 chx-nw"><span>N.° historia clínica:</span> <b>' + esc(D.hc || '—') + '</b></div><div><span>Sexo:</span> <b>' + esc(p.sexo || '—') + '</b></div>' +
+      '<div><span>Edad:</span> <b>' + (p.edad !== null ? esc(p.edad) + ' años' : '—') + '</b></div><div><span>Fecha nac.:</span> <b>' + esc(p.nacimiento ? fechaVisual(p.nacimiento) : '—') + '</b></div><div><span>Teléfono:</span> <b>' + esc(p.telefono || '—') + '</b></div>' +
+      '<div class="chx-w2"><span>Dirección:</span> <b>' + esc(p.direccion || '—') + '</b></div><div><span>Lugar:</span> <b>' + esc(c.ciudad || '—') + '</b></div>' +
+      '<div><span>Fecha:</span> <b>' + esc(fechaVisual(b.fecha)) + '</b></div><div><span>Hora:</span> <b>' + esc(b.hora) + '</b></div><div></div>' +
       '<div class="chx-w"><span>Profesional:</span> <b>' + esc([m.nombre, m.especialidad].filter(Boolean).join(' · ') || '______________________') + (m.registro ? ' · Reg. MSP/ACESS ' + esc(m.registro) : '') + '</b></div>' +
       '</div></div>';
     h += '<div class="chx-blk chx-caja" data-sigue="1"><h4>B. PROCEDIMIENTO</h4><div class="chx-g">' +
@@ -447,26 +454,29 @@
       '<p class="chx-blk chx-p">' + esc(CLAUSULA8.antes + ind.replace(/[.\s]+$/, '') + CLAUSULA8.despues) + '</p>' +
       '<ul class="chx-blk chx-chk"><li>' + esc(CLAUSULA8.copia) + '<b>' + esc(D.recomendacion || '________') + '</b>.</li></ul>';
     /* la cláusula 9 viaja con la declaratoria A si A no cabe (la hoja de firmas no queda sola) */
-    h += '<div class="chx-blk chx-h3" data-sigue="1">' + esc(CLAUSULA9.t) + '</div><p class="chx-blk chx-p" data-sigue="1">' + esc(CLAUSULA9.p) + '</p>' +
-      '<ul class="chx-blk chx-chk" data-sigue="1">' + CLAUSULA9.checks.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
-    h += '<div class="chx-blk chx-bl"><h3>A. DECLARATORIA DE CONSENTIMIENTO</h3><p>He leído (o me han leído) este documento y recibí una copia. Este documento consta de <b class="chx-npag">CUATRO (4)</b> páginas numeradas al pie («Página X de Y»), que recibí, leí y rubrico con mis iniciales. En forma libre y voluntaria <b>AUTORIZO</b> la realización del tratamiento o procedimiento indicado.</p>' + firmas(D) + '</div>';
-    h += '<div class="chx-blk chx-bl chx-neg" data-salto="1"><h3>B. NEGATIVA DEL CONSENTIMIENTO</h3><p>Habiendo recibido la información anterior y comprendido los riesgos de no realizar el procedimiento, en forma libre y voluntaria <b>NO AUTORIZO</b> la realización del tratamiento o procedimiento indicado. Se me ofrecieron otras alternativas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D, 'obligatorio si la paciente no firma') + '</div>';
+    h += '<div class="chx-blk chx-h3" data-sigue="1">' + esc(CLAUSULA9.t) + '</div><p class="chx-blk chx-p">' + esc(CLAUSULA9.p) + '</p>';
+    /* HOJA DE FIRMAS: siempre la última y siempre igual (A, B y C juntas, con las casillas de fotos).
+       La firma del profesional en A queda en el mismo lugar en todos los consentimientos. */
+    h += '<div class="chx-blk chx-leg" style="margin:0 0 10px">' + esc(LEGAL) + ' Emitido el ' + esc(fechaVisual(b.fecha)) + ' ' + esc(b.hora) + '.</div>';
+    h += '<div class="chx-blk chx-fotos" data-sigue="1" data-firmas="1"><b>Cláusula 9 · marque lo que autoriza:</b><ul>' + CLAUSULA9.checks.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+    h += '<div class="chx-blk chx-bl" data-sigue="1"><h3>A. DECLARATORIA DE CONSENTIMIENTO</h3><p>He leído (o me han leído) este documento y recibí una copia. Este documento consta de <b class="chx-npag">CUATRO (4)</b> páginas numeradas al pie («Página X de Y»), que recibí, leí y rubrico con mis iniciales. En forma libre y voluntaria <b>AUTORIZO</b> la realización del tratamiento o procedimiento indicado.</p>' + firmas(D) + '</div>';
+    h += '<div class="chx-blk chx-bl chx-neg" data-sigue="1"><h3>B. NEGATIVA DEL CONSENTIMIENTO</h3><p>Habiendo recibido la información anterior y comprendido los riesgos de no realizar el procedimiento, en forma libre y voluntaria <b>NO AUTORIZO</b> la realización del tratamiento o procedimiento indicado. Se me ofrecieron otras alternativas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D, 'obligatorio si la paciente no firma') + '</div>';
     h += '<div class="chx-blk chx-bl chx-rev"><h3>C. REVOCATORIA DEL CONSENTIMIENTO</h3><p>Habiendo autorizado antes, en forma libre y voluntaria <b>REVOCO</b> mi consentimiento para la realización del tratamiento o procedimiento indicado. Entiendo las consecuencias que me fueron explicadas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D) + '</div>';
-    h += '<div class="chx-blk chx-leg">' + esc(LEGAL) + ' Emitido el ' + esc(fechaVisual(b.fecha)) + ' ' + esc(b.hora) + '. Después de firmar: guardar la foto o escaneo en la pestaña Consentimientos de la atención.</div>';
+    /* (la nota «después de firmar…» se quitó de la hoja impresa: es para el personal y ya está en la pantalla) */
     return h;
   }
   function cabecera(D){
     var c = D.centro;
     var logo = c.logo ? '<img class="chx-logo" src="' + esc(c.logo) + '" alt="" onerror="this.style.display=\'none\'">' : '<div class="chx-logo-l">' + esc(c.nombre.charAt(0) || 'A') + '</div>';
     return '<div class="chx-cab">' + logo + '<div><div class="chx-marca">' + esc(c.nombre) + '</div>' + (c.subtitulo ? '<div class="chx-sub">' + esc(c.subtitulo) + '</div>' : '') + '</div>' +
-      '<div class="chx-ref">CONSENTIMIENTO INFORMADO<br>Formulario 024 · AM 5316' + (D.atencion.numero ? '<br>Consulta #' + esc(D.atencion.numero) : '') + '</div></div>';
+      '<div class="chx-ref"><b>Consentimiento informado</b><br>Formulario 024 · AM 5316' + (D.atencion.numero ? '<br>Consulta #' + esc(D.atencion.numero) : '') + '</div></div>';
   }
   function pie(D){
     var c = D.centro, p = D.paciente;
-    var linea2 = [[c.direccion, c.ciudad, c.provincia].filter(Boolean).join(' · '), c.telefono ? 'Tel. ' + c.telefono : '', c.email, c.web, c.ruc ? 'RUC ' + c.ruc : ''].filter(Boolean).join(' · ');
-    return '<div class="chx-pie"><div class="chx-pie-1"><span>' + esc([p.nombre, p.documento ? 'C.I. ' + p.documento : '', D.hc ? 'HC ' + D.hc : ''].filter(Boolean).join(' · ')) + '</span>' +
-      '<span>Iniciales paciente: ______ &nbsp; Profesional: ______</span><b class="chx-npagina">Página 1 de 1</b></div>' +
-      (linea2 ? '<div class="chx-pie-2">' + esc(linea2) + '</div>' : '') + '</div>';
+    var tel = c.telefono ? 'Tel. ' + c.telefono : '';
+    var linea2 = [[c.direccion, c.ciudad].filter(Boolean).join(', '), tel, c.email, c.web].filter(Boolean).join(' · ');
+    return '<div class="chx-pie"><div class="chx-pie-1"><span>' + esc([p.nombre, p.documento ? 'C.I. ' + p.documento : '', D.hc ? 'HC ' + D.hc : ''].filter(Boolean).join('  ·  ')) + '</span><b class="chx-npagina">Página 1 de 1</b></div>' +
+      '<div class="chx-pie-2"><span>Iniciales paciente: ________ &nbsp;&nbsp; Profesional: ________</span><span>' + esc(linea2) + '</span></div></div>';
   }
 
   /* Paginación por medida real (adaptada de CERTIFICADO V3):
@@ -505,10 +515,12 @@
         /* lleva a la hoja nueva el bloque y los títulos que deben ir pegados a él */
         if(b.parentNode) b.parentNode.removeChild(b);
         var arrastre = [b];
-        while(cuerpo.lastElementChild && cuerpo.lastElementChild.getAttribute('data-sigue') === '1' && cuerpo.children.length > 1){
+        while(cuerpo.lastElementChild && cuerpo.lastElementChild.getAttribute('data-sigue') === '1' &&
+              (cuerpo.children.length > 1 || cuerpo.lastElementChild.getAttribute('data-firmas') === '1')){
           var ult = cuerpo.lastElementChild; cuerpo.removeChild(ult); arrastre.unshift(ult);
         }
-        cuerpo = nueva();
+        /* si la hoja quedó vacía (la hoja de firmas no cabe ni sola), se usa esa misma hoja */
+        if(cuerpo.children.length) cuerpo = nueva();
         arrastre.forEach(function(x){ cuerpo.appendChild(x); });
       };
       for(var i = 0; i < lista.length; i++){
@@ -535,18 +547,55 @@
           if(cabe()) break;
         }
       }
+      /* Hojas parejas: la hoja de la declaratoria A toma secciones completas del final de la hoja anterior
+         mientras las dos queden más parejas (así ninguna queda medio vacía). */
+      var usadoDe = function(cu){ var u = 0; Array.prototype.forEach.call(cu.children, function(c){ u = Math.max(u, c.offsetTop - cu.offsetTop + c.offsetHeight + (parseFloat(doc.defaultView.getComputedStyle(c).marginBottom) || 0)); }); return u; };
+      hojas.forEach(function(h, j){
+        if(j === 0) return;
+        /* solo la hoja que cierra un tramo (antes de una hoja que empieza sola, o la última) */
+        var sig = hojas[j + 1] && hojas[j + 1].querySelector('.chx-cuerpo').firstElementChild;
+        if(sig && sig.getAttribute('data-salto') !== '1') return;
+        var cu = h.querySelector('.chx-cuerpo'), prev = hojas[j - 1].querySelector('.chx-cuerpo');
+        var primero = cu.firstElementChild; if(!primero || primero.getAttribute('data-salto') === '1') return;
+        for(var g = 0; g < 6; g++){
+          var hijos = Array.prototype.slice.call(prev.children), k = hijos.length - 1;
+          while(k > 0 && !hijos[k].classList.contains('chx-h3')) k--;
+          if(k <= 0) break;
+          var grupo = hijos.slice(k), alto = 0;
+          grupo.forEach(function(x){ alto += x.offsetHeight + (parseFloat(doc.defaultView.getComputedStyle(x).marginBottom) || 0); });
+          var libreAqui = cu.clientHeight - usadoDe(cu), librePrev = prev.clientHeight - usadoDe(prev);
+          if(alto > libreAqui - 4 || (libreAqui - alto) < (librePrev + alto) - 8) break;
+          for(var q = grupo.length - 1; q >= 0; q--) cu.insertBefore(grupo[q], cu.firstChild);
+          if(cu.scrollHeight > cu.clientHeight + 0.5){ grupo.forEach(function(x){ prev.appendChild(x); }); break; }
+        }
+      });
+      /* Hoja de firmas: si no cabe por poco (otra letra en otra computadora), se achica el espacio de firma
+         de a 1 mm, nunca menos de 10 mm. Así nunca se corta el cuadro C. */
+      hojas.forEach(function(h){
+        var cu = h.querySelector('.chx-cuerpo');
+        if(!cu.querySelector('[data-firmas]')) return;
+        var esp = Array.prototype.slice.call(cu.querySelectorAll('.chx-prin .chx-espacio'));
+        for(var mm = 13; mm >= 10 && cu.scrollHeight > cu.clientHeight - 6; mm--){ esp.forEach(function(e){ e.style.height = mm + 'mm'; }); }
+      });
       var N = hojas.length;
       /* Número de páginas en letras dentro de la declaratoria A (medido con «CUATRO (4)»). */
       Array.prototype.forEach.call(raiz.querySelectorAll('.chx-npag'), function(e){ e.textContent = letras(N) + ' (' + N + ')'; });
       hojas.forEach(function(h, j){
         var e = h.querySelector('.chx-npagina'); if(e) e.textContent = 'Página ' + (j + 1) + ' de ' + N;
-        /* Hojas aireadas: el sobrante se reparte entre los bloques (máx. 14 px cada uno), salvo la última. */
+        /* Hojas aireadas: el sobrante se reparte SOLO antes de cada título (el título nunca se separa de su texto).
+           En la hoja que cierra un tramo (la de la declaratoria A), A queda anclada al pie, como la firma del certificado. */
         var cu = h.querySelector('.chx-cuerpo');
-        if(j < N - 1 && cu.children.length > 1){
-          var libre, usados = 0; Array.prototype.forEach.call(cu.children, function(c){ usados = Math.max(usados, c.offsetTop + c.offsetHeight); });
-          libre = cu.clientHeight - usados - 6;
-          var extra = Math.min(14, Math.max(0, libre / (cu.children.length - 1)));
-          if(extra > 0) Array.prototype.slice.call(cu.children, 0, -1).forEach(function(c){ var mb = parseFloat(doc.defaultView.getComputedStyle(c).marginBottom) || 0; c.style.marginBottom = (mb + extra) + 'px'; });
+        var cierra = !hojas[j + 1] || (hojas[j + 1].querySelector('.chx-cuerpo').firstElementChild || document.createElement('i')).getAttribute('data-salto') === '1';
+        var ult = cu.lastElementChild;
+        if(cierra && ult && ult.classList.contains('chx-bl') && cu.children.length > 1 && !cu.querySelector('[data-firmas]')){
+          cu.style.display = 'flex'; cu.style.flexDirection = 'column';
+          Array.prototype.forEach.call(cu.children, function(c){ c.style.flexShrink = '0'; });
+          ult.style.marginTop = 'auto'; ult.style.marginBottom = '0';
+        }else if(j < N - 1 && cu.children.length > 1 && !cu.querySelector('[data-firmas]')){
+          var antesDe = Array.prototype.filter.call(cu.children, function(c){ var n = c.nextElementSibling; return n && (n.classList.contains('chx-h3') || n.classList.contains('chx-bl')); });
+          var libre = cu.clientHeight - usadoDe(cu) - 6;
+          var extra = antesDe.length ? Math.min(26, Math.max(0, libre / antesDe.length)) : 0;
+          if(extra > 0) antesDe.forEach(function(c){ var mb = parseFloat(doc.defaultView.getComputedStyle(c).marginBottom) || 0; c.style.marginBottom = (mb + extra) + 'px'; });
         }
       });
       var desborde = hojas.some(function(h){ var cu = h.querySelector('.chx-cuerpo'); return cu.scrollHeight - cu.clientHeight > 40; });
