@@ -38,7 +38,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.17.0';
+  var VERSION = '1.18.0';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -162,7 +162,7 @@
 
   var PLANTILLAS_BASE = [
     {
-      id:'gineco_consulta', nombre:'Consulta y examen ginecológico', version:'1', activo:true, cie10:'Z01.4', cie10_desc:'Examen ginecológico de rutina',
+      id:'gineco_consulta', nombre:'Consulta y examen ginecológico', version:'1', activo:true, servicios:['Ginecología'], cie10:'Z01.4', cie10_desc:'Examen ginecológico de rutina',
       procedimiento:'Consulta y examen ginecológico', tipo:'Diagnóstico', duracion:'20–30 minutos',
       consiste:'Entrevista sobre síntomas y antecedentes; examen físico general y de mamas; examen pélvico con espéculo y tacto vaginal; según el caso, toma de citología (Papanicolaou), prueba de VPH o cultivo y ecografía abdominal o transvaginal. Cada paso se explica antes y puedo pedir que se detenga.',
       beneficios:'Detectar a tiempo infecciones, lesiones precancerosas o cáncer; orientar el diagnóstico y el tratamiento; recibir orientación preventiva y de planificación familiar.',
@@ -242,6 +242,7 @@
       sexo: txt(p.sexo || p.genero),
       telefono: txt(p.telefono || p.whatsapp || p.celular),
       direccion: [txt(p.direccion), txt(p.ciudad)].filter(Boolean).join(', '),
+      contacto: txt(p.contacto_emergencia), telContacto: txt(p.telefono_emergencia),
       edad: edad
     };
   }
@@ -414,10 +415,31 @@
     '.chx-graf{height:42mm;border:1px dashed #9ca3af;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#6b7280;margin:2px 0 8px;text-align:center;padding:6px}.chx-graf img{max-height:100%;max-width:100%}',
     '.chx-espd>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer}.chx-espd>summary::-webkit-details-marker{display:none}',
     '.chx-esp-s{flex:1;min-width:0}.chx-esp-s b{display:block;font-size:15px}.chx-esp-s small{color:#6b7280;font-size:12px}',
-    '.chx-esp-n{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#f3f4f6;color:#6b7280;white-space:nowrap}.chx-esp-n.on{background:#fdf2f8;color:var(--chx)}',
+    '.chx-esp-n{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#f3f4f6;color:#6b7280;white-space:nowrap}.chx-esp-n.on{background:#fdf2f8;color:var(--cx,#8b1e5a)}',
     '.chx-esp-fl{font-size:18px;color:#9ca3af;transition:.2s}.chx-espd[open] .chx-esp-fl{transform:rotate(180deg)}.chx-espd[open]>summary{margin-bottom:12px}',
+    '.chx-qwrap{grid-column:1/-1}.chx-qwrap .chx-l small{font-weight:500;color:#9ca3af}',
+    '.chx-qp,.chx-qd{display:flex;flex-wrap:wrap;gap:7px}.chx-qd{margin-top:8px}',
+    '.chx-q{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #e6d9e1;background:linear-gradient(#fff,#fbf7f9);color:#3f3f46;border-radius:999px;padding:7px 13px;font:600 13px/1.2 inherit;cursor:pointer;transition:all .15s;box-shadow:0 1px 2px rgba(0,0,0,.04)}',
+    '.chx-q:hover{border-color:var(--cx,#8b1e5a);transform:translateY(-1px);box-shadow:0 4px 10px rgba(139,30,90,.12)}',
+    '.chx-q i{font-style:normal;display:none;width:16px;height:16px;border-radius:50%;background:#fff;color:var(--cx,#8b1e5a);font-size:11px;font-weight:900;align-items:center;justify-content:center}',
+    '.chx-q.on{background:linear-gradient(135deg,var(--cx,#8b1e5a),#b03a7c);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(139,30,90,.28)}.chx-q.on i{display:inline-flex}',
+    '.chx-q-mas{border-style:dashed;color:var(--cx,#8b1e5a);background:#fff}',
+    '.chx-qo{display:none;gap:8px;margin-top:8px}.chx-qo.on{display:flex}.chx-qo input{flex:1}.chx-qo-b{border:0;border-radius:12px;padding:0 16px;font-weight:800;background:var(--cx,#8b1e5a);color:#fff;cursor:pointer}',
+    '.chx-suf{position:relative}.chx-suf span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#6b7280;font-weight:700}',
+    '.chx-err{color:#b45309;font-size:12px;min-height:0;margin-top:3px}.chx-err:empty{display:none}',
+    '.chx-ficha{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1.5px dashed var(--cx,#8b1e5a);background:#fdf6fa;color:var(--cx,#8b1e5a);border-radius:12px;padding:9px 12px;font:800 13px inherit;cursor:pointer;text-align:left}.chx-ficha small{color:#6b7280;font-weight:600}',
+    '.chx-srvnota{margin-top:8px;font-size:12.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:7px 11px}.chx-srvnota:empty{display:none}',
+    '@media(max-width:560px){.chx-esp-f{grid-template-columns:1fr!important}.chx-q{padding:9px 14px;font-size:13.5px}}',
+    '.chx-esp-f{align-items:start;gap:12px 12px!important}.chx-esp-f .chx-l{min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chx-full{grid-column:1/-1}',
+    '.chx-qp,.chx-qd{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px!important}',
+    '[data-qn="d_apoyos"] .chx-qp{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}',
+    '.chx-qmini{grid-column:auto!important}.chx-qmini .chx-qp{grid-template-columns:1fr 1fr}',
+    '.chx-q{justify-content:center;height:40px;width:100%;box-sizing:border-box;padding:0 10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px!important}',
+    '.chx-qd{grid-template-columns:repeat(5,1fr)}@media(max-width:560px){.chx-qd{grid-template-columns:repeat(3,1fr)}}',
+    '.chx-esps{align-items:stretch}.chx-esp:last-child{grid-column:1/-1}',
+    '.chx-esp-c{min-height:48px}.chx-ficha{min-height:56px;justify-content:center}',
     '.chx-esps{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:700px){.chx-esps{grid-template-columns:1fr}}',
-    '.chx-esp{border:1px solid #e5e7eb;border-radius:14px;padding:10px 12px;background:#fff;transition:.2s}.chx-esp.on{border-color:var(--chx);box-shadow:0 0 0 3px #8b1e5a1a;background:#fffafc}',
+    '.chx-esp{border:1px solid #e5e7eb;border-radius:14px;padding:10px 12px;background:#fff;transition:.2s}.chx-esp.on{border-color:var(--cx,#8b1e5a);box-shadow:0 0 0 3px #8b1e5a1a;background:#fffafc}',
     '.chx-esp-c{display:flex;align-items:center;gap:10px}.chx-esp-c>div{flex:1;min-width:0}.chx-esp-c b{display:block;font-size:13.5px}.chx-esp-c small{display:block;color:#6b7280;font-size:11.5px}',
     '.chx-esp-ic{width:34px;height:34px;border-radius:10px;background:#f3e8ee;display:flex;align-items:center;justify-content:center;font-size:17px}',
     '.chx-esp-f{grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}',
@@ -481,7 +503,7 @@
       '</div></div>';
     if(encendido(b, 'discapacidad')){ var e = b.esp || {};
       h += '<div class="chx-blk chx-caja"><h4>Apoyos por discapacidad (AM 00006-2026)</h4><div class="chx-g">' +
-        '<div class="chx-w2"><span>Tipo o presunción:</span> <b>' + esc(e.d_tipo || '________') + '</b></div><div><span>Porcentaje:</span> <b>' + esc(e.d_pct || '—') + '</b></div>' +
+        '<div class="chx-w2"><span>Tipo o presunción:</span> <b>' + esc(e.d_tipo || '________') + '</b></div><div><span>Porcentaje:</span> <b>' + esc(e.d_pct ? (/^\d+$/.test(e.d_pct) ? e.d_pct + ' %' : e.d_pct) : '—') + '</b></div>' +
         '<div class="chx-w"><span>Apoyos y ajustes utilizados:</span> <b>' + esc(e.d_apoyos || '________________') + '</b></div>' +
         '<div class="chx-w2"><span>Persona de apoyo:</span> <b>' + esc(e.d_persona || '—') + '</b></div><div><span>Consentimiento asistido:</span> <b>' + esc(e.d_asistido || '☐ Sí ☐ No') + '</b></div>' +
         '</div></div>'; }
@@ -694,13 +716,16 @@
       '.bar button{border:0;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;background:' + esc(D.centro.color) + ';color:#fff;font-size:14px}.bar button.s{background:#fff;color:#374151;border:1px solid #cbd5e1}' +
       '.esc{padding:18px 0;display:flex;flex-direction:column;align-items:center;gap:14px;overflow-x:hidden}' +
       '.esc .chx-hoja{box-sizing:content-box;padding:12mm 15mm;box-shadow:0 10px 30px rgba(15,23,42,.22);transform-origin:top center}' +
-      '@media(max-width:760px){.bar strong{display:none}.bar div{width:100%}.bar button{flex:1}}' +
-      '@media print{@page{size:A4 portrait;margin:12mm 15mm}html,body{background:#fff}.bar{display:none}.esc{display:block;padding:0}' +
+      '.zm{display:inline-flex!important;align-items:center;gap:4px;border:1px solid #e5e7eb;border-radius:12px;padding:3px}.zm b{min-width:46px;text-align:center;font-size:13px;color:#374151}.zm button{padding:7px 11px!important}' +
+      '@media(max-width:760px){.bar{flex-wrap:wrap}.bar strong{display:none}.bar>div{width:100%;flex-wrap:wrap}.bar>div>button{flex:1}.zm{flex:1 1 100%;justify-content:center}}' +
+      '@media print{@page{size:A4 portrait;margin:12mm 15mm}html,body{background:#fff}.bar{display:none}.esc{display:block;padding:0;zoom:1!important}' +
       '.esc .chx-hoja{padding:0;box-shadow:none;transform:none!important;margin:0!important;break-after:page;page-break-after:always}.esc .chx-hoja:last-child{break-after:auto;page-break-after:auto}}' +
-      '</style></head><body><div class="bar"><strong>Consentimiento informado · ' + esc(pag.hojas || 1) + ' hojas A4</strong><div><button type="button" onclick="window.print()">🖨 Imprimir / Guardar PDF</button><button type="button" class="s" onclick="window.close()">Cerrar</button></div></div>' +
+      '</style></head><body><div class="bar"><strong>Consentimiento informado · ' + esc(pag.hojas || 1) + ' hojas A4</strong><div><span class="zm"><button type="button" class="s" id="zMenos" aria-label="Reducir">−</button><b id="zVal">100%</b><button type="button" class="s" id="zMas" aria-label="Aumentar">+</button><button type="button" class="s" id="zAj">Ajustar</button></span><button type="button" onclick="window.print()">🖨 Imprimir / Guardar PDF</button><button type="button" class="s" onclick="window.close()">Cerrar</button></div></div>' +
       '<main class="esc">' + pag.html.replace(/^<div class="chx-doc"([^>]*)>/, '<div class="chx-doc"$1 style="display:contents">') + '</main>' +
-      '<script>(function(){function a(){var w=window.innerWidth||800,s=Math.min(1,(w-16)/794);document.querySelectorAll(".esc .chx-hoja").forEach(function(h){h.style.transform=s<1?"scale("+s+")":"none";h.style.marginBottom=s<1?(-(h.offsetHeight)*(1-s))+"px":"0";});}' +
-      'window.addEventListener("resize",a);a();' + (imprimir ? 'window.addEventListener("load",function(){setTimeout(function(){window.focus();window.print();},450);});' : '') + '})();<\/script></body></html>');
+      '<script>(function(){var z=null,e=document.querySelector(".esc");function auto(){var w=window.innerWidth||document.documentElement.clientWidth||0;if(w<200)return 100;return Math.max(30,Math.min(100,Math.floor((w-24)/(794+0)*100)));}' +
+      'function a(){var p=z===null?auto():z;e.style.zoom=p/100;document.getElementById("zVal").textContent=p+"%";}' +
+      'document.getElementById("zMenos").onclick=function(){z=Math.max(30,(z===null?auto():z)-10);a();};document.getElementById("zMas").onclick=function(){z=Math.min(200,(z===null?auto():z)+10);a();};document.getElementById("zAj").onclick=function(){z=null;a();};' +
+      'window.addEventListener("resize",function(){if(z===null)a();});window.addEventListener("load",a);setTimeout(a,60);setTimeout(a,400);a();' + (imprimir ? 'window.addEventListener("load",function(){setTimeout(function(){window.focus();window.print();},450);});' : '') + '})();<\/script></body></html>');
     v.document.close();
     return true;
   }
@@ -745,7 +770,7 @@
     '#hc_consentimientos .chx-sw{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:#374151;font-weight:600;margin-top:7px;cursor:pointer;background:none;border:0;padding:0;font-family:inherit}',
     '#hc_consentimientos .chx-tog{width:36px;height:20px;border-radius:99px;background:#16a34a;position:relative;flex:0 0 auto;transition:background .15s}',
     '#hc_consentimientos .chx-tog:after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:all .15s}',
-    '#hc_consentimientos .chx-sw.off .chx-tog{background:#cbd5e1}#hc_consentimientos .chx-sw.off .chx-tog:after{right:18px}',
+    '#hc_consentimientos .chx-sw.off .chx-tog{background:#94a3b8;box-shadow:inset 0 0 0 1px #64748b}#hc_consentimientos .chx-sw.off span:last-child{color:#475569}#hc_consentimientos .chx-sw.off .chx-tog:after{right:18px}',
     '#hc_consentimientos .chx-area{position:relative}',
     '#hc_consentimientos .chx-amp{position:absolute;right:8px;bottom:8px;font-size:12px;font-weight:700;color:var(--cx);background:var(--cxs);border-radius:8px;padding:3px 8px;border:0;cursor:pointer;font-family:inherit}',
     '#hc_consentimientos .chx-acord{border:1px dashed #e2c7d6;border-radius:12px;padding:10px 12px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;flex-wrap:wrap}',
@@ -833,15 +858,80 @@
       }
     }
   }
+  var RAPIDAS = {
+    d_tipo: {multi: true, otro: true, l: ['Física', 'Auditiva', 'Visual', 'Intelectual', 'Psicosocial', 'Del lenguaje', 'Múltiple']},
+    d_apoyos: {multi: true, otro: true, l: ['Intérprete de lengua de señas', 'Lectura en voz alta', 'Letra grande', 'Lenguaje sencillo', 'Más tiempo para explicar', 'Acompañante de confianza', 'Dibujos o pictogramas']},
+    d_asistido: {multi: false, otro: false, l: ['Sí', 'No']},
+    r_par: {multi: false, otro: true, l: ['Madre', 'Padre', 'Esposo/a', 'Hijo/a', 'Hermano/a', 'Curador/a', 'Tutor/a']}
+  };
+  function valoresEsp(id){ var b = borrador(); return txt((b.esp || {})[id]).split(/\s*;\s*/).filter(Boolean); }
+  function rapidas(id, etiqueta){
+    var c = RAPIDAS[id], sel = valoresEsp(id);
+    var lista = c.l.slice(); sel.forEach(function(v){ if(lista.indexOf(v) < 0) lista.push(v); });
+    return '<div class="chx-qwrap' + (c.l.length <= 2 ? ' chx-qmini' : '') + '" data-qn="' + id + '"><label class="chx-l">' + esc(etiqueta) + (c.multi ? ' <small>· puede marcar varios</small>' : '') + '</label><div class="chx-qp" data-qp="' + id + '" data-multi="' + (c.multi ? 1 : 0) + '">' +
+      lista.map(function(v){ var on = sel.indexOf(v) >= 0; return '<button type="button" class="chx-q' + (on ? ' on' : '') + '" data-v="' + esc(v) + '"><i>' + (on ? '✓' : '') + '</i>' + esc(v) + '</button>'; }).join('') +
+      (c.otro ? '<button type="button" class="chx-q chx-q-mas" data-otro="1">+ Otro</button>' : '') + '</div>' +
+      (c.otro ? '<div class="chx-qo" data-qo="' + id + '"><input class="chx-in" placeholder="Escriba y presione Agregar" maxlength="80"><button type="button" class="chx-qo-b">Agregar</button></div>' : '') + '</div>';
+  }
+  function campoNum(id, et, ph, suf, max){ var b = borrador(); b.esp = b.esp || {};
+    return '<div><label class="chx-l" for="chxE_' + id + '">' + esc(et) + '</label><div class="chx-suf"><input id="chxE_' + id + '" class="chx-in" data-esp="' + id + '" data-num="1" inputmode="numeric" maxlength="' + (max || 10) + '" value="' + esc(b.esp[id] || '') + '" placeholder="' + esc(ph || '') + '">' + (suf ? '<span>' + suf + '</span>' : '') + '</div><div class="chx-err" data-err="' + id + '"></div></div>'; }
   function seccionEspecial(){
-    var b = borrador(), n = ['discapacidad', 'representante', 'huella'].filter(function(k){ return encendido(b, k); }).length;
+    var b = borrador(), D = datos(), n = ['discapacidad', 'representante', 'huella'].filter(function(k){ return encendido(b, k); }).length;
     var auto = b.discAuto ? 'Activado solo: su consentimiento del ' + b.discAuto + ' lo indicaba. Revise los datos.' : 'Acuerdo 00006-2026: apoyos y ajustes';
+    var ficha = D.paciente.contacto ? '<button type="button" class="chx-ficha" id="chxUsarFicha">↧ Usar contacto de la ficha <small>' + esc(D.paciente.contacto) + (D.paciente.telContacto ? ' · ' + esc(D.paciente.telContacto) : '') + '</small></button>' : '<div class="chx-nota" style="margin:0">La ficha no tiene contacto de emergencia.</div>';
     return '<details class="chx-paso chx-espd"' + (n ? ' open' : '') + '><summary><span class="chx-num">★</span><span class="chx-esp-s"><b>¿Caso especial?</b><small>Discapacidad · Representante · No sabe firmar</small></span>' +
       '<span class="chx-esp-n' + (n ? ' on' : '') + '">' + (n ? n + ' activo' + (n > 1 ? 's' : '') : 'Ninguno') + '</span><span class="chx-esp-fl">⌄</span></summary><div class="chx-esps">' +
-      tarjetaEsp('discapacidad', '♿', 'Paciente con discapacidad', auto, campoEsp('d_tipo', 'Tipo o presunción de discapacidad', 'Ej.: auditiva') + campoEsp('d_pct', 'Porcentaje (si está calificada)', 'Ej.: 45 %') + campoEsp('d_apoyos', 'Apoyos y ajustes utilizados', 'Ej.: intérprete de lengua de señas, letra grande') + campoEsp('d_persona', 'Persona de apoyo (nombre y C.I.)', 'Opcional') + campoEsp('d_asistido', 'Consentimiento asistido', 'Sí / No')) +
-      tarjetaEsp('representante', '👤', 'Firma un representante', 'Cuando la paciente no puede decidir', campoEsp('r_nombre', 'Nombre del representante', '') + campoEsp('r_ci', 'C.I.', '') + campoEsp('r_par', 'Parentesco', 'Ej.: madre, curador') + campoEsp('r_tel', 'Teléfono', '')) +
+      tarjetaEsp('discapacidad', '♿', 'Paciente con discapacidad', auto, rapidas('d_tipo', 'Tipo o presunción') + rapidas('d_apoyos', 'Apoyos y ajustes utilizados') + campoNum('d_pct', 'Porcentaje calificado', 'Ej.: 45', '%', 3) + rapidas('d_asistido', 'Consentimiento asistido') + '<div class="chx-full">' + campoEsp('d_persona', 'Persona de apoyo (nombre y C.I.)', 'Opcional') + '</div>') +
+      tarjetaEsp('representante', '👤', 'Firma un representante', 'Cuando la paciente no puede decidir', ficha + '<div class="chx-full">' + campoEsp('r_nombre', 'Nombre del representante', 'Nombres y apellidos') + '</div>' + campoNum('r_ci', 'C.I.', '10 dígitos', '', 10) + campoNum('r_tel', 'Teléfono', 'Ej.: 0991234567', '', 10) + rapidas('r_par', 'Parentesco')) +
       tarjetaEsp('huella', '☝', 'No sabe firmar', 'Agrega el cuadro de huella digital', '') +
     '</div></details>';
+  }
+  function enlazarRapidas(raiz){
+    var b = function(){ var x = borrador(); x.esp = x.esp || {}; return x; };
+    Array.prototype.forEach.call(raiz.querySelectorAll('[data-qp]'), function(g){
+      var id = g.getAttribute('data-qp'), multi = g.getAttribute('data-multi') === '1';
+      var caja = raiz.querySelector('[data-qo="' + id + '"]');
+      var pintar = function(){ var sel = valoresEsp(id); Array.prototype.forEach.call(g.querySelectorAll('.chx-q[data-v]'), function(c){ var on = sel.indexOf(c.getAttribute('data-v')) >= 0; c.classList.toggle('on', on); c.firstChild.textContent = on ? '✓' : ''; }); };
+      var poner = function(v, forzar){
+        var sel = valoresEsp(id), k = sel.indexOf(v);
+        if(multi){ if(k >= 0 && !forzar) sel.splice(k, 1); else if(k < 0) sel.push(v); }
+        else sel = (k >= 0 && !forzar) ? [] : [v];
+        b().esp[id] = sel.join('; '); pintar(); g.dispatchEvent(new Event('chx-cambio', {bubbles: true}));
+      };
+      g.addEventListener('click', function(e){
+        var c = e.target.closest('.chx-q'); if(!c) return;
+        if(c.getAttribute('data-otro')){ if(caja){ caja.classList.toggle('on'); if(caja.classList.contains('on')) caja.querySelector('input').focus(); } return; }
+        poner(c.getAttribute('data-v'));
+      });
+      if(caja){
+        var agregar = function(){
+          var inp = caja.querySelector('input'), v = txt(inp.value).replace(/;/g, ','); if(!v) return;
+          if(!g.querySelector('.chx-q[data-v="' + v.replace(/"/g, '') + '"]')){
+            var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'chx-q'; nb.setAttribute('data-v', v); nb.innerHTML = '<i></i>' + esc(v);
+            g.insertBefore(nb, g.querySelector('[data-otro]'));
+          }
+          poner(v, true); inp.value = ''; caja.classList.remove('on');
+        };
+        caja.querySelector('.chx-qo-b').onclick = agregar;
+        caja.querySelector('input').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); agregar(); } });
+      }
+    });
+    Array.prototype.forEach.call(raiz.querySelectorAll('input[data-num]'), function(inp){
+      inp.addEventListener('input', function(){
+        var lim = Number(inp.getAttribute('maxlength')) || 10, v = inp.value.replace(/\D+/g, '').slice(0, lim);
+        if(v !== inp.value) inp.value = v;
+        var id = inp.getAttribute('data-esp'), er = raiz.querySelector('[data-err="' + id + '"]');
+        if(er){ er.textContent = (id === 'r_ci' && v && v.length !== 10) ? 'La cédula tiene 10 dígitos (' + v.length + ' escritos).' : (id === 'r_tel' && v && v.length < 9 ? 'Teléfono incompleto.' : (id === 'd_pct' && Number(v) > 100 ? 'Máximo 100 %.' : '')); }
+      });
+    });
+    var fb = raiz.querySelector('#chxUsarFicha');
+    if(fb) fb.onclick = function(){
+      var P = datos().paciente, n = raiz.querySelector('#chxE_r_nombre'), t = raiz.querySelector('#chxE_r_tel');
+      if(n && P.contacto) n.value = P.contacto;
+      if(t && P.telContacto) t.value = P.telContacto.replace(/\D+/g, '').slice(0, 10);
+      [n, t].forEach(function(x){ if(x) x.dispatchEvent(new Event('input', {bubbles: true})); });
+      aviso('✓ Contacto de la ficha copiado. Falta la C.I. y el parentesco.', 'ok');
+    };
   }
   function interruptor(clave, si, no){
     var b = borrador(), on = encendido(b, clave);
@@ -918,6 +1008,11 @@
     pintarFormulario();
   }
 
+  function notaServicio(srv){
+    if(!txt(srv)) return '';
+    var hay = plantillas().some(function(p){ return p.id !== 'general' && [].concat(p.servicios || p.servicio || []).some(function(x){ return norm(x) === norm(srv); }); });
+    return hay ? '' : 'Aún no hay plantillas de <b>' + esc(srv) + '</b>. Use la <b>General</b> hasta cargar las de la Dra.';
+  }
   function serviciosDe(m){
     var l = [];
     txt(m.especialidad).split(/\s+y\s+|\s*[,/·]\s*/).forEach(function(x){ x = txt(x); if(x && l.indexOf(x) < 0) l.push(x); });
@@ -950,14 +1045,14 @@
         '<section class="chx-paso"><div class="chx-ph"><span class="chx-num ok">1</span><h4>Plantilla</h4><small>' + plantillas().length + ' disponibles</small></div>' +
           '<div class="chx-plant">' + tarjetas + '</div>' +
           '<div class="chx-fila"><div><label class="chx-l">Servicio</label>' + chips('servicio', servicios, b.servicio) + '</div>' +
-          '<div><label class="chx-l">Tipo de atención</label>' + chips('tipo_atencion', ['Ambulatoria', 'Internación'], b.tipo_atencion || 'Ambulatoria') + '</div></div></section>' +
+          '<div><label class="chx-l">Tipo de atención</label>' + chips('tipo_atencion', ['Ambulatoria', 'Internación'], b.tipo_atencion || 'Ambulatoria') + '</div></div><div class="chx-srvnota" id="chxSrvNota">' + notaServicio(b.servicio) + '</div></section>' +
         '<section class="chx-paso"><div class="chx-ph"><span class="chx-num">2</span><h4>Diagnóstico (CIE-10)</h4><small>Marque los que salen en la hoja</small></div>' +
           dxHtml + '<div class="chx-nota">' + defecto + '</div>' +
           '<div style="margin-top:10px"><label class="chx-l" for="chxDxOtro">Otro diagnóstico o presuntivo (opcional)</label><input id="chxDxOtro" class="chx-in" value="' + esc(b.dxOtro) + '" placeholder="Ej.: N89.8 · Leucorrea"></div></section>' +
         '<section class="chx-paso"><div class="chx-ph"><span class="chx-num">3</span><h4>Procedimiento</h4></div>' +
           '<div><label class="chx-l" for="chxProc">Procedimiento recomendado</label><input id="chxProc" class="chx-in" value="' + esc(b.procedimiento) + '" placeholder="Ej.: Láser CO₂ vaginal"></div>' +
           '<div class="chx-fila"><div><label class="chx-l">Tipo</label>' + chips('tipo', ['Diagnóstico', 'Terapéutico', 'Ambos'], b.tipo) + interruptor('tipo') + '</div>' +
-          '<div><label class="chx-l" for="chxDuracion">Duración estimada</label><input id="chxDuracion" class="chx-in" value="' + esc(b.duracion) + '" placeholder="Ej.: 30 minutos">' + interruptor('duracion') + '</div></div>' +
+          '<div><label class="chx-l" for="chxDuracion">Duración estimada</label><input id="chxDuracion" class="chx-in" value="' + esc(b.duracion) + '" placeholder="Ej.: 30 minutos"><div class="chx-qd">' + ['15 minutos', '20–30 minutos', '45 minutos', '1 hora'].map(function(x){ return '<button type="button" class="chx-q' + (txt(b.duracion) === x ? ' on' : '') + '" data-qd="' + x + '"><i></i>' + x + '</button>'; }).join('') + '<button type="button" class="chx-q chx-q-mas" data-qd="?">+ Otro</button></div>' + interruptor('duracion') + '</div></div>' +
           '<div class="chx-fila"><div><label class="chx-l" for="chxRec">Recomendaciones N.° (copia entregada)</label><input id="chxRec" class="chx-in" value="' + esc(txt(b.recomendacion) || D.recomendacion) + '" placeholder="Si se entregó copia">' + interruptor('recomendacion') + '</div>' +
           '<div><label class="chx-l" for="chxTestigo">Testigo (si firma)</label><input id="chxTestigo" class="chx-in" value="' + esc(b.testigo) + '" placeholder="Nombre y C.I.">' + interruptor('testigo', 'Nombre impreso en la hoja', 'Línea en blanco') + '</div></div></section>' +
         seccionEspecial() +
@@ -1080,11 +1175,16 @@
     Array.prototype.forEach.call(raiz.querySelectorAll('[data-grupo]'), function(g){
       g.addEventListener('click', function(e){
         var bt = e.target.closest('.chx-chip'); if(!bt) return;
-        borrador()[g.getAttribute('data-grupo')] = bt.getAttribute('data-v');
+        var gr = g.getAttribute('data-grupo'), val = bt.getAttribute('data-v');
+        borrador()[gr] = val;
         Array.prototype.forEach.call(g.children, function(c){ c.classList.toggle('on', c === bt); });
         alCambiar();
+        aviso('✓ En la hoja: ' + ({tipo: 'Tipo', tipo_atencion: 'Atención', servicio: 'Servicio'}[gr] || gr) + ' ' + val, 'ok');
+        if(gr === 'servicio'){ var sn = $('chxSrvNota'); if(sn) sn.innerHTML = notaServicio(val); }
       });
     });
+    enlazarRapidas(raiz); raiz.addEventListener('chx-cambio', function(){ alCambiar(); });
+    Array.prototype.forEach.call(raiz.querySelectorAll('[data-qd]'), function(bt){ bt.onclick = function(){ var inp = $('chxDuracion'); if(!inp) return; if(bt.getAttribute('data-qd') === '?'){ inp.focus(); inp.select(); return; } inp.value = bt.getAttribute('data-qd'); Array.prototype.forEach.call(raiz.querySelectorAll('[data-qd]'), function(x){ x.classList.toggle('on', x === bt); }); alCambiar(); }; });
     Array.prototype.forEach.call(raiz.querySelectorAll('[data-dx]'), function(bt){
       bt.onclick = function(){
         var b = borrador(), i = bt.getAttribute('data-dx'); b.dxOff = b.dxOff || {};
