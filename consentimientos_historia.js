@@ -38,7 +38,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.20.1';
+  var VERSION = '1.21.0';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -154,7 +154,7 @@
     {k:'riesgos_frecuentes', t:'Riesgos frecuentes (poco graves)'},
     {k:'riesgos_graves', t:'Riesgos poco frecuentes (graves)'},
     {k:'riesgos_propios', t:'Riesgos propios de la paciente'},
-    {k:'derechos', t:'Mis derechos durante el examen'},
+    {k:'derechos', t:'Mis derechos durante la atención'},
     {k:'alternativas', t:'Alternativas'},
     {k:'manejo_posterior', t:'Manejo posterior al procedimiento'},
     {k:'consecuencias', t:'Consecuencias posibles si no se realiza'}
@@ -174,6 +174,123 @@
       manejo_posterior:'',
       consecuencias:'Que una infección, lesión precancerosa o cáncer no se detecte a tiempo; diagnóstico o tratamiento menos preciso.',
       indicaciones:'si se tomó muestra: no tener relaciones sexuales, no usar duchas vaginales ni tampones por 24–48 horas; acudir a retirar resultados y a control en la fecha indicada'
+    },
+    {
+      id:'laser_co2_vaginal', nombre:'Láser CO₂ vaginal', version:'1', activo:true, servicios:['Ginecología', 'Estética'], cie10:'N95.2', cie10_desc:'Vaginitis atrófica posmenopáusica',
+      procedimiento:'Láser CO₂ vaginal', tipo:'Terapéutico', duracion:'15–20 minutos',
+      consiste:'Se introduce en la vagina una sonda delgada que aplica disparos de láser fraccionado sobre la pared vaginal; a veces también en la vulva, con crema anestésica. El calor estimula la regeneración del tejido. Suelen indicarse 3 sesiones, separadas entre 4 y 6 semanas.',
+      beneficios:'Puede mejorar la sequedad, el ardor, el dolor en las relaciones y la incontinencia leve de esfuerzo. Es una opción sin hormonas.',
+      riesgos_frecuentes:'Calor, ardor o molestia durante la sesión; flujo, picazón o manchado leve por 2 a 3 días.',
+      riesgos_graves:'Quemadura o cicatriz en la mucosa; infección, incluida la reactivación de herpes; dolor que persiste. El resultado puede ser menor al esperado o no mantenerse en el tiempo.',
+      riesgos_propios:'Ninguno referido.',
+      derechos:'Puedo pedir un acompañante de mi confianza o personal de salud presente; puedo pedir que se detenga la sesión en cualquier momento; se respeta mi privacidad y pudor.',
+      alternativas:'Lubricantes e hidratantes vaginales; estrógenos vaginales si no hay contraindicación; fisioterapia del piso pélvico; no tratarme.',
+      manejo_posterior:'', consecuencias:'Los síntomas pueden continuar o aumentar con el tiempo; se pueden tratar con las alternativas.',
+      indicaciones:'no tener relaciones sexuales ni usar tampones, duchas vaginales ni piscina por 3 a 7 días; acudir si presento fiebre, dolor intenso, sangrado abundante o flujo con mal olor; asistir a las siguientes sesiones y controles'
+    },
+    {
+      id:'colposcopia_biopsia', nombre:'Colposcopía y biopsia', version:'1', activo:true, servicios:['Ginecología'], cie10:'R87.6', cie10_desc:'Hallazgos anormales en citología cervical',
+      procedimiento:'Colposcopía y biopsia de cuello uterino', tipo:'Diagnóstico', duracion:'15–20 minutos',
+      consiste:'Con un espéculo en la vagina, se observa el cuello uterino con un lente de aumento (colposcopio). Se aplican líquidos (ácido acético y yodo) que marcan las zonas anormales. Si hay una zona sospechosa, se toma una muestra pequeña de tejido (biopsia) para el laboratorio.',
+      beneficios:'Ubicar y confirmar lesiones del cuello uterino, la vagina o la vulva; detectar a tiempo cambios precancerosos o cáncer y decidir el tratamiento.',
+      riesgos_frecuentes:'Molestia o cólico leve al tomar la biopsia; sangrado leve o flujo oscuro por 1 a 3 días.',
+      riesgos_graves:'Sangrado abundante; infección; dolor pélvico; reacción al yodo o al ácido acético.',
+      riesgos_propios:'Ninguno referido.',
+      derechos:'Puedo pedir un acompañante de mi confianza o personal de salud presente; puedo pedir que se detenga el procedimiento; se respeta mi privacidad y pudor.',
+      alternativas:'Repetir la citología o la prueba de VPH en un tiempo; acudir a otro profesional; no realizarla.',
+      manejo_posterior:'', consecuencias:'Una lesión precancerosa o un cáncer puede no detectarse a tiempo y avanzar.',
+      indicaciones:'si se tomó biopsia, no tener relaciones sexuales ni usar tampones, duchas u óvulos por 7 días, y usar toalla sanitaria; acudir si presento fiebre, dolor abdominal o sangrado abundante; retirar el resultado en la fecha indicada'
+    },
+    {
+      id:'diu', nombre:'Colocación o retiro de DIU', version:'1', activo:true, servicios:['Ginecología'], cie10:'Z30.1', cie10_desc:'Inserción de dispositivo anticonceptivo intrauterino',
+      procedimiento:'Colocación o retiro de DIU', tipo:'Terapéutico', duracion:'10–15 minutos',
+      consiste:'Con un espéculo, se limpia el cuello uterino, se mide el útero y se coloca el dispositivo (de cobre u hormonal) dentro del útero con un aplicador delgado. Quedan unos hilos cortos en la vagina. Para retirarlo se toman los hilos con una pinza. Antes se descarta embarazo e infección.',
+      beneficios:'Anticoncepción muy eficaz y de larga duración (de 3 a 10 años según el tipo), reversible al retirarlo. El hormonal puede disminuir el sangrado menstrual.',
+      riesgos_frecuentes:'Dolor tipo cólico al colocarlo y mareo; sangrado o manchado irregular los primeros meses; con el de cobre, menstruaciones más abundantes.',
+      riesgos_graves:'Expulsión del dispositivo (menos de 5 de cada 100 en el primer año); perforación del útero (alrededor de 1 en 1.000 colocaciones); infección pélvica el primer mes; desmayo; embarazo pese al DIU, con mayor riesgo de que sea fuera del útero.',
+      riesgos_propios:'Ninguno referido.',
+      derechos:'Puedo pedir un acompañante de mi confianza o personal de salud presente; puedo pedir que se detenga el procedimiento; puedo pedir el retiro cuando lo desee; se respeta mi privacidad y pudor.',
+      alternativas:'Implante, inyección, pastillas, parche, preservativo o métodos definitivos; no usar método.',
+      manejo_posterior:'', consecuencias:'Riesgo de embarazo no planificado si no uso otro método; si el retiro se posterga más de su vida útil, pierde eficacia.',
+      indicaciones:'acudir a control en 4 a 6 semanas; revisar los hilos después de la menstruación; acudir si presento fiebre, dolor fuerte, sangrado abundante, no siento los hilos o tengo atraso menstrual; sé que el DIU no protege de infecciones de transmisión sexual'
+    },
+    {
+      id:'implante', nombre:'Colocación o retiro de implante', version:'1', activo:true, servicios:['Ginecología'], cie10:'Z30.0', cie10_desc:'Consejo y asesoramiento general sobre anticoncepción',
+      procedimiento:'Colocación o retiro de implante subdérmico', tipo:'Terapéutico', duracion:'5–15 minutos',
+      consiste:'Con anestesia local, se coloca bajo la piel de la cara interna del brazo una varilla flexible del tamaño de un fósforo que libera una hormona (progestágeno). Para retirarlo se hace un corte pequeño con anestesia local y se extrae.',
+      beneficios:'Anticoncepción de más del 99 % de eficacia por 3 a 5 años, según el modelo; la fertilidad vuelve pronto al retirarlo.',
+      riesgos_frecuentes:'Moretón, dolor o sangrado leve en el brazo; cambios en la menstruación (sangrado irregular, manchado o que se detenga); dolor de cabeza, acné, sensibilidad en mamas o cambios de ánimo.',
+      riesgos_graves:'Infección en el sitio; implante colocado muy profundo o que se mueve, con retiro difícil que puede requerir ecografía o cirugía menor; lesión de un nervio o vaso del brazo; cicatriz; embarazo, muy raro.',
+      riesgos_propios:'Ninguno referido.',
+      derechos:'Puedo pedir un acompañante de mi confianza o personal de salud presente; puedo pedir el retiro cuando lo desee; se respeta mi privacidad.',
+      alternativas:'DIU, inyección, pastillas, parche, preservativo o métodos definitivos; no usar método.',
+      manejo_posterior:'', consecuencias:'Riesgo de embarazo no planificado si no uso otro método; un implante vencido deja de proteger.',
+      indicaciones:'mantener el vendaje limpio y seco de 3 a 5 días y no cargar peso con ese brazo el primer día; palpar que el implante esté en su sitio; acudir si hay fiebre, enrojecimiento o pus, o si no lo siento; recordar la fecha de cambio; sé que no protege de infecciones de transmisión sexual'
+    },
+    {
+      id:'eco_transvaginal', nombre:'Ecografía transvaginal', version:'1', activo:true, servicios:['Ginecología', 'Obstetricia'], cie10:'Z01.8', cie10_desc:'Otros exámenes especiales especificados',
+      procedimiento:'Ecografía transvaginal', tipo:'Diagnóstico', duracion:'10–20 minutos',
+      consiste:'Con la vejiga vacía y en posición de examen ginecológico, se introduce en la vagina un transductor delgado cubierto con un protector descartable y gel. Las ondas de sonido (no usa radiación) muestran en la pantalla el útero, los ovarios y, en el embarazo temprano, el saco y el embrión.',
+      beneficios:'Ver con más detalle que la ecografía por el abdomen; diagnosticar quistes, miomas, causas de dolor o sangrado, ubicar un DIU y confirmar un embarazo temprano.',
+      riesgos_frecuentes:'Presión o molestia leve durante el examen; manchado escaso, poco común.',
+      riesgos_graves:'Reacción alérgica al látex del protector (aviso si soy alérgica). No se conocen daños por las ondas de ultrasonido.',
+      riesgos_propios:'Ninguno referido.',
+      derechos:'Puedo pedir un acompañante de mi confianza o personal de salud presente; puedo pedir que se detenga el examen; se respeta mi privacidad y pudor.',
+      alternativas:'Ecografía por el abdomen (menos detalle); otros estudios de imagen; no realizarla. Si nunca he tenido relaciones, se me ofrece la vía abdominal.',
+      manejo_posterior:'', consecuencias:'Un quiste, mioma, embarazo fuera del útero u otra causa de síntomas puede no detectarse a tiempo.',
+      indicaciones:'puedo seguir con mis actividades normales; acudir a la cita para conocer el resultado'
+    },
+    {
+      id:'papanicolaou_vph', nombre:'Papanicolaou y prueba de VPH', version:'1', activo:true, servicios:['Ginecología'], cie10:'Z12.4', cie10_desc:'Examen de detección de tumor del cuello uterino',
+      procedimiento:'Papanicolaou y prueba de VPH', tipo:'Diagnóstico', duracion:'5–10 minutos',
+      consiste:'Con un espéculo en la vagina, se toman células del cuello uterino con un cepillo o espátula suave. La muestra va al laboratorio para revisar las células (Papanicolaou) o buscar el virus del papiloma humano (VPH).',
+      beneficios:'Detectar a tiempo cambios precancerosos o cáncer de cuello uterino, cuando el tratamiento es más sencillo y eficaz.',
+      riesgos_frecuentes:'Molestia o presión leve al tomar la muestra; manchado escaso por 1 día.',
+      riesgos_graves:'Muy raros. Un resultado puede ser falso negativo o falso positivo, por eso se repite según el control indicado.',
+      riesgos_propios:'Ninguno referido.',
+      derechos:'Puedo pedir un acompañante de mi confianza o personal de salud presente; puedo pedir que se detenga el examen; se respeta mi privacidad y pudor.',
+      alternativas:'Solo una de las dos pruebas; autotoma de VPH si está disponible; posponerla; no realizarla.',
+      manejo_posterior:'', consecuencias:'Una lesión precancerosa o un cáncer de cuello uterino puede avanzar sin síntomas y detectarse tarde.',
+      indicaciones:'no tener relaciones sexuales ni usar duchas vaginales o tampones por 24 horas; acudir a retirar el resultado y al control en la fecha indicada'
+    },
+    {
+      id:'crio_cauterizacion', nombre:'Cauterización o crioterapia de cuello', version:'1', activo:true, servicios:['Ginecología'], cie10:'N86', cie10_desc:'Erosión y ectropión del cuello del útero',
+      procedimiento:'Cauterización o crioterapia del cuello uterino', tipo:'Terapéutico', duracion:'10–15 minutos',
+      consiste:'Con un espéculo en la vagina, se aplica sobre la zona afectada del cuello uterino frío (crioterapia, con una sonda que congela) o calor (cauterización eléctrica o química). El tejido tratado se cae y se forma tejido sano. Puede requerir un analgésico antes.',
+      beneficios:'Tratar el ectropión, la erosión o lesiones leves del cuello uterino; disminuir el flujo, el sangrado al contacto y las infecciones repetidas.',
+      riesgos_frecuentes:'Cólico leve durante y después; mareo; flujo acuoso o manchado de 2 a 6 semanas mientras cicatriza.',
+      riesgos_graves:'Sangrado abundante; infección; estrechez del canal del cuello uterino; la lesión puede persistir y requerir otro tratamiento.',
+      riesgos_propios:'Ninguno referido.',
+      derechos:'Puedo pedir un acompañante de mi confianza o personal de salud presente; puedo pedir que se detenga el procedimiento; se respeta mi privacidad y pudor.',
+      alternativas:'Control y observación; tratamiento con óvulos o cremas; otras técnicas como el asa (LEEP); no tratarme.',
+      manejo_posterior:'', consecuencias:'Pueden continuar el flujo, el sangrado o las infecciones; una lesión puede avanzar si no se controla.',
+      indicaciones:'no tener relaciones sexuales ni usar tampones, duchas u óvulos por 4 semanas o el tiempo indicado, y usar toalla sanitaria; acudir si presento fiebre, flujo con mal olor, dolor que aumenta o sangrado abundante; asistir al control en la fecha indicada'
+    },
+    {
+      id:'laser_diodo', nombre:'Depilación con láser diodo', version:'1', activo:true, servicios:['Estética'], cie10:'Z41.1', cie10_desc:'Otros procedimientos estéticos',
+      procedimiento:'Depilación con láser diodo', tipo:'Terapéutico', duracion:'15–60 minutos según la zona',
+      consiste:'Con la zona rasurada y limpia, se aplica un cabezal que emite pulsos de luz láser; la energía calienta la raíz del vello y la debilita. Se usan gafas de protección y enfriamiento de la piel. Suelen necesitarse de 6 a 10 sesiones, cada 4 a 8 semanas.',
+      beneficios:'Reducir el vello de forma duradera; menos foliculitis y vellos encarnados. Funciona mejor en vello oscuro y grueso; en vello claro o canoso el efecto es muy bajo.',
+      riesgos_frecuentes:'Ardor o pinchazos durante el pulso; enrojecimiento e hinchazón alrededor del folículo por horas o 1 a 2 días.',
+      riesgos_graves:'Quemadura con ampollas o costra; manchas oscuras o claras, sobre todo en piel morena o bronceada; foliculitis; reactivación de herpes; cicatriz; aumento del vello en zonas vecinas (efecto paradójico); lesión ocular si no se usan las gafas.',
+      riesgos_propios:'Ninguno referido.',
+      derechos:'Puedo pedir que se detenga la sesión en cualquier momento; se respeta mi privacidad y pudor.',
+      alternativas:'Rasurado, cera, cremas depilatorias o electrólisis; no tratarme.',
+      manejo_posterior:'', consecuencias:'No hay riesgo para la salud; el vello sigue creciendo como antes.',
+      indicaciones:'no exponerme al sol ni a cámaras de bronceado y usar protector solar en la zona por 4 semanas antes y después; no usar cera ni pinzas entre sesiones; avisar si tomo medicamentos que sensibilizan al sol o isotretinoína; acudir si aparecen ampollas o manchas'
+    },
+    {
+      id:'acido_hialuronico', nombre:'Relleno con ácido hialurónico', version:'1', activo:true, servicios:['Estética'], cie10:'Z41.1', cie10_desc:'Otros procedimientos estéticos',
+      procedimiento:'Relleno con ácido hialurónico', tipo:'Terapéutico', duracion:'20–45 minutos',
+      consiste:'Se limpia la piel, se aplica anestésico en crema o el que trae el producto, y se inyecta un gel de ácido hialurónico con aguja fina o cánula en la zona elegida (surcos, labios, pómulos, etc.). El efecto dura de 6 a 18 meses porque el cuerpo lo reabsorbe.',
+      beneficios:'Rellenar arrugas o surcos, dar volumen o mejorar el contorno, con resultado inmediato. Si es necesario, el producto se puede disolver con una enzima (hialuronidasa).',
+      riesgos_frecuentes:'Dolor, hinchazón, enrojecimiento, moretones o picazón en la zona por 2 a 7 días; pequeñas irregularidades o bultos que suelen mejorar con masaje.',
+      riesgos_graves:'Infección; reacción alérgica; nódulos duros; asimetría. Muy raro pero grave: que el producto entre a un vaso sanguíneo y cause muerte de la piel (necrosis), pérdida de la visión o derrame cerebral; es una emergencia que se trata de inmediato con hialuronidasa.',
+      riesgos_propios:'Ninguno referido.',
+      derechos:'Puedo pedir que se detenga el procedimiento en cualquier momento; se respeta mi privacidad.',
+      alternativas:'Otros rellenos, toxina botulínica, tratamientos de piel o cirugía; no tratarme.',
+      manejo_posterior:'', consecuencias:'No hay riesgo para la salud; los cambios estéticos siguen su curso natural.',
+      indicaciones:'no masajear ni presionar la zona salvo indicación; evitar maquillaje, sol fuerte, sauna y ejercicio intenso por 24 a 48 horas; acudir de inmediato si hay dolor intenso, piel pálida o morada, cambios en la visión, debilidad o dificultad para hablar'
     },
     {
       id:'general', nombre:'General', version:'1', activo:true,
@@ -447,6 +564,7 @@
     '.chx-q.sug:not(.on){border-color:var(--cx,#8b1e5a)}.chx-q.sug:not(.on):before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cx,#8b1e5a);flex:0 0 auto}',
     '.chx-sel{position:relative}.chx-sel select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:38px!important;background:#fff}.chx-sel:after{content:"⌄";position:absolute;right:14px;top:50%;transform:translateY(-62%);color:#6b7280;font-size:16px;pointer-events:none}',
     '.chx-durotro{margin-top:8px}',
+    '.chx-vertodas{display:block;margin:8px 0 2px;font-size:12.5px}',
     '.chx-esps{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:700px){.chx-esps{grid-template-columns:1fr}}',
     '.chx-esp{border:1px solid #e5e7eb;border-radius:14px;padding:10px 12px;background:#fff;transition:.2s}.chx-esp.on{border-color:var(--cx,#8b1e5a);box-shadow:0 0 0 3px #8b1e5a1a;background:#fffafc}',
     '.chx-esp-c{display:flex;align-items:center;gap:10px}.chx-esp-c>div{flex:1;min-width:0}.chx-esp-c b{display:block;font-size:13.5px}.chx-esp-c small{display:block;color:#6b7280;font-size:11.5px}',
@@ -1076,7 +1194,13 @@
     var D = datos(), b = D.b, pl = D.plantilla;
     var servicios = serviciosDe(D.medico);
     if(!txt(b.servicio)) b.servicio = servicios[0] || '';
-    var tarjetas = plantillas().map(function(x){
+    var durOps = DURS.slice(); if(txt(pl.duracion) && durOps.indexOf(txt(pl.duracion)) < 0) durOps.unshift(txt(pl.duracion));
+    var srvN = norm(b.servicio || '');
+    var propiaSrv = function(x){ return [].concat(x.servicios || x.servicio || []).some(function(y){ return norm(y) === srvN; }); };
+    var verTodas = !!state.verTodasPlantillas || !srvN;
+    var visibles = plantillas().filter(function(x){ return verTodas || x.id === 'general' || x.id === pl.id || propiaSrv(x); });
+    var ocultas = plantillas().length - visibles.length;
+    var tarjetas = visibles.map(function(x){
       var sub = [x.tipo || '', x.cie10 ? 'CIE-10 por defecto ' + cie10Visual(x.cie10) : (x.id === 'general' ? 'Para cualquier procedimiento' : '')].filter(Boolean).join(' · ');
       return '<button type="button" class="chx-pc' + (x.id === pl.id ? ' on' : '') + '" data-pl="' + esc(x.id) + '"><span class="chx-ic">' + (x.id === 'general' ? '📝' : (/terap/i.test(x.tipo) ? '✳️' : '🩺')) + '</span><b>' + esc(x.nombre) + '</b><span>' + esc(sub) + '</span></button>';
     }).join('');
@@ -1093,7 +1217,7 @@
       '<div class="chx-grid"><div>' +
         '<input type="hidden" id="chxPlantilla" value="' + esc(pl.id) + '">' +
         '<section class="chx-paso"><div class="chx-ph"><span class="chx-num ok">1</span><h4>Plantilla</h4><small>' + plantillas().length + ' disponibles</small></div>' +
-          '<div class="chx-plant">' + tarjetas + '</div>' +
+          '<div class="chx-plant">' + tarjetas + '</div>' + (ocultas > 0 ? '<button type="button" class="chx-link chx-vertodas" id="chxVerTodas">Ver las ' + plantillas().length + ' plantillas (' + ocultas + ' de otros servicios)</button>' : (state.verTodasPlantillas && srvN ? '<button type="button" class="chx-link chx-vertodas" id="chxVerTodas">Mostrar solo las de ' + esc(b.servicio) + '</button>' : '')) +
           '<div class="chx-fila"><div><label class="chx-l">Servicio</label>' + chips('servicio', servicios, b.servicio) + '</div>' +
           '<div><label class="chx-l">Tipo de atención</label>' + chips('tipo_atencion', ['Ambulatoria', 'Internación'], b.tipo_atencion || 'Ambulatoria') + '</div></div><div class="chx-srvnota" id="chxSrvNota">' + notaServicio(b.servicio) + '</div></section>' +
         '<section class="chx-paso"><div class="chx-ph"><span class="chx-num">2</span><h4>Diagnóstico (CIE-10)</h4><small>Marque los que salen en la hoja</small></div>' +
@@ -1102,7 +1226,7 @@
         '<section class="chx-paso"><div class="chx-ph"><span class="chx-num">3</span><h4>Procedimiento</h4></div>' +
           '<div><label class="chx-l" for="chxProc">Procedimiento recomendado</label><input id="chxProc" class="chx-in" value="' + esc(b.procedimiento) + '" placeholder="Ej.: Láser CO₂ vaginal"></div>' +
           '<div class="chx-fila"><div><label class="chx-l">Tipo</label>' + chips('tipo', ['Diagnóstico', 'Terapéutico', 'Ambos'], b.tipo) + interruptor('tipo') + '</div>' +
-          '<div><label class="chx-l" for="chxDurSel">Duración estimada</label><div class="chx-sel"><select id="chxDurSel" class="chx-in">' + DURS.concat(['Otro…']).map(function(x){ var c = x === 'Otro…' ? (DURS.indexOf(txt(b.duracion)) < 0 && txt(b.duracion)) : txt(b.duracion) === x; return '<option' + (c ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div><input id="chxDuracion" class="chx-in chx-durotro" value="' + esc(b.duracion) + '" placeholder="Escriba la duración"' + (DURS.indexOf(txt(b.duracion)) >= 0 || !txt(b.duracion) ? ' style="display:none"' : '') + '>' + interruptor('duracion') + '</div></div>' +
+          '<div><label class="chx-l" for="chxDurSel">Duración estimada</label><div class="chx-sel"><select id="chxDurSel" class="chx-in">' + (txt(b.duracion) ? [] : ['']).concat(durOps, ['Otro…']).map(function(x){ if(x === '') return '<option value="" selected>Elegir duración…</option>'; var c = x === 'Otro…' ? (durOps.indexOf(txt(b.duracion)) < 0 && txt(b.duracion)) : txt(b.duracion) === x; return '<option' + (c ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div><input id="chxDuracion" class="chx-in chx-durotro" value="' + esc(b.duracion) + '" placeholder="Escriba la duración"' + (durOps.indexOf(txt(b.duracion)) >= 0 || !txt(b.duracion) ? ' style="display:none"' : '') + '>' + interruptor('duracion') + '</div></div>' +
           '<div class="chx-fila"><div><label class="chx-l" for="chxRec">Recomendaciones N.° (copia entregada)</label><input id="chxRec" class="chx-in" value="' + esc(txt(b.recomendacion) || D.recomendacion) + '" placeholder="Si se entregó copia">' + interruptor('recomendacion') + '</div>' +
           '<div><label class="chx-l" for="chxTestigo">Testigo (si firma)</label><input id="chxTestigo" class="chx-in" value="' + esc(b.testigo) + '" placeholder="Nombre y C.I.">' + interruptor('testigo', 'Nombre impreso en la hoja', 'Línea en blanco') + '</div></div></section>' +
         seccionEspecial() +
@@ -1230,10 +1354,11 @@
         Array.prototype.forEach.call(g.children, function(c){ c.classList.toggle('on', c === bt); });
         alCambiar();
         aviso('✓ En la hoja: ' + ({tipo: 'Tipo', tipo_atencion: 'Atención', servicio: 'Servicio'}[gr] || gr) + ' ' + val, 'ok');
-        if(gr === 'servicio'){ var sn = $('chxSrvNota'); if(sn) sn.innerHTML = notaServicio(val); }
+        if(gr === 'servicio'){ state.verTodasPlantillas = false; leerFormulario(); pintarFormulario(); return; }
       });
     });
     enlazarRapidas(raiz); raiz.addEventListener('chx-cambio', function(){ alCambiar(); });
+    var vt = $('chxVerTodas'); if(vt) vt.onclick = function(){ leerFormulario(); state.verTodasPlantillas = !state.verTodasPlantillas; pintarFormulario(); };
     var ds = $('chxDurSel'); if(ds) ds.onchange = function(){ var inp = $('chxDuracion'); if(ds.value === 'Otro…'){ inp.style.display = ''; inp.value = DURS.indexOf(inp.value) >= 0 ? '' : inp.value; inp.focus(); } else { inp.style.display = 'none'; inp.value = ds.value; } alCambiar(); };
     Array.prototype.forEach.call(raiz.querySelectorAll('[data-qd]'), function(bt){ bt.onclick = function(){ var inp = $('chxDuracion'); if(!inp) return; if(bt.getAttribute('data-qd') === '?'){ inp.focus(); inp.select(); return; } inp.value = bt.getAttribute('data-qd'); Array.prototype.forEach.call(raiz.querySelectorAll('[data-qd]'), function(x){ x.classList.toggle('on', x === bt); }); alCambiar(); }; });
     Array.prototype.forEach.call(raiz.querySelectorAll('[data-dx]'), function(bt){
