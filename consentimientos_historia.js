@@ -38,7 +38,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.18.0';
+  var VERSION = '1.19.0';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -419,7 +419,7 @@
     '.chx-esp-fl{font-size:18px;color:#9ca3af;transition:.2s}.chx-espd[open] .chx-esp-fl{transform:rotate(180deg)}.chx-espd[open]>summary{margin-bottom:12px}',
     '.chx-qwrap{grid-column:1/-1}.chx-qwrap .chx-l small{font-weight:500;color:#9ca3af}',
     '.chx-qp,.chx-qd{display:flex;flex-wrap:wrap;gap:7px}.chx-qd{margin-top:8px}',
-    '.chx-q{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #e6d9e1;background:linear-gradient(#fff,#fbf7f9);color:#3f3f46;border-radius:999px;padding:7px 13px;font:600 13px/1.2 inherit;cursor:pointer;transition:all .15s;box-shadow:0 1px 2px rgba(0,0,0,.04)}',
+    '.chx-q{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #c9b3c0;background:#fff;color:#1f2937;border-radius:999px;padding:7px 13px;font:600 13px/1.2 inherit;cursor:pointer;transition:all .15s;box-shadow:0 1px 2px rgba(0,0,0,.04)}',
     '.chx-q:hover{border-color:var(--cx,#8b1e5a);transform:translateY(-1px);box-shadow:0 4px 10px rgba(139,30,90,.12)}',
     '.chx-q i{font-style:normal;display:none;width:16px;height:16px;border-radius:50%;background:#fff;color:var(--cx,#8b1e5a);font-size:11px;font-weight:900;align-items:center;justify-content:center}',
     '.chx-q.on{background:linear-gradient(135deg,var(--cx,#8b1e5a),#b03a7c);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(139,30,90,.28)}.chx-q.on i{display:inline-flex}',
@@ -430,14 +430,20 @@
     '.chx-ficha{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1.5px dashed var(--cx,#8b1e5a);background:#fdf6fa;color:var(--cx,#8b1e5a);border-radius:12px;padding:9px 12px;font:800 13px inherit;cursor:pointer;text-align:left}.chx-ficha small{color:#6b7280;font-weight:600}',
     '.chx-srvnota{margin-top:8px;font-size:12.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:7px 11px}.chx-srvnota:empty{display:none}',
     '@media(max-width:560px){.chx-esp-f{grid-template-columns:1fr!important}.chx-q{padding:9px 14px;font-size:13.5px}}',
-    '.chx-esp-f{align-items:start;gap:12px 12px!important}.chx-esp-f .chx-l{min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chx-full{grid-column:1/-1}',
+    '.chx-esp-f{align-items:start;gap:10px 12px!important}.chx-esp-f .chx-l{min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chx-full{grid-column:1/-1}',
     '.chx-qp,.chx-qd{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px!important}',
-    '[data-qn="d_apoyos"] .chx-qp{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}',
-    '.chx-qmini{grid-column:auto!important}.chx-qmini .chx-qp{grid-template-columns:1fr 1fr}',
-    '.chx-q{justify-content:center;height:40px;width:100%;box-sizing:border-box;padding:0 10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px!important}',
+    '[data-qn="d_apoyos"] .chx-qp{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}',
+    '.chx-qmini{grid-column:auto!important}.chx-qmini .chx-qp{grid-template-columns:1fr 1fr}[data-qn="d_asistido"] .chx-qp{grid-template-columns:1fr 1fr}',
+    '.chx-q{justify-content:center;height:34px;width:100%;box-sizing:border-box;padding:0 10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px!important}',
     '.chx-qd{grid-template-columns:repeat(5,1fr)}@media(max-width:560px){.chx-qd{grid-template-columns:repeat(3,1fr)}}',
-    '.chx-esps{align-items:stretch}.chx-esp:last-child{grid-column:1/-1}',
+    '.chx-esps{align-items:start}.chx-esp:last-child{grid-column:1/-1}',
     '.chx-esp-c{min-height:48px}.chx-ficha{min-height:56px;justify-content:center}',
+    '.chx-esp-t{cursor:pointer;user-select:none}.chx-esp-ch{display:inline-block;color:#9ca3af;font-size:13px;transition:transform .2s;margin-left:4px}.chx-esp.abierta .chx-esp-ch{transform:rotate(180deg)}',
+    '.chx-esp:not(.abierta).on .chx-esp-c small{color:var(--cx,#8b1e5a);font-weight:700}',
+    '.chx-qay{font-size:11.5px;color:#6b7280;margin:-2px 0 6px}.chx-qay:empty{display:none}',
+    '.chx-q.sug:not(.on){border-color:var(--cx,#8b1e5a)}.chx-q.sug:not(.on):before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cx,#8b1e5a);flex:0 0 auto}',
+    '.chx-sel{position:relative}.chx-sel select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:38px!important;background:#fff}.chx-sel:after{content:"⌄";position:absolute;right:14px;top:50%;transform:translateY(-62%);color:#6b7280;font-size:16px;pointer-events:none}',
+    '.chx-durotro{margin-top:8px}',
     '.chx-esps{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:700px){.chx-esps{grid-template-columns:1fr}}',
     '.chx-esp{border:1px solid #e5e7eb;border-radius:14px;padding:10px 12px;background:#fff;transition:.2s}.chx-esp.on{border-color:var(--cx,#8b1e5a);box-shadow:0 0 0 3px #8b1e5a1a;background:#fffafc}',
     '.chx-esp-c{display:flex;align-items:center;gap:10px}.chx-esp-c>div{flex:1;min-width:0}.chx-esp-c b{display:block;font-size:13.5px}.chx-esp-c small{display:block;color:#6b7280;font-size:11.5px}',
@@ -469,7 +475,7 @@
     var linea = function(tit, sub){ return '<div class="chx-fi"><div class="chx-espacio" style="height:7mm"></div><div class="chx-r"></div><b>' + tit + '</b>' + sub + '</div>'; };
     var opc = [];
     if(on('representante')) opc.push(linea('Representante legal', esc([e.r_nombre, e.r_ci ? 'C.I. ' + e.r_ci : 'C.I. ________', e.r_par ? 'Parentesco: ' + e.r_par : 'Parentesco: ______', e.r_tel ? 'Tel. ' + e.r_tel : ''].filter(Boolean).join(' · '))));
-    if(on('discapacidad')) opc.push(linea('Persona de apoyo', esc(e.d_persona || 'Nombre y C.I.')));
+    if(on('discapacidad') && (/apoyo/i.test(e.d_asistido || '') || txt(e.d_persona))) opc.push(linea('Persona de apoyo', esc(e.d_persona || 'Nombre y C.I.')));
     if(on('testigo') || testigoNota) opc.push(linea('Testigo' + (testigoNota ? '' : ''), (on('testigo') && txt(b.testigo)) ? esc(b.testigo) : 'Nombre y C.I.' + (testigoNota ? ' · ' + esc(testigoNota) : '')));
     var huella = on('huella') ? '<div class="chx-caj"><span>Huella</span></div>' : '';
     return (opc.length ? '<div class="chx-opc' + (opc.length > 2 ? ' n3' : '') + '">' + opc.join('') + '</div>' : '') +
@@ -503,9 +509,9 @@
       '</div></div>';
     if(encendido(b, 'discapacidad')){ var e = b.esp || {};
       h += '<div class="chx-blk chx-caja"><h4>Apoyos por discapacidad (AM 00006-2026)</h4><div class="chx-g">' +
-        '<div class="chx-w2"><span>Tipo o presunción:</span> <b>' + esc(e.d_tipo || '________') + '</b></div><div><span>Porcentaje:</span> <b>' + esc(e.d_pct ? (/^\d+$/.test(e.d_pct) ? e.d_pct + ' %' : e.d_pct) : '—') + '</b></div>' +
-        '<div class="chx-w"><span>Apoyos y ajustes utilizados:</span> <b>' + esc(e.d_apoyos || '________________') + '</b></div>' +
-        '<div class="chx-w2"><span>Persona de apoyo:</span> <b>' + esc(e.d_persona || '—') + '</b></div><div><span>Consentimiento asistido:</span> <b>' + esc(e.d_asistido || '☐ Sí ☐ No') + '</b></div>' +
+        '<div class="chx-w2"><span>Tipo o presunción:</span> <b>' + esc(e.d_tipo || '________') + '</b></div><div><span>Porcentaje:</span> <b>' + esc(e.d_pct ? (/^\d+$/.test(e.d_pct) ? e.d_pct + ' %' : e.d_pct) : 'No calificada') + '</b></div>' +
+        '<div class="chx-w"><span>Apoyos y ajustes utilizados:</span> <b>' + esc(e.d_apoyos || 'No aplica') + '</b></div>' +
+        '<div class="chx-w2"><span>Decide:</span> <b>' + esc(e.d_asistido ? (/apoyo/i.test(e.d_asistido) ? 'La paciente, con persona de apoyo (consentimiento asistido)' : 'La paciente, por sí sola') : '☐ Ella sola ☐ Con persona de apoyo') + '</b></div><div><span>Persona de apoyo:</span> <b>' + esc(e.d_persona || 'No aplica') + '</b></div>' +
         '</div></div>'; }
     h += '<div class="chx-blk chx-banda" data-sigue="1">B. Información del procedimiento</div>';
     h += item('Diagnóstico (CIE-10)') + '<p class="chx-blk chx-p">' + (dxSel.length ? dxSel.map(function(x){ return esc([x.codigo, x.descripcion].filter(Boolean).join(' · ')); }).join('; ') : '________________________________') + '</p>';
@@ -811,7 +817,7 @@
     '#hc_consentimientos .chx-vacio{color:#6b7280;font-size:13px;padding:8px 2px}',
     '#hc_consentimientos .chx-card{background:#fff;border:1px solid var(--cxb);border-radius:18px;padding:16px 18px}',
     '#hc_consentimientos .chx-alerta{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:12px;padding:10px 12px;font-weight:600}',
-    '#hc_consentimientos .chx-prev{margin-top:12px;background:#eef0f3;border-radius:14px;padding:12px 0;display:none;flex-direction:column;align-items:center;gap:10px;overflow:hidden}',
+    '#hc_consentimientos .chx-prev{min-width:0;max-width:100%;box-sizing:border-box;margin-top:12px;background:#eef0f3;border-radius:14px;padding:12px 0;display:none;flex-direction:column;align-items:center;gap:10px;overflow:hidden}',
     '#hc_consentimientos .chx-prev .chx-hoja{box-sizing:content-box;padding:12mm 15mm;box-shadow:0 6px 20px rgba(15,23,42,.18);transform-origin:top center;flex:0 0 auto}',
     '#hc_consentimientos .chx-a{color:#8b1e5a;font-weight:700;text-decoration:none;font-size:12.5px}',
     '.chx-modal{position:fixed;inset:0;z-index:2147482000;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px}',
@@ -836,11 +842,26 @@
   function encendido(b, k){ var m = b.mostrar || {}; return APAGADOS.indexOf(k) >= 0 ? !!m[k] : m[k] !== false; }
 
   function campoEsp(id, et, ph){ var b = borrador(); b.esp = b.esp || {}; return '<div><label class="chx-l" for="chxE_' + id + '">' + esc(et) + '</label><input id="chxE_' + id + '" class="chx-in" data-esp="' + id + '" value="' + esc(b.esp[id] || '') + '" placeholder="' + esc(ph || '') + '"></div>'; }
+  function resumenEsp(k){
+    var e = borrador().esp || {};
+    if(k === 'discapacidad') return [e.d_tipo, e.d_pct ? (/^\d+$/.test(e.d_pct) ? e.d_pct + ' %' : e.d_pct) : '', e.d_asistido].filter(Boolean).join(' · ');
+    if(k === 'representante') return [e.r_nombre, e.r_par].filter(Boolean).join(' · ');
+    return '';
+  }
+  function abrirEsp(raiz, k){
+    state.espAbierta = k || '';
+    Array.prototype.forEach.call(raiz.querySelectorAll('[data-esp-k]'), function(t){
+      var kk = t.getAttribute('data-esp-k'), f = t.querySelector('[data-para]'), ab = !!f && kk === state.espAbierta && t.classList.contains('on');
+      t.classList.toggle('abierta', ab); if(f) f.style.display = ab ? 'grid' : 'none';
+      var r = t.querySelector('[data-resumen]'); if(r && f){ var x = resumenEsp(kk); if(t.classList.contains('on') && x) r.textContent = x; }
+    });
+  }
   function tarjetaEsp(k, ic, tit, desc, campos){
     var b = borrador(), on = encendido(b, k);
-    return '<div class="chx-esp' + (on ? ' on' : '') + '"><div class="chx-esp-c"><span class="chx-esp-ic">' + ic + '</span><div><b>' + esc(tit) + '</b><small>' + esc(desc) + '</small></div>' +
+    var ab = campos && on && state.espAbierta === k;
+    return '<div class="chx-esp' + (on ? ' on' : '') + (ab ? ' abierta' : '') + '" data-esp-k="' + k + '"><div class="chx-esp-c"><span class="chx-esp-ic">' + ic + '</span><div' + (campos ? ' class="chx-esp-t" role="button" tabindex="0"' : '') + '><b>' + esc(tit) + (campos ? ' <span class="chx-esp-ch">⌄</span>' : '') + '</b><small data-resumen="' + k + '">' + esc(on && campos ? (resumenEsp(k) || desc) : desc) + '</small></div>' +
       '<button type="button" class="chx-sw' + (on ? '' : ' off') + '" data-sw="' + k + '" data-t="Aplica|No aplica" aria-pressed="' + on + '"><span class="chx-tog"></span><span>' + (on ? 'Aplica' : 'No aplica') + '</span></button></div>' +
-      (campos ? '<div class="chx-esp-f" data-para="' + k + '" style="display:' + (on ? 'grid' : 'none') + '">' + campos + '</div>' : '') + '</div>';
+      (campos ? '<div class="chx-esp-f" data-para="' + k + '" style="display:' + (ab ? 'grid' : 'none') + '">' + campos + '</div>' : '') + '</div>';
   }
   /* Si la paciente ya tuvo un consentimiento con discapacidad, se enciende solo (la ficha aún no guarda ese dato). */
   function aplicarPrevio(){
@@ -860,16 +881,22 @@
   }
   var RAPIDAS = {
     d_tipo: {multi: true, otro: true, l: ['Física', 'Auditiva', 'Visual', 'Intelectual', 'Psicosocial', 'Del lenguaje', 'Múltiple']},
-    d_apoyos: {multi: true, otro: true, l: ['Intérprete de lengua de señas', 'Lectura en voz alta', 'Letra grande', 'Lenguaje sencillo', 'Más tiempo para explicar', 'Acompañante de confianza', 'Dibujos o pictogramas']},
-    d_asistido: {multi: false, otro: false, l: ['Sí', 'No']},
+    d_apoyos: {multi: true, otro: true, l: ['Acompañante', 'Ayuda al moverse', 'Intérprete de señas', 'Explicación escrita', 'Lectura en voz alta', 'Letra grande', 'Lenguaje sencillo', 'Más tiempo', 'Dibujos']},
+    d_asistido: {multi: false, otro: false, l: ['Ella sola', 'Con apoyo']},
+    d_pct: {multi: false, otro: true, l: ['30 %', '40 %', '50 %', '65 %', '75 %', '85 %', 'Sin carné']},
     r_par: {multi: false, otro: true, l: ['Madre', 'Padre', 'Esposo/a', 'Hijo/a', 'Hermano/a', 'Curador/a', 'Tutor/a']}
   };
+  var SUGERIDOS = {'Física': ['Acompañante', 'Ayuda al moverse'], 'Auditiva': ['Intérprete de señas', 'Explicación escrita'], 'Visual': ['Lectura en voz alta', 'Letra grande'],
+    'Intelectual': ['Lenguaje sencillo', 'Más tiempo', 'Dibujos'], 'Psicosocial': ['Lenguaje sencillo', 'Más tiempo'], 'Del lenguaje': ['Explicación escrita', 'Dibujos', 'Más tiempo']};
+  var AYUDA = {'Acompañante': 'Una persona de su confianza estuvo presente', 'Ayuda al moverse': 'Se le ayudó a llegar, sentarse o subir a la camilla', 'Intérprete de señas': 'Se explicó con intérprete de lengua de señas', 'Explicación escrita': 'Se le dio la explicación escrita para leer', 'Lectura en voz alta': 'Se le leyó el documento completo', 'Letra grande': 'Documento impreso con letra grande', 'Lenguaje sencillo': 'Se explicó con palabras simples, sin términos médicos', 'Más tiempo': 'Explicación más larga y pausada', 'Dibujos': 'Se usaron dibujos o pictogramas para explicar'};
+  function sugeridos(){ var t = valoresEsp('d_tipo'), l = []; t.forEach(function(x){ (SUGERIDOS[x] || []).forEach(function(y){ if(l.indexOf(y) < 0) l.push(y); }); }); return l; }
   function valoresEsp(id){ var b = borrador(); return txt((b.esp || {})[id]).split(/\s*;\s*/).filter(Boolean); }
-  function rapidas(id, etiqueta){
-    var c = RAPIDAS[id], sel = valoresEsp(id);
+  function rapidas(id, etiqueta, ayuda){
+    var c = RAPIDAS[id], sel = valoresEsp(id), sug = id === 'd_apoyos' ? sugeridos() : [];
     var lista = c.l.slice(); sel.forEach(function(v){ if(lista.indexOf(v) < 0) lista.push(v); });
-    return '<div class="chx-qwrap' + (c.l.length <= 2 ? ' chx-qmini' : '') + '" data-qn="' + id + '"><label class="chx-l">' + esc(etiqueta) + (c.multi ? ' <small>· puede marcar varios</small>' : '') + '</label><div class="chx-qp" data-qp="' + id + '" data-multi="' + (c.multi ? 1 : 0) + '">' +
-      lista.map(function(v){ var on = sel.indexOf(v) >= 0; return '<button type="button" class="chx-q' + (on ? ' on' : '') + '" data-v="' + esc(v) + '"><i>' + (on ? '✓' : '') + '</i>' + esc(v) + '</button>'; }).join('') +
+    if(sug.length) lista = sug.filter(function(v){ return lista.indexOf(v) >= 0; }).concat(lista.filter(function(v){ return sug.indexOf(v) < 0; }));
+    return '<div class="chx-qwrap' + (id !== 'd_asistido' && c.l.length <= 2 && c.l.every(function(x){ return x.length < 12; }) ? ' chx-qmini' : '') + '" data-qn="' + id + '"><label class="chx-l">' + esc(etiqueta) + (c.multi ? ' <small>· puede marcar varios</small>' : '') + '</label>' + (ayuda ? '<div class="chx-qay">' + esc(ayuda) + '</div>' : '') + '<div class="chx-qp" data-qp="' + id + '" data-multi="' + (c.multi ? 1 : 0) + '">' +
+      lista.map(function(v){ var on = sel.indexOf(v) >= 0, sg = sug.indexOf(v) >= 0; return '<button type="button" class="chx-q' + (on ? ' on' : '') + (sg ? ' sug' : '') + '" data-v="' + esc(v) + '"' + (AYUDA[v] ? ' title="' + esc(AYUDA[v]) + '"' : '') + '><i>' + (on ? '✓' : '') + '</i>' + esc(v) + '</button>'; }).join('') +
       (c.otro ? '<button type="button" class="chx-q chx-q-mas" data-otro="1">+ Otro</button>' : '') + '</div>' +
       (c.otro ? '<div class="chx-qo" data-qo="' + id + '"><input class="chx-in" placeholder="Escriba y presione Agregar" maxlength="80"><button type="button" class="chx-qo-b">Agregar</button></div>' : '') + '</div>';
   }
@@ -881,12 +908,24 @@
     var ficha = D.paciente.contacto ? '<button type="button" class="chx-ficha" id="chxUsarFicha">↧ Usar contacto de la ficha <small>' + esc(D.paciente.contacto) + (D.paciente.telContacto ? ' · ' + esc(D.paciente.telContacto) : '') + '</small></button>' : '<div class="chx-nota" style="margin:0">La ficha no tiene contacto de emergencia.</div>';
     return '<details class="chx-paso chx-espd"' + (n ? ' open' : '') + '><summary><span class="chx-num">★</span><span class="chx-esp-s"><b>¿Caso especial?</b><small>Discapacidad · Representante · No sabe firmar</small></span>' +
       '<span class="chx-esp-n' + (n ? ' on' : '') + '">' + (n ? n + ' activo' + (n > 1 ? 's' : '') : 'Ninguno') + '</span><span class="chx-esp-fl">⌄</span></summary><div class="chx-esps">' +
-      tarjetaEsp('discapacidad', '♿', 'Paciente con discapacidad', auto, rapidas('d_tipo', 'Tipo o presunción') + rapidas('d_apoyos', 'Apoyos y ajustes utilizados') + campoNum('d_pct', 'Porcentaje calificado', 'Ej.: 45', '%', 3) + rapidas('d_asistido', 'Consentimiento asistido') + '<div class="chx-full">' + campoEsp('d_persona', 'Persona de apoyo (nombre y C.I.)', 'Opcional') + '</div>') +
+      tarjetaEsp('discapacidad', '♿', 'Paciente con discapacidad', auto, rapidas('d_tipo', 'Tipo o presunción') + rapidas('d_apoyos', 'Apoyos y ajustes utilizados', 'Lo que se hizo para que entienda · ● sugerido') + rapidas('d_pct', 'Porcentaje (carné)') + rapidas('d_asistido', '¿Quién decide?', '') + '<div class="chx-full chx-dper"' + (/apoyo/i.test((borrador().esp || {}).d_asistido || '') ? '' : ' style="display:none"') + '>' + campoEsp('d_persona', 'Persona de apoyo (nombre y C.I.)', 'Quien le ayuda a entender') + '</div>') +
       tarjetaEsp('representante', '👤', 'Firma un representante', 'Cuando la paciente no puede decidir', ficha + '<div class="chx-full">' + campoEsp('r_nombre', 'Nombre del representante', 'Nombres y apellidos') + '</div>' + campoNum('r_ci', 'C.I.', '10 dígitos', '', 10) + campoNum('r_tel', 'Teléfono', 'Ej.: 0991234567', '', 10) + rapidas('r_par', 'Parentesco')) +
       tarjetaEsp('huella', '☝', 'No sabe firmar', 'Agrega el cuadro de huella digital', '') +
     '</div></details>';
   }
+  function ordenarApoyos(raiz){
+    var g = raiz.querySelector('[data-qp="d_apoyos"]'); if(!g) return;
+    var sug = sugeridos(), mas = g.querySelector('[data-otro]');
+    var bts = Array.prototype.slice.call(g.querySelectorAll('.chx-q[data-v]'));
+    bts.sort(function(a, b){ var ia = sug.indexOf(a.getAttribute('data-v')), ib = sug.indexOf(b.getAttribute('data-v')); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+    bts.forEach(function(x){ x.classList.toggle('sug', sug.indexOf(x.getAttribute('data-v')) >= 0); g.insertBefore(x, mas); });
+  }
   function enlazarRapidas(raiz){
+    Array.prototype.forEach.call(raiz.querySelectorAll('.chx-esp-t'), function(t){
+      var k = t.closest('[data-esp-k]').getAttribute('data-esp-k');
+      var fn = function(){ var c = t.closest('[data-esp-k]'); if(!c.classList.contains('on')) return; abrirEsp(raiz, state.espAbierta === k ? '' : k); };
+      t.onclick = fn; t.onkeydown = function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fn(); } };
+    });
     var b = function(){ var x = borrador(); x.esp = x.esp || {}; return x; };
     Array.prototype.forEach.call(raiz.querySelectorAll('[data-qp]'), function(g){
       var id = g.getAttribute('data-qp'), multi = g.getAttribute('data-multi') === '1';
@@ -897,6 +936,9 @@
         if(multi){ if(k >= 0 && !forzar) sel.splice(k, 1); else if(k < 0) sel.push(v); }
         else sel = (k >= 0 && !forzar) ? [] : [v];
         b().esp[id] = sel.join('; '); pintar(); g.dispatchEvent(new Event('chx-cambio', {bubbles: true}));
+        if(id === 'd_tipo') ordenarApoyos(raiz);
+        if(id === 'd_asistido'){ var dp = raiz.querySelector('.chx-dper'); if(dp) dp.style.display = /apoyo/i.test(b().esp[id]) ? '' : 'none'; }
+        var rs = raiz.querySelector('[data-resumen="' + (/^r_/.test(id) ? 'representante' : 'discapacidad') + '"]'); if(rs){ var x = resumenEsp(/^r_/.test(id) ? 'representante' : 'discapacidad'); if(x) rs.textContent = x; }
       };
       g.addEventListener('click', function(e){
         var c = e.target.closest('.chx-q'); if(!c) return;
@@ -924,6 +966,7 @@
         if(er){ er.textContent = (id === 'r_ci' && v && v.length !== 10) ? 'La cédula tiene 10 dígitos (' + v.length + ' escritos).' : (id === 'r_tel' && v && v.length < 9 ? 'Teléfono incompleto.' : (id === 'd_pct' && Number(v) > 100 ? 'Máximo 100 %.' : '')); }
       });
     });
+    Array.prototype.forEach.call(raiz.querySelectorAll('#chxE_r_nombre'), function(x){ x.addEventListener('input', function(){ borrador().esp = borrador().esp || {}; borrador().esp.r_nombre = x.value; var rs = raiz.querySelector('[data-resumen="representante"]'); if(rs) rs.textContent = resumenEsp('representante') || 'Cuando la paciente no puede decidir'; }); });
     var fb = raiz.querySelector('#chxUsarFicha');
     if(fb) fb.onclick = function(){
       var P = datos().paciente, n = raiz.querySelector('#chxE_r_nombre'), t = raiz.querySelector('#chxE_r_tel');
@@ -1008,6 +1051,7 @@
     pintarFormulario();
   }
 
+  var DURS = ['15 minutos', '20–30 minutos', '45 minutos', '1 hora', '2 horas'];
   function notaServicio(srv){
     if(!txt(srv)) return '';
     var hay = plantillas().some(function(p){ return p.id !== 'general' && [].concat(p.servicios || p.servicio || []).some(function(x){ return norm(x) === norm(srv); }); });
@@ -1052,7 +1096,7 @@
         '<section class="chx-paso"><div class="chx-ph"><span class="chx-num">3</span><h4>Procedimiento</h4></div>' +
           '<div><label class="chx-l" for="chxProc">Procedimiento recomendado</label><input id="chxProc" class="chx-in" value="' + esc(b.procedimiento) + '" placeholder="Ej.: Láser CO₂ vaginal"></div>' +
           '<div class="chx-fila"><div><label class="chx-l">Tipo</label>' + chips('tipo', ['Diagnóstico', 'Terapéutico', 'Ambos'], b.tipo) + interruptor('tipo') + '</div>' +
-          '<div><label class="chx-l" for="chxDuracion">Duración estimada</label><input id="chxDuracion" class="chx-in" value="' + esc(b.duracion) + '" placeholder="Ej.: 30 minutos"><div class="chx-qd">' + ['15 minutos', '20–30 minutos', '45 minutos', '1 hora'].map(function(x){ return '<button type="button" class="chx-q' + (txt(b.duracion) === x ? ' on' : '') + '" data-qd="' + x + '"><i></i>' + x + '</button>'; }).join('') + '<button type="button" class="chx-q chx-q-mas" data-qd="?">+ Otro</button></div>' + interruptor('duracion') + '</div></div>' +
+          '<div><label class="chx-l" for="chxDurSel">Duración estimada</label><div class="chx-sel"><select id="chxDurSel" class="chx-in">' + DURS.concat(['Otro…']).map(function(x){ var c = x === 'Otro…' ? (DURS.indexOf(txt(b.duracion)) < 0 && txt(b.duracion)) : txt(b.duracion) === x; return '<option' + (c ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div><input id="chxDuracion" class="chx-in chx-durotro" value="' + esc(b.duracion) + '" placeholder="Escriba la duración"' + (DURS.indexOf(txt(b.duracion)) >= 0 || !txt(b.duracion) ? ' style="display:none"' : '') + '>' + interruptor('duracion') + '</div></div>' +
           '<div class="chx-fila"><div><label class="chx-l" for="chxRec">Recomendaciones N.° (copia entregada)</label><input id="chxRec" class="chx-in" value="' + esc(txt(b.recomendacion) || D.recomendacion) + '" placeholder="Si se entregó copia">' + interruptor('recomendacion') + '</div>' +
           '<div><label class="chx-l" for="chxTestigo">Testigo (si firma)</label><input id="chxTestigo" class="chx-in" value="' + esc(b.testigo) + '" placeholder="Nombre y C.I.">' + interruptor('testigo', 'Nombre impreso en la hoja', 'Línea en blanco') + '</div></div></section>' +
         seccionEspecial() +
@@ -1184,6 +1228,7 @@
       });
     });
     enlazarRapidas(raiz); raiz.addEventListener('chx-cambio', function(){ alCambiar(); });
+    var ds = $('chxDurSel'); if(ds) ds.onchange = function(){ var inp = $('chxDuracion'); if(ds.value === 'Otro…'){ inp.style.display = ''; inp.value = DURS.indexOf(inp.value) >= 0 ? '' : inp.value; inp.focus(); } else { inp.style.display = 'none'; inp.value = ds.value; } alCambiar(); };
     Array.prototype.forEach.call(raiz.querySelectorAll('[data-qd]'), function(bt){ bt.onclick = function(){ var inp = $('chxDuracion'); if(!inp) return; if(bt.getAttribute('data-qd') === '?'){ inp.focus(); inp.select(); return; } inp.value = bt.getAttribute('data-qd'); Array.prototype.forEach.call(raiz.querySelectorAll('[data-qd]'), function(x){ x.classList.toggle('on', x === bt); }); alCambiar(); }; });
     Array.prototype.forEach.call(raiz.querySelectorAll('[data-dx]'), function(bt){
       bt.onclick = function(){
@@ -1201,7 +1246,8 @@
         bt.classList.toggle('off', !on); bt.setAttribute('aria-pressed', on);
         var t = bt.getAttribute('data-t') ? bt.getAttribute('data-t').split('|') : null;
         bt.lastElementChild.textContent = t ? (on ? t[0] : t[1]) : (k === 'testigo' ? (on ? 'Nombre impreso en la hoja' : 'Línea en blanco') : (on ? 'Sale en la hoja' : 'No sale'));
-        var caja = raiz.querySelector('[data-para="' + k + '"]'); if(caja) caja.style.display = on ? 'grid' : 'none';
+        var tar0 = bt.closest('.chx-esp'); if(tar0) tar0.classList.toggle('on', on);
+        if(raiz.querySelector('[data-para="' + k + '"]')) abrirEsp(raiz, on ? k : (state.espAbierta === k ? '' : state.espAbierta));
         var tar = bt.closest('.chx-esp'); if(tar) tar.classList.toggle('on', on);
         var cnt = raiz.querySelector('.chx-esp-n'); if(cnt){ var nn = ['discapacidad', 'representante', 'huella'].filter(function(x){ return encendido(b, x); }).length; cnt.textContent = nn ? nn + ' activo' + (nn > 1 ? 's' : '') : 'Ninguno'; cnt.classList.toggle('on', !!nn); }
         alCambiar();
@@ -1210,8 +1256,9 @@
     Array.prototype.forEach.call(raiz.querySelectorAll('input:not([type=file]):not([type=hidden]), textarea'), function(e){ e.addEventListener('input', alCambiar); });
     Array.prototype.forEach.call(raiz.querySelectorAll('[data-amp]'), function(bt){ bt.onclick = function(){ ampliar(bt.getAttribute('data-amp'), bt.getAttribute('data-tit')); }; });
     $('chxEdit').onclick = function(){ var c = $('chxEditar'); var ab = c.style.display !== 'block'; c.style.display = ab ? 'block' : 'none'; this.textContent = ab ? '▲ Cerrar' : '✎ Ver y editar'; };
-    $('chxVer').onclick = function(){ var p = $('chxPrev'); if(p.style.display === 'flex'){ p.style.display = 'none'; p.innerHTML = ''; this.textContent = '👁 Vista previa'; return; } vistaPrevia(true); this.textContent = '✕ Cerrar vista previa'; };
-    $('chxImprimir').onclick = function(){ leerFormulario(); var D = datos(); var pag = paginar(D); state.ultimoDoc = {hojas: pag.hojas}; actualizarLado(); abrirImpresion(pag, D, true); };
+    var cerrarEsp = function(){ var d = raiz.querySelector('.chx-espd'); if(d) d.open = false; abrirEsp(raiz, ''); };
+    $('chxVer').onclick = function(){ cerrarEsp(); var p = $('chxPrev'); if(p.style.display === 'flex'){ p.style.display = 'none'; p.innerHTML = ''; this.textContent = '👁 Vista previa'; return; } vistaPrevia(true); this.textContent = '✕ Cerrar vista previa'; };
+    $('chxImprimir').onclick = function(){ cerrarEsp(); leerFormulario(); var D = datos(); var pag = paginar(D); state.ultimoDoc = {hojas: pag.hojas}; actualizarLado(); abrirImpresion(pag, D, true); };
     Array.prototype.forEach.call(raiz.querySelectorAll('.chx-op'), function(o){
       o.onclick = function(){ var r = o.getAttribute('data-r'); state.resultado = state.resultado === r ? '' : r; marcarResultado(); };
     });
@@ -1236,8 +1283,7 @@
     caja.style.display = 'flex';
     var s = Math.min(1, (caja.clientWidth - 16) / 794);
     Array.prototype.forEach.call(caja.querySelectorAll('.chx-hoja'), function(h){
-      h.style.transform = s < 1 ? 'scale(' + s + ')' : 'none';
-      h.style.marginBottom = s < 1 ? (-(h.offsetHeight) * (1 - s)) + 'px' : '0';
+      h.style.transform = 'none'; h.style.marginBottom = '0'; h.style.zoom = s < 1 ? s : '';
     });
     if(mover) caja.scrollIntoView({behavior:'smooth', block:'start'});
   }
