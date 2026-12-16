@@ -38,7 +38,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.16.0';
+  var VERSION = '1.17.0';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -293,7 +293,13 @@
       email: txt(c.email_clinica || c.correo_clinica || c.email || c.correo),
       web: txt(c.sitio_web_clinica || c.web_clinica || c.web),
       ruc: txt(c.ruc),
-      logo: urlLogo(c),
+      logo: c.enc_logo === 'no' ? '' : urlLogo(c),
+      logoTam: Math.min(80, Math.max(30, Number(c.enc_logo_tamano) || 46)),
+      extra: txt(c.enc_linea_extra),
+      formulario: txt(c.enc_codigo_formulario) || 'Formulario 024 · AM 5316',
+      versionDoc: txt(c.enc_version),
+      ocultar: txt(c.enc_ocultar).toLowerCase(),
+      pieExtra: txt(c.pie_texto_extra),
       color: /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#8b1e5a'
     };
   }
@@ -329,7 +335,8 @@
   }
   async function cargarLista(idAtencion){
     try{
-      return arr(await get('listarConsentimientos')).filter(function(x){ return txt(x.id_atencion) === idAtencion; }).sort(function(x, y){ return txt(y.creado_en || y.fecha_consentimiento).localeCompare(txt(x.creado_en || x.fecha_consentimiento)); });
+      var todos = arr(await get('listarConsentimientos')); state.todosCons = todos;
+      return todos.filter(function(x){ return txt(x.id_atencion) === idAtencion; }).sort(function(x, y){ return txt(y.creado_en || y.fecha_consentimiento).localeCompare(txt(x.creado_en || x.fecha_consentimiento)); });
     }catch(_e){ return null; }
   }
 
@@ -344,7 +351,7 @@
   }
   function nuevoBorrador(pl){
     var b = {plantilla: pl.id, procedimiento: txt(pl.procedimiento) || (pl.id === 'general' ? '' : txt(pl.nombre)), tipo: pl.tipo || 'Terapéutico', duracion: txt(pl.duracion), indicaciones: txt(pl.indicaciones), recomendacion: '', testigo: '', motivo: '', fecha: hoyISO(), hora: horaAhora(),
-      servicio: '', tipo_atencion: 'Ambulatoria', mostrar: {tipo: true, duracion: true, recomendacion: true, testigo: false}, dxOff: {}, dxOtro: ''};
+      servicio: '', tipo_atencion: 'Ambulatoria', mostrar: {tipo: true, duracion: true, recomendacion: true, testigo: false, huella: false, representante: false, discapacidad: false, grafico: false}, dxOff: {}, dxOtro: '', esp: {}};
     CAMPOS.forEach(function(c){ b[c.k] = txt(pl[c.k]); });
     return b;
   }
@@ -368,7 +375,7 @@
    * HOJA IMPRESA
    * ---------------------------------------------------------------------- */
   var CSS_DOC = [
-    '.chx-doc{--chx:#8b1e5a;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#1f2937;font-size:11.6px;line-height:1.62;-webkit-print-color-adjust:exact;print-color-adjust:exact}',
+    '.chx-doc{--chx:#8b1e5a;font-family:Cambria,Georgia,"Times New Roman",serif;color:#111827;font-size:12px;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}',
     '.chx-doc *{box-sizing:border-box}',
     '.chx-hoja{width:180mm;height:273mm;display:flex;flex-direction:column;background:#fff;overflow:hidden}',
     '.chx-cab{display:flex;align-items:center;gap:12px;padding-bottom:8px;margin-bottom:12px;flex:0 0 auto;position:relative}',
@@ -382,31 +389,45 @@
     '.chx-pie-1,.chx-pie-2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}',
     '.chx-pie-1 span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#374151;font-weight:600}',
     '.chx-pie-1 b{color:var(--chx);font-size:9px;white-space:nowrap}.chx-pie-2 span:last-child{text-align:right}',
-    '.chx-doc h1{font-size:15px;text-align:center;margin:2px 0 1px;letter-spacing:2.2px;color:#111827;font-weight:800}',
-    '.chx-doc h2{font-size:11.5px;text-align:center;margin:0 0 14px;color:var(--chx);letter-spacing:1px;font-weight:700}',
-    '.chx-caja{border:1px solid #f0dbe6;background:linear-gradient(180deg,#fdf8fb,#faf3f7);border-radius:12px;padding:10px 14px 9px;margin-bottom:14px}',
-    '.chx-caja h4{margin:0 0 6px;font-size:9.6px;color:var(--chx);letter-spacing:1.1px;font-weight:800;text-transform:uppercase}',
+    '.chx-doc h1{font-size:16px;text-align:center;margin:2px 0 1px;letter-spacing:2px;color:#111827;font-weight:700}',
+    '.chx-doc h2{font-size:12px;text-align:center;margin:0 0 12px;color:#111827;letter-spacing:1px;font-weight:700}',
+    '.chx-caja{border:1px solid #9ca3af;background:#fff;border-radius:4px;padding:8px 12px 7px;margin-bottom:12px}',
+    '.chx-caja h4{margin:0 0 5px;font-size:11px;color:#111827;letter-spacing:1.4px;font-weight:700;text-transform:uppercase}',
     '.chx-g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px 16px;font-size:11px}.chx-g .chx-w{grid-column:1/-1}.chx-g .chx-w2{grid-column:span 2}.chx-g span{color:#6b7280}.chx-g .chx-nw{white-space:nowrap}',
-    '.chx-h3{font-size:10.4px;margin:0 0 3px;color:var(--chx);letter-spacing:.9px;font-weight:800;text-transform:uppercase;padding-left:9px;border-left:3px solid var(--chx);line-height:1.35}',
-    '.chx-p{margin:0 0 11px;text-align:justify;hyphens:auto}',
+    '.chx-h3{font-size:11px;margin:0 0 3px;color:#111827;font-weight:700;text-transform:uppercase}',
+    '.chx-p{margin:0 0 9px;text-align:justify;hyphens:auto}',
     '.chx-linea{border-bottom:1px solid #b8bec8;height:20px;margin-bottom:4px}',
     '.chx-chk{list-style:none;padding:0 0 0 12px;margin:0 0 11px}.chx-chk li{margin:0 0 3px}.chx-chk li:before{content:"\\2610  ";font-size:12.5px;color:var(--chx)}',
-    '.chx-bl{border:1.2px solid var(--chx);border-radius:12px;padding:10px 15px 11px;margin:6px 0 9px}',
-    '.chx-bl h3{display:inline-block;margin:0 0 6px;color:#fff;background:var(--chx);border-radius:99px;padding:2px 12px;font-size:10.2px;letter-spacing:1px;font-weight:800}',
+    '.chx-bl{border:1px solid #111827;border-radius:4px;padding:9px 14px 10px;margin:6px 0 9px}',
+    '.chx-bl h3{display:block;margin:0 0 6px;color:#111827;background:none;padding:0;font-size:11.5px;letter-spacing:1.4px;font-weight:700;text-align:center;text-transform:uppercase}',
     '.chx-bl p{margin:0 0 6px;text-align:justify}',
-    '.chx-bl.chx-neg{border-color:#b45309}.chx-bl.chx-neg h3{background:#b45309}.chx-bl.chx-rev{border-color:#475569}.chx-bl.chx-rev h3{background:#475569}',
+    '.chx-bl.chx-neg,.chx-bl.chx-rev{border-color:#111827}',
     '.chx-opc-t{font-size:8.4px;color:#9ca3af;margin-top:6px;letter-spacing:.3px}',
     '.chx-opc{display:grid;grid-template-columns:1fr 1fr;gap:10px 22mm;margin:6px 0 2px}',
     '.chx-fi{text-align:center;font-size:9.6px;line-height:1.4;color:#374151}.chx-fi .chx-r{border-top:1px solid #111;margin-bottom:3px}.chx-fi b{display:block;font-size:10.4px;color:#111827}',
     '.chx-opc .chx-fi{font-size:8.8px;color:#6b7280}.chx-opc .chx-fi b{font-size:9.4px;color:#4b5563}.chx-opc .chx-fi .chx-r{border-top:1px dashed #c3c8d0}',
     '.chx-prin{display:grid;grid-template-columns:1fr 1fr;gap:22mm;margin-top:4px}',
     '.chx-espacio{height:14mm}',
-    '.chx-fotos{border:1px solid #f0dbe6;background:#fdf8fb;border-radius:10px;padding:5px 12px;margin:0 0 4px;font-size:10px;line-height:1.4}.chx-fotos b{color:var(--chx);font-size:9.4px;letter-spacing:.6px;text-transform:uppercase}',
+    '.chx-opc.n3{grid-template-columns:1fr 1fr 1fr;gap:10px 7mm}',
+    '.chx-fx{display:flex;align-items:flex-end;gap:6px}.chx-fx .chx-fi{flex:1}',
+    '.chx-caj{flex:0 0 18mm;height:19mm;border:1px dashed #9ca3af;border-radius:3px;display:flex;align-items:flex-end;justify-content:center;font-size:7.6px;color:#6b7280;padding-bottom:2px;box-sizing:border-box}',
+    '.chx-graf{height:42mm;border:1px dashed #9ca3af;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#6b7280;margin:2px 0 8px;text-align:center;padding:6px}.chx-graf img{max-height:100%;max-width:100%}',
+    '.chx-espd>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer}.chx-espd>summary::-webkit-details-marker{display:none}',
+    '.chx-esp-s{flex:1;min-width:0}.chx-esp-s b{display:block;font-size:15px}.chx-esp-s small{color:#6b7280;font-size:12px}',
+    '.chx-esp-n{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#f3f4f6;color:#6b7280;white-space:nowrap}.chx-esp-n.on{background:#fdf2f8;color:var(--chx)}',
+    '.chx-esp-fl{font-size:18px;color:#9ca3af;transition:.2s}.chx-espd[open] .chx-esp-fl{transform:rotate(180deg)}.chx-espd[open]>summary{margin-bottom:12px}',
+    '.chx-esps{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:700px){.chx-esps{grid-template-columns:1fr}}',
+    '.chx-esp{border:1px solid #e5e7eb;border-radius:14px;padding:10px 12px;background:#fff;transition:.2s}.chx-esp.on{border-color:var(--chx);box-shadow:0 0 0 3px #8b1e5a1a;background:#fffafc}',
+    '.chx-esp-c{display:flex;align-items:center;gap:10px}.chx-esp-c>div{flex:1;min-width:0}.chx-esp-c b{display:block;font-size:13.5px}.chx-esp-c small{display:block;color:#6b7280;font-size:11.5px}',
+    '.chx-esp-ic{width:34px;height:34px;border-radius:10px;background:#f3e8ee;display:flex;align-items:center;justify-content:center;font-size:17px}',
+    '.chx-esp-f{grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}',
+    '.chx-fotos{border:1px solid #9ca3af;background:#fff;border-radius:4px;padding:5px 12px;margin:0 0 4px;font-size:10.4px;line-height:1.4}.chx-fotos b{color:#111827;font-size:10px;letter-spacing:.8px;text-transform:uppercase}',
     '.chx-fotos ul{list-style:none;margin:3px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px 12px}.chx-fotos li:before{content:"\\2610  ";font-size:12px;color:var(--chx)}',
     '.chx-leg{font-size:8.4px;color:#9ca3af;text-align:center;margin-top:6px;line-height:1.45}',
     '.chx-pend{color:#9ca3af;font-weight:500}',
-    '.chx-banda{background:var(--chx);color:#fff;border-radius:8px;padding:4px 12px;font-size:10.6px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;margin:4px 0 10px}',
-    '.chx-intro{font-style:italic;color:#374151;border-left:0;margin-bottom:12px}'
+    '.chx-banda{color:#111827;border-top:1px solid #111827;border-bottom:1px solid #111827;padding:3px 0;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;text-align:center;margin:6px 0 10px}',
+    '.chx-rt{font-weight:700;color:#111827;letter-spacing:.2px}',
+    '.chx-intro{font-style:normal;color:#111827;margin-bottom:12px}'
   ].join('\n');
 
   function linea(n){ var h = ''; for(var i = 0; i < (n || 2); i++) h += '<div class="chx-blk chx-linea"></div>'; return h; }
@@ -422,13 +443,17 @@
     return '<div class="chx-blk chx-h3" data-sigue="1">' + esc(titulo) + '</div>' + cuerpo;
   }
   function firmas(D, testigoNota){
-    var p = D.paciente, m = D.medico;
-    return '' +
-      '<div class="chx-opc"><div class="chx-fi"><div class="chx-espacio" style="height:7mm"></div><div class="chx-r"></div><b>Testigo (si aplica)</b>' + ((D.b.mostrar && D.b.mostrar.testigo && txt(D.b.testigo)) ? esc(D.b.testigo) : 'Nombre y C.I.' + (testigoNota ? ' · ' + esc(testigoNota) : '')) + '</div>' +
-      '<div class="chx-fi"><div class="chx-espacio" style="height:7mm"></div><div class="chx-r"></div><b>Persona de apoyo (si aplica)</b>Nombre y C.I. · discapacidad</div></div>' +
+    var p = D.paciente, m = D.medico, b = D.b, e = b.esp || {}, on = function(k){ return encendido(b, k); };
+    var linea = function(tit, sub){ return '<div class="chx-fi"><div class="chx-espacio" style="height:7mm"></div><div class="chx-r"></div><b>' + tit + '</b>' + sub + '</div>'; };
+    var opc = [];
+    if(on('representante')) opc.push(linea('Representante legal', esc([e.r_nombre, e.r_ci ? 'C.I. ' + e.r_ci : 'C.I. ________', e.r_par ? 'Parentesco: ' + e.r_par : 'Parentesco: ______', e.r_tel ? 'Tel. ' + e.r_tel : ''].filter(Boolean).join(' · '))));
+    if(on('discapacidad')) opc.push(linea('Persona de apoyo', esc(e.d_persona || 'Nombre y C.I.')));
+    if(on('testigo') || testigoNota) opc.push(linea('Testigo' + (testigoNota ? '' : ''), (on('testigo') && txt(b.testigo)) ? esc(b.testigo) : 'Nombre y C.I.' + (testigoNota ? ' · ' + esc(testigoNota) : '')));
+    var huella = on('huella') ? '<div class="chx-caj"><span>Huella</span></div>' : '';
+    return (opc.length ? '<div class="chx-opc' + (opc.length > 2 ? ' n3' : '') + '">' + opc.join('') + '</div>' : '') +
       '<div class="chx-prin">' +
-        '<div class="chx-fi"><div class="chx-espacio"></div><div class="chx-r"></div><b>' + esc(p.nombre || 'Paciente') + '</b>Paciente' + (p.documento ? ' · C.I. ' + esc(p.documento) : '') + '</div>' +
-        '<div class="chx-fi chx-fi-med"><div class="chx-espacio"></div><div class="chx-r"></div><b>' + esc(m.nombre || 'Profesional tratante') + '</b>' + esc(m.especialidad || 'Profesional') + (m.registro ? '<br>Reg. MSP/ACESS ' + esc(m.registro) : '') + '</div>' +
+        '<div class="chx-fx"><div class="chx-fi"><div class="chx-espacio"></div><div class="chx-r"></div><b>' + esc(p.nombre || 'Paciente') + '</b>Paciente' + (p.documento ? ' · C.I. ' + esc(p.documento) : '') + '</div>' + huella + '</div>' +
+        '<div class="chx-fx"><div class="chx-fi chx-fi-med"><div class="chx-espacio"></div><div class="chx-r"></div><b>' + esc(m.nombre || 'Profesional tratante') + '</b>' + esc(m.especialidad || 'Profesional') + (m.registro ? '<br>Reg. MSP/ACESS ' + esc(m.registro) : '') + '<br>Fecha y hora: ___/___/_____ ___:___</div><div class="chx-caj"><span>Sello</span></div></div>' +
       '</div>';
   }
   function bloques(D){
@@ -439,7 +464,10 @@
     var marca = function(t){ return (tipo === t || tipo === 'Ambos') ? '☒' : '☐'; };
     var proc = txt(b.procedimiento) || txt(pl.procedimiento);
     var rep = function(t){ return t.replace('{CENTRO}', c.nombre).replace('{PROFESIONAL}', m.nombre || 'el profesional tratante'); };
-    var n = 0, item = function(titulo){ n++; return '<div class="chx-blk chx-h3" data-sigue="1">' + n + '. ' + esc(titulo) + '</div>'; };
+    var n = 0, ORD = ['PRIMERA','SEGUNDA','TERCERA','CUARTA','QUINTA','SEXTA','SÉPTIMA','OCTAVA','NOVENA','DÉCIMA'];
+    var modo = 'num';
+    /* Estilo legal: el título va en la misma línea del texto («1. DIAGNÓSTICO.— …» / «CLÁUSULA PRIMERA.— …»). */
+    var item = function(titulo){ n++; return '\u0001' + (modo === 'num' ? n + '. ' + titulo.toUpperCase() : 'CLÁUSULA ' + (ORD[n - 1] || n) + '.— ' + titulo.toUpperCase()) + (modo === 'num' ? '.— ' : '. ') + '\u0002'; };
     var h = '';
     h += '<div class="chx-blk" data-sigue="1"><h1>CONSENTIMIENTO INFORMADO</h1><h2>PARA: ' + esc((proc || pl.nombre || 'PROCEDIMIENTO').toUpperCase()) + '</h2></div>';
     h += '<p class="chx-blk chx-p chx-intro">' + esc(rep(COMUNES[0].p)) + '</p>';
@@ -451,11 +479,18 @@
       '<div><span>Fecha:</span> <b>' + esc(fechaVisual(b.fecha)) + '</b></div><div><span>Hora:</span> <b>' + esc(b.hora) + '</b></div><div><span>Atención:</span> <b>' + esc(b.tipo_atencion || 'Ambulatoria') + '</b></div>' +
       '<div class="chx-w"><span>Profesional:</span> <b>' + esc([m.nombre, m.especialidad].filter(Boolean).join(' · ') || '______________________') + (m.registro ? ' · Reg. MSP/ACESS ' + esc(m.registro) : '') + '</b></div>' +
       '</div></div>';
+    if(encendido(b, 'discapacidad')){ var e = b.esp || {};
+      h += '<div class="chx-blk chx-caja"><h4>Apoyos por discapacidad (AM 00006-2026)</h4><div class="chx-g">' +
+        '<div class="chx-w2"><span>Tipo o presunción:</span> <b>' + esc(e.d_tipo || '________') + '</b></div><div><span>Porcentaje:</span> <b>' + esc(e.d_pct || '—') + '</b></div>' +
+        '<div class="chx-w"><span>Apoyos y ajustes utilizados:</span> <b>' + esc(e.d_apoyos || '________________') + '</b></div>' +
+        '<div class="chx-w2"><span>Persona de apoyo:</span> <b>' + esc(e.d_persona || '—') + '</b></div><div><span>Consentimiento asistido:</span> <b>' + esc(e.d_asistido || '☐ Sí ☐ No') + '</b></div>' +
+        '</div></div>'; }
     h += '<div class="chx-blk chx-banda" data-sigue="1">B. Información del procedimiento</div>';
     h += item('Diagnóstico (CIE-10)') + '<p class="chx-blk chx-p">' + (dxSel.length ? dxSel.map(function(x){ return esc([x.codigo, x.descripcion].filter(Boolean).join(' · ')); }).join('; ') : '________________________________') + '</p>';
     h += item('Procedimiento recomendado') + '<p class="chx-blk chx-p chx-np"><b>' + esc(proc || '________________________________') + '</b>' +
       (mostrar.tipo === false ? '' : ' &nbsp;·&nbsp; Tipo: ' + marca('Diagnóstico') + ' Diagnóstico ' + marca('Terapéutico') + ' Terapéutico') + '</p>';
     h += item('En qué consiste y cómo se realiza') + parrafos(b.consiste);
+    if(txt(pl.grafico) || pl.usa_grafico) h += item('Gráfico explicativo') + '<div class="chx-blk chx-graf">' + (txt(pl.grafico) ? '<img src="' + esc(pl.grafico) + '" alt="">' : '<span>Espacio para el gráfico del procedimiento (la imagen se sube en la plantilla, en Configuración)</span>') + '</div>';
     if(mostrar.duracion !== false) h += item('Duración estimada') + '<p class="chx-blk chx-p">' + esc(txt(b.duracion) || '__________') + '</p>';
     h += item('Beneficios') + parrafos(b.beneficios);
     h += item('Riesgos frecuentes (poco graves)') + parrafos(b.riesgos_frecuentes);
@@ -468,7 +503,7 @@
       (mostrar.recomendacion === false ? '' : '<ul class="chx-blk chx-chk"><li>' + esc(CLAUSULA8.copia) + '<b>' + esc(D.recomendacion || '________') + '</b>.</li></ul>');
     h += item('Consecuencias posibles si no se realiza') + parrafos(b.consecuencias);
     h += '<div class="chx-blk chx-banda" data-sigue="1">C. Declaraciones de la paciente</div>';
-    n = 0;
+    n = 0; modo = 'clausula';
     if(txt(b.derechos)) h += item('Mis derechos durante la atención') + parrafos(b.derechos);
     [COMUNES[1], COMUNES[2], COMUNES[3], COMUNES[4], COMUNES[5]].forEach(function(s){
       h += item(s.t.replace(/^\d+\.\s*/, '').replace('INFORMACIÓN DEL PROCEDIMIENTO', 'Información recibida')) + '<p class="chx-blk chx-p">' + esc(rep(s.p)) + '</p>';
@@ -480,18 +515,22 @@
     h += '<div class="chx-blk chx-bl" data-sigue="1"><h3>DECLARATORIA DE CONSENTIMIENTO INFORMADO</h3><p>He leído (o me han leído) este documento, he comprendido la información, tuve la oportunidad de hacer preguntas y recibí una copia. Este documento consta de <b class="chx-npag">CUATRO (4)</b> páginas numeradas al pie, que rubrico con mis iniciales. En forma libre y voluntaria <b>AUTORIZO</b> la realización del procedimiento indicado.</p>' + firmas(D) + '</div>';
     h += '<div class="chx-blk chx-bl chx-neg" data-sigue="1"><h3>NEGATIVA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo recibido la información anterior y comprendido los riesgos de no realizar el procedimiento, en forma libre y voluntaria <b>NO AUTORIZO</b> su realización. Se me ofrecieron otras alternativas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D, 'obligatorio si la paciente no firma') + '</div>';
     h += '<div class="chx-blk chx-bl chx-rev"><h3>REVOCATORIA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo autorizado antes, en forma libre y voluntaria <b>REVOCO</b> mi consentimiento para la realización del procedimiento indicado. Entiendo las consecuencias que me fueron explicadas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D) + '</div>';
+    /* fusiona cada título con su primer párrafo (o lo deja solo si sigue una lista) */
+    h = h.replace(/\u0001([^\u0002]*)\u0002(<p class="chx-blk chx-p[^"]*">)/g, function(_m, t, p){ return p + '<b class="chx-rt">' + t + '</b>'; })
+         .replace(/\u0001([^\u0002]*)\u0002/g, function(_m, t){ return '<p class="chx-blk chx-p"><b class="chx-rt">' + t + '</b></p>'; });
     return h;
   }
   function cabecera(D){
     var c = D.centro;
-    var logo = c.logo ? '<img class="chx-logo" src="' + esc(c.logo) + '" alt="" onerror="this.style.display=\'none\'">' : '<div class="chx-logo-l">' + esc(c.nombre.charAt(0) || 'A') + '</div>';
-    return '<div class="chx-cab">' + logo + '<div><div class="chx-marca">' + esc(c.nombre) + '</div>' + (c.subtitulo ? '<div class="chx-sub">' + esc(c.subtitulo) + '</div>' : '') + '</div>' +
-      '<div class="chx-ref"><b>Consentimiento informado</b><br>Formulario 024 · AM 5316' + (D.atencion.numero ? '<br>Consulta #' + esc(D.atencion.numero) : '') + '</div></div>';
+    var logo = c.logo ? '<img class="chx-logo" style="width:' + c.logoTam + 'px;height:' + c.logoTam + 'px" src="' + esc(c.logo) + '" alt="" onerror="this.style.display=\'none\'">' : '<div class="chx-logo-l">' + esc(c.nombre.charAt(0) || 'A') + '</div>';
+    return '<div class="chx-cab">' + logo + '<div><div class="chx-marca">' + esc(c.nombre) + '</div>' + (c.subtitulo ? '<div class="chx-sub">' + esc(c.subtitulo) + '</div>' : '') + (c.extra ? '<div class="chx-sub">' + esc(c.extra) + '</div>' : '') + (c.ruc && c.ocultar.indexOf('ruc') < 0 ? '<div class="chx-sub">RUC ' + esc(c.ruc) + '</div>' : '') + '</div>' +
+      '<div class="chx-ref"><b>Consentimiento informado</b><br>' + esc(c.formulario) + (c.versionDoc ? ' · ' + esc(c.versionDoc) : '') + (D.atencion.numero ? '<br>Consulta #' + esc(D.atencion.numero) : '') + '</div></div>';
   }
   function pie(D){
     var c = D.centro, p = D.paciente;
     var tel = c.telefono ? 'Tel. ' + c.telefono : '';
-    var linea2 = [[c.direccion, c.ciudad].filter(Boolean).join(', '), tel, c.email, c.web].filter(Boolean).join(' · ');
+    var o = c.ocultar || '';
+    var linea2 = [o.indexOf('direccion') < 0 ? [c.direccion, c.ciudad].filter(Boolean).join(', ') : '', o.indexOf('telefono') < 0 ? tel : '', o.indexOf('correo') < 0 ? c.email : '', o.indexOf('web') < 0 ? c.web : '', c.pieExtra].filter(Boolean).join(' · ');
     return '<div class="chx-pie"><div class="chx-pie-1"><span>' + esc([p.nombre, p.documento ? 'C.I. ' + p.documento : '', D.hc ? 'HC ' + D.hc : ''].filter(Boolean).join('  ·  ')) + '</span><b class="chx-npagina">Página 1 de 1</b></div>' +
       '<div class="chx-pie-2"><span>Iniciales paciente: ________ &nbsp;&nbsp; Profesional: ________</span><span>' + esc(linea2) + '</span></div></div>';
   }
@@ -768,8 +807,44 @@
     return '<div><label class="chx-l" for="' + id + '">' + esc(etiqueta) + '</label><div class="chx-area"><textarea id="' + id + '" class="chx-in" rows="3"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>' + esc(valor) + '</textarea>' +
       '<button type="button" class="chx-amp" data-amp="' + id + '" data-tit="' + esc(etiqueta) + '">⛶ Ampliar editor</button></div></div>';
   }
+  var APAGADOS = ['testigo', 'huella', 'representante', 'discapacidad', 'grafico'];
+  function encendido(b, k){ var m = b.mostrar || {}; return APAGADOS.indexOf(k) >= 0 ? !!m[k] : m[k] !== false; }
+
+  function campoEsp(id, et, ph){ var b = borrador(); b.esp = b.esp || {}; return '<div><label class="chx-l" for="chxE_' + id + '">' + esc(et) + '</label><input id="chxE_' + id + '" class="chx-in" data-esp="' + id + '" value="' + esc(b.esp[id] || '') + '" placeholder="' + esc(ph || '') + '"></div>'; }
+  function tarjetaEsp(k, ic, tit, desc, campos){
+    var b = borrador(), on = encendido(b, k);
+    return '<div class="chx-esp' + (on ? ' on' : '') + '"><div class="chx-esp-c"><span class="chx-esp-ic">' + ic + '</span><div><b>' + esc(tit) + '</b><small>' + esc(desc) + '</small></div>' +
+      '<button type="button" class="chx-sw' + (on ? '' : ' off') + '" data-sw="' + k + '" data-t="Aplica|No aplica" aria-pressed="' + on + '"><span class="chx-tog"></span><span>' + (on ? 'Aplica' : 'No aplica') + '</span></button></div>' +
+      (campos ? '<div class="chx-esp-f" data-para="' + k + '" style="display:' + (on ? 'grid' : 'none') + '">' + campos + '</div>' : '') + '</div>';
+  }
+  /* Si la paciente ya tuvo un consentimiento con discapacidad, se enciende solo (la ficha aún no guarda ese dato). */
+  function aplicarPrevio(){
+    var b = borrador(); if(b.previoRevisado) return; b.previoRevisado = true;
+    var D = datos(), idp = txt(D.paciente.id); if(!idp) return;
+    var l = (state.todosCons || []).filter(function(x){ return txt(x.id_paciente) === idp && txt(x.id_atencion) !== txt(D.atencion.id); })
+      .sort(function(x, y){ return txt(y.creado_en || y.fecha_consentimiento).localeCompare(txt(x.creado_en || x.fecha_consentimiento)); });
+    for(var i = 0; i < l.length; i++){
+      var d = parse(l[i].detalle_json) || {};
+      if(d.mostrar && d.mostrar.discapacidad){
+        b.mostrar = b.mostrar || {}; b.mostrar.discapacidad = true; b.esp = b.esp || {};
+        Object.keys(d.especiales || {}).forEach(function(k){ if(/^d_/.test(k) && !b.esp[k]) b.esp[k] = d.especiales[k]; });
+        b.discAuto = fechaVisual(txt(l[i].fecha_consentimiento || l[i].creado_en).slice(0, 10)) || 'anterior';
+        return;
+      }
+    }
+  }
+  function seccionEspecial(){
+    var b = borrador(), n = ['discapacidad', 'representante', 'huella'].filter(function(k){ return encendido(b, k); }).length;
+    var auto = b.discAuto ? 'Activado solo: su consentimiento del ' + b.discAuto + ' lo indicaba. Revise los datos.' : 'Acuerdo 00006-2026: apoyos y ajustes';
+    return '<details class="chx-paso chx-espd"' + (n ? ' open' : '') + '><summary><span class="chx-num">★</span><span class="chx-esp-s"><b>¿Caso especial?</b><small>Discapacidad · Representante · No sabe firmar</small></span>' +
+      '<span class="chx-esp-n' + (n ? ' on' : '') + '">' + (n ? n + ' activo' + (n > 1 ? 's' : '') : 'Ninguno') + '</span><span class="chx-esp-fl">⌄</span></summary><div class="chx-esps">' +
+      tarjetaEsp('discapacidad', '♿', 'Paciente con discapacidad', auto, campoEsp('d_tipo', 'Tipo o presunción de discapacidad', 'Ej.: auditiva') + campoEsp('d_pct', 'Porcentaje (si está calificada)', 'Ej.: 45 %') + campoEsp('d_apoyos', 'Apoyos y ajustes utilizados', 'Ej.: intérprete de lengua de señas, letra grande') + campoEsp('d_persona', 'Persona de apoyo (nombre y C.I.)', 'Opcional') + campoEsp('d_asistido', 'Consentimiento asistido', 'Sí / No')) +
+      tarjetaEsp('representante', '👤', 'Firma un representante', 'Cuando la paciente no puede decidir', campoEsp('r_nombre', 'Nombre del representante', '') + campoEsp('r_ci', 'C.I.', '') + campoEsp('r_par', 'Parentesco', 'Ej.: madre, curador') + campoEsp('r_tel', 'Teléfono', '')) +
+      tarjetaEsp('huella', '☝', 'No sabe firmar', 'Agrega el cuadro de huella digital', '') +
+    '</div></details>';
+  }
   function interruptor(clave, si, no){
-    var b = borrador(), on = !(b.mostrar && b.mostrar[clave] === false);
+    var b = borrador(), on = encendido(b, clave);
     return '<button type="button" class="chx-sw' + (on ? '' : ' off') + '" data-sw="' + clave + '" aria-pressed="' + on + '"><span class="chx-tog"></span><span>' + (on ? (si || 'Sale en la hoja') : (no || 'No sale')) + '</span></button>';
   }
   function chips(grupo, opciones, actual){
@@ -814,6 +889,7 @@
     b.riesgos_propios = v('chxRiesgosPropios'); b.indicaciones = v('chxIndicaciones'); b.recomendacion = v('chxRec');
     b.testigo = v('chxTestigo'); b.motivo = v('chxMotivo'); b.dxOtro = v('chxDxOtro');
     CAMPOS.forEach(function(c){ var e = document.getElementById('chxC_' + c.k); if(e) b[c.k] = e.value; });
+    b.esp = b.esp || {}; Array.prototype.forEach.call(document.querySelectorAll('[data-esp]'), function(e){ b.esp[e.getAttribute('data-esp')] = e.value; });
   }
 
   async function render(){
@@ -850,6 +926,7 @@
   }
 
   function pintarFormulario(){
+    try{ aplicarPrevio(); }catch(_e){}
     var m = montar(); if(!m) return;
     var D = datos(), b = D.b, pl = D.plantilla;
     var servicios = serviciosDe(D.medico);
@@ -883,6 +960,7 @@
           '<div><label class="chx-l" for="chxDuracion">Duración estimada</label><input id="chxDuracion" class="chx-in" value="' + esc(b.duracion) + '" placeholder="Ej.: 30 minutos">' + interruptor('duracion') + '</div></div>' +
           '<div class="chx-fila"><div><label class="chx-l" for="chxRec">Recomendaciones N.° (copia entregada)</label><input id="chxRec" class="chx-in" value="' + esc(txt(b.recomendacion) || D.recomendacion) + '" placeholder="Si se entregó copia">' + interruptor('recomendacion') + '</div>' +
           '<div><label class="chx-l" for="chxTestigo">Testigo (si firma)</label><input id="chxTestigo" class="chx-in" value="' + esc(b.testigo) + '" placeholder="Nombre y C.I.">' + interruptor('testigo', 'Nombre impreso en la hoja', 'Línea en blanco') + '</div></div></section>' +
+        seccionEspecial() +
         '<section class="chx-paso"><div class="chx-ph"><span class="chx-num">4</span><h4>Textos para esta paciente</h4></div>' +
           '<div class="chx-fila" style="margin-top:0">' + areaAmpliable('chxRiesgosPropios', 'Riesgos propios de la paciente', b.riesgos_propios, 'Ej.: alergia al látex, anticoagulantes') +
           areaAmpliable('chxIndicaciones', 'Manejo posterior · indicaciones', b.indicaciones, 'Ej.: no relaciones por 7 días, no alcohol, control el…') + '</div>' +
@@ -1018,11 +1096,14 @@
     Array.prototype.forEach.call(raiz.querySelectorAll('[data-sw]'), function(bt){
       bt.onclick = function(){
         var b = borrador(), k = bt.getAttribute('data-sw'); b.mostrar = b.mostrar || {};
-        var on = b.mostrar[k] === false;
-        if(k === 'testigo') on = !b.mostrar[k];
+        var on = !encendido(b, k);
         b.mostrar[k] = on;
         bt.classList.toggle('off', !on); bt.setAttribute('aria-pressed', on);
-        bt.lastElementChild.textContent = k === 'testigo' ? (on ? 'Nombre impreso en la hoja' : 'Línea en blanco') : (on ? 'Sale en la hoja' : 'No sale');
+        var t = bt.getAttribute('data-t') ? bt.getAttribute('data-t').split('|') : null;
+        bt.lastElementChild.textContent = t ? (on ? t[0] : t[1]) : (k === 'testigo' ? (on ? 'Nombre impreso en la hoja' : 'Línea en blanco') : (on ? 'Sale en la hoja' : 'No sale'));
+        var caja = raiz.querySelector('[data-para="' + k + '"]'); if(caja) caja.style.display = on ? 'grid' : 'none';
+        var tar = bt.closest('.chx-esp'); if(tar) tar.classList.toggle('on', on);
+        var cnt = raiz.querySelector('.chx-esp-n'); if(cnt){ var nn = ['discapacidad', 'representante', 'huella'].filter(function(x){ return encendido(b, x); }).length; cnt.textContent = nn ? nn + ' activo' + (nn > 1 ? 's' : '') : 'Ninguno'; cnt.classList.toggle('on', !!nn); }
         alCambiar();
       };
     });
@@ -1122,7 +1203,7 @@
         version: JSON_VERSION, modulo: 'consentimientos_historia ' + VERSION,
         plantilla: {id: D.plantilla.id, nombre: D.plantilla.nombre, version: txt(D.plantilla.version) || '1'},
         campos: Object.assign({procedimiento: b.procedimiento, tipo: b.tipo, duracion: b.duracion, indicaciones: b.indicaciones}, CAMPOS.reduce(function(o, c){ o[c.k] = b[c.k]; return o; }, {})),
-        diagnosticos: D.dxSel, servicio: b.servicio || D.medico.especialidad, tipo_atencion: b.tipo_atencion, mostrar: b.mostrar, recomendaciones_numero: txt(b.recomendacion) || D.recomendacion,
+        diagnosticos: D.dxSel, servicio: b.servicio || D.medico.especialidad, tipo_atencion: b.tipo_atencion, mostrar: b.mostrar, especiales: b.esp || {}, recomendaciones_numero: txt(b.recomendacion) || D.recomendacion,
         paciente: {nombre: D.paciente.nombre, documento: D.paciente.documento, sexo: D.paciente.sexo, edad: D.paciente.edad, hc: D.hc},
         medico: {id: D.medico.id, nombre: D.medico.nombre, especialidad: D.medico.especialidad, registro: D.medico.registro},
         centro: {nombre: D.centro.nombre, ciudad: D.centro.ciudad},
