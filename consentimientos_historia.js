@@ -38,7 +38,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.19.0';
+  var VERSION = '1.20.0';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -301,6 +301,9 @@
       versionDoc: txt(c.enc_version),
       ocultar: txt(c.enc_ocultar).toLowerCase(),
       pieExtra: txt(c.pie_texto_extra),
+      notaLegal: txt(c.consent_nota_legal).toLowerCase() === 'si',
+      iniciales: txt(c.consent_iniciales).toLowerCase() === 'si',
+      mostrar024: txt(c.consent_formulario_024).toLowerCase() !== 'no',
       color: /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#8b1e5a'
     };
   }
@@ -366,7 +369,7 @@
     if(!dxSel.length && txt(pl.cie10)) dxSel.push({codigo: cie10Visual(pl.cie10), descripcion: txt(pl.cie10_desc), porDefecto: true});
     return {
       dxSel: dxSel,
-      atencion: {id: txt(a.id_atencion), numero: txt(a.numero_consulta || a.numero_atencion || a.numero), id_historia: txt(a.id_historia), id_procedimiento: txt(a.id_procedimiento)},
+      atencion: {id: txt(a.id_atencion), numero: txt(a.numero_consulta || a.numero_atencion || a.numero), fecha: txt(a.fecha_atencion || a.fecha_consulta || a.fecha || a.fecha_hora || a.creado_en).slice(0, 10), id_historia: txt(a.id_historia), id_procedimiento: txt(a.id_procedimiento)},
       paciente: paciente(a), hc: historia(a), medico: medico(a), centro: centro(), plantilla: pl, b: b, dx: dx,
       recomendacion: txt(b.recomendacion) || state.recomendacion
     };
@@ -387,7 +390,7 @@
     '.chx-ref{margin-left:auto;text-align:right;font-size:8.6px;color:#6b7280;line-height:1.45;letter-spacing:.4px;text-transform:uppercase}.chx-ref b{color:var(--chx);font-size:9.4px;letter-spacing:.6px}',
     '.chx-cuerpo{flex:1 1 auto;overflow:hidden;min-height:0}',
     '.chx-pie{flex:0 0 auto;border-top:1px solid #eadbe3;margin-top:8px;padding-top:5px;font-size:8.4px;color:#6b7280;line-height:1.5}',
-    '.chx-pie-1,.chx-pie-2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}',
+    '.chx-pie-1,.chx-pie-2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.chx-pie-1>*{flex:1 1 0}.chx-pie-1 .chx-ini{text-align:center;white-space:nowrap;color:#6b7280}.chx-pie-1 b{text-align:right}.chx-cto{font-size:8.6px!important;color:#6b7280}.chx-ref1{font-size:8.4px;color:#9ca3af;letter-spacing:.6px;text-transform:uppercase;text-align:center;margin-top:2px}',
     '.chx-pie-1 span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#374151;font-weight:600}',
     '.chx-pie-1 b{color:var(--chx);font-size:9px;white-space:nowrap}.chx-pie-2 span:last-child{text-align:right}',
     '.chx-doc h1{font-size:16px;text-align:center;margin:2px 0 1px;letter-spacing:2px;color:#111827;font-weight:700}',
@@ -497,14 +500,14 @@
     /* Estilo legal: el título va en la misma línea del texto («1. DIAGNÓSTICO.— …» / «CLÁUSULA PRIMERA.— …»). */
     var item = function(titulo){ n++; return '\u0001' + (modo === 'num' ? n + '. ' + titulo.toUpperCase() : 'CLÁUSULA ' + (ORD[n - 1] || n) + '.— ' + titulo.toUpperCase()) + (modo === 'num' ? '.— ' : '. ') + '\u0002'; };
     var h = '';
-    h += '<div class="chx-blk" data-sigue="1"><h1>CONSENTIMIENTO INFORMADO</h1><h2>PARA: ' + esc((proc || pl.nombre || 'PROCEDIMIENTO').toUpperCase()) + '</h2></div>';
+    h += '<div class="chx-blk" data-sigue="1"><h1>CONSENTIMIENTO INFORMADO</h1><h2>PARA: ' + esc((proc || pl.nombre || 'PROCEDIMIENTO').toUpperCase()) + '</h2>' + (c.mostrar024 ? '<div class="chx-ref1">' + esc(c.formulario) + '</div>' : '') + '</div>';
     h += '<p class="chx-blk chx-p chx-intro">' + esc(rep(COMUNES[0].p)) + '</p>';
     h += '<div class="chx-blk chx-caja"><h4>A. Datos generales</h4><div class="chx-g">' +
       '<div class="chx-w2 chx-nw"><span>Establecimiento:</span> <b>' + esc(c.nombre) + '</b></div><div><span>Servicio:</span> <b>' + esc(b.servicio || m.especialidad || '—') + '</b></div>' +
       '<div class="chx-w2 chx-nw"><span>Paciente:</span> <b>' + esc(p.nombre || '—') + '</b></div><div class="chx-nw"><span>C.I.:</span> <b>' + esc(p.documento || '—') + '</b></div>' +
       '<div class="chx-w2 chx-nw"><span>N.° historia clínica:</span> <b>' + esc(D.hc || '—') + '</b></div><div><span>Sexo:</span> <b>' + esc(p.sexo || '—') + '</b></div>' +
       '<div><span>Edad:</span> <b>' + (p.edad !== null ? esc(p.edad) + ' años' : '—') + '</b></div><div><span>Fecha nac.:</span> <b>' + esc(p.nacimiento ? fechaVisual(p.nacimiento) : '—') + '</b></div><div><span>Teléfono:</span> <b>' + esc(p.telefono || '—') + '</b></div>' +
-      '<div><span>Fecha:</span> <b>' + esc(fechaVisual(b.fecha)) + '</b></div><div><span>Hora:</span> <b>' + esc(b.hora) + '</b></div><div><span>Atención:</span> <b>' + esc(b.tipo_atencion || 'Ambulatoria') + '</b></div>' +
+      '<div><span>Fecha de atención:</span> <b>' + esc(fechaVisual(D.atencion.fecha || b.fecha)) + '</b></div><div><span>Emitido:</span> <b>' + esc(fechaVisual(b.fecha)) + ' ' + esc(b.hora) + '</b></div><div><span>Atención:</span> <b>' + esc(b.tipo_atencion || 'Ambulatoria') + '</b></div>' +
       '<div class="chx-w"><span>Profesional:</span> <b>' + esc([m.nombre, m.especialidad].filter(Boolean).join(' · ') || '______________________') + (m.registro ? ' · Reg. MSP/ACESS ' + esc(m.registro) : '') + '</b></div>' +
       '</div></div>';
     if(encendido(b, 'discapacidad')){ var e = b.esp || {};
@@ -537,10 +540,10 @@
       h += item(s.t.replace(/^\d+\.\s*/, '').replace('INFORMACIÓN DEL PROCEDIMIENTO', 'Información recibida')) + '<p class="chx-blk chx-p">' + esc(rep(s.p)) + '</p>';
     });
     h += item('Datos personales y fotografías (LOPDP)') + '<p class="chx-blk chx-p">' + esc(CLAUSULA9.p) + '</p>';
-    h += '<div class="chx-blk chx-leg" style="margin:0 0 10px">' + esc(LEGAL) + ' Emitido el ' + esc(fechaVisual(b.fecha)) + ' ' + esc(b.hora) + '.</div>';
+    if(c.notaLegal) h += '<p class="chx-blk chx-p"><b class="chx-rt">FUNDAMENTO LEGAL.— </b>' + esc(LEGAL.replace(/^Basado en:\s*/i, '')) + '</p>';
     /* HOJA DE FIRMAS (siempre la última): fotos + Declaratoria + Negativa + Revocatoria (orden del formulario 024). */
     h += '<div class="chx-blk chx-fotos" data-sigue="1" data-firmas="1"><b>Fotografías · marque lo que autoriza (declaración ' + n + ')</b><ul>' + CLAUSULA9.checks.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
-    h += '<div class="chx-blk chx-bl" data-sigue="1"><h3>DECLARATORIA DE CONSENTIMIENTO INFORMADO</h3><p>He leído (o me han leído) este documento, he comprendido la información, tuve la oportunidad de hacer preguntas y recibí una copia. Este documento consta de <b class="chx-npag">CUATRO (4)</b> páginas numeradas al pie, que rubrico con mis iniciales. En forma libre y voluntaria <b>AUTORIZO</b> la realización del procedimiento indicado.</p>' + firmas(D) + '</div>';
+    h += '<div class="chx-blk chx-bl" data-sigue="1"><h3>DECLARATORIA DE CONSENTIMIENTO INFORMADO</h3><p>He leído (o me han leído) este documento, he comprendido la información, tuve la oportunidad de hacer preguntas y recibí una copia. Este documento consta de <b class="chx-npag">CUATRO (4)</b> páginas numeradas al pie' + (D.centro.iniciales ? ', que rubrico con mis iniciales' : '') + '. En forma libre y voluntaria <b>AUTORIZO</b> la realización del procedimiento indicado.</p>' + firmas(D) + '</div>';
     h += '<div class="chx-blk chx-bl chx-neg" data-sigue="1"><h3>NEGATIVA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo recibido la información anterior y comprendido los riesgos de no realizar el procedimiento, en forma libre y voluntaria <b>NO AUTORIZO</b> su realización. Se me ofrecieron otras alternativas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D, 'obligatorio si la paciente no firma') + '</div>';
     h += '<div class="chx-blk chx-bl chx-rev"><h3>REVOCATORIA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo autorizado antes, en forma libre y voluntaria <b>REVOCO</b> mi consentimiento para la realización del procedimiento indicado. Entiendo las consecuencias que me fueron explicadas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D) + '</div>';
     /* fusiona cada título con su primer párrafo (o lo deja solo si sigue una lista) */
@@ -548,19 +551,21 @@
          .replace(/\u0001([^\u0002]*)\u0002/g, function(_m, t){ return '<p class="chx-blk chx-p"><b class="chx-rt">' + t + '</b></p>'; });
     return h;
   }
+  function contacto(c){
+    var o = c.ocultar || '';
+    return [o.indexOf('direccion') < 0 ? [c.direccion, c.ciudad].filter(Boolean).join(', ') : '', o.indexOf('telefono') < 0 && c.telefono ? 'Tel. ' + c.telefono : '', o.indexOf('correo') < 0 ? c.email : '', o.indexOf('web') < 0 ? c.web : '', c.ruc && o.indexOf('ruc') < 0 ? 'RUC ' + c.ruc : ''].filter(Boolean).join(' · ');
+  }
   function cabecera(D){
     var c = D.centro;
     var logo = c.logo ? '<img class="chx-logo" style="width:' + c.logoTam + 'px;height:' + c.logoTam + 'px" src="' + esc(c.logo) + '" alt="" onerror="this.style.display=\'none\'">' : '<div class="chx-logo-l">' + esc(c.nombre.charAt(0) || 'A') + '</div>';
-    return '<div class="chx-cab">' + logo + '<div><div class="chx-marca">' + esc(c.nombre) + '</div>' + (c.subtitulo ? '<div class="chx-sub">' + esc(c.subtitulo) + '</div>' : '') + (c.extra ? '<div class="chx-sub">' + esc(c.extra) + '</div>' : '') + (c.ruc && c.ocultar.indexOf('ruc') < 0 ? '<div class="chx-sub">RUC ' + esc(c.ruc) + '</div>' : '') + '</div>' +
-      '<div class="chx-ref"><b>Consentimiento informado</b><br>' + esc(c.formulario) + (c.versionDoc ? ' · ' + esc(c.versionDoc) : '') + (D.atencion.numero ? '<br>Consulta #' + esc(D.atencion.numero) : '') + '</div></div>';
+    return '<div class="chx-cab">' + logo + '<div><div class="chx-marca">' + esc(c.nombre) + '</div>' + (c.subtitulo ? '<div class="chx-sub">' + esc(c.subtitulo) + '</div>' : '') + (c.extra ? '<div class="chx-sub">' + esc(c.extra) + '</div>' : '') + (contacto(c) ? '<div class="chx-sub chx-cto">' + esc(contacto(c)) + '</div>' : '') + '</div>' +
+      '<div class="chx-ref"><b>Consentimiento informado</b>' + (c.versionDoc ? '<br>' + esc(c.versionDoc) : '') + (D.atencion.numero ? '<br>Consulta #' + esc(D.atencion.numero) : '') + '</div></div>';
   }
   function pie(D){
     var c = D.centro, p = D.paciente;
-    var tel = c.telefono ? 'Tel. ' + c.telefono : '';
-    var o = c.ocultar || '';
-    var linea2 = [o.indexOf('direccion') < 0 ? [c.direccion, c.ciudad].filter(Boolean).join(', ') : '', o.indexOf('telefono') < 0 ? tel : '', o.indexOf('correo') < 0 ? c.email : '', o.indexOf('web') < 0 ? c.web : '', c.pieExtra].filter(Boolean).join(' · ');
-    return '<div class="chx-pie"><div class="chx-pie-1"><span>' + esc([p.nombre, p.documento ? 'C.I. ' + p.documento : '', D.hc ? 'HC ' + D.hc : ''].filter(Boolean).join('  ·  ')) + '</span><b class="chx-npagina">Página 1 de 1</b></div>' +
-      '<div class="chx-pie-2"><span>Iniciales paciente: ________ &nbsp;&nbsp; Profesional: ________</span><span>' + esc(linea2) + '</span></div></div>';
+    return '<div class="chx-pie"><div class="chx-pie-1"><span>' + esc([p.nombre, p.documento ? 'C.I. ' + p.documento : ''].filter(Boolean).join(' · ')) + '</span>' +
+      (c.iniciales ? '<span class="chx-ini">Iniciales: paciente ______ · profesional ______</span>' : '') +
+      '<b class="chx-npagina">Página 1 de 1</b></div>' + (c.pieExtra ? '<div class="chx-pie-2"><span>' + esc(c.pieExtra) + '</span></div>' : '') + '</div>';
   }
 
   /* Paginación por medida real (adaptada de CERTIFICADO V3):
@@ -713,7 +718,8 @@
   function abrirImpresion(pag, D, imprimir){
     var v = window.open('', '_blank');
     if(!v){ aviso('El navegador bloqueó la ventana. Permita ventanas emergentes para este sitio.', 'aviso'); return false; }
-    var titulo = 'Consentimiento - ' + (D.paciente.nombre || 'paciente');
+    var nomP = txt(D.paciente.nombre).toLowerCase().replace(/(^|\s)(\S)/g, function(_m, a, l){ return a + l.toUpperCase(); });
+    var titulo = ['Consentimiento', nomP || 'Paciente', D.paciente.documento].filter(Boolean).join(' · ');
     v.document.open();
     v.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' + esc(titulo) + '</title><style>' + CSS_DOC +
       'html,body{margin:0;background:#dfe3e8}' +
