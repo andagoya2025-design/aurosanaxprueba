@@ -38,7 +38,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.20.0';
+  var VERSION = '1.20.1';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -142,7 +142,7 @@
   };
   var CLAUSULA9 = {
     t:'9. AUTORIZACIÓN DE DATOS Y FOTOGRAFÍAS (LOPDP)',
-    p:'Autorizo de forma explícita el tratamiento de mis datos de salud para mi atención, historia clínica, facturación y seguimiento. Mis datos se guardan en servicios de Google (pueden estar fuera del Ecuador) con acceso solo del personal autorizado. Puedo pedir acceso, corrección o eliminación cuando la ley lo permita. Lo que autorizo lo marco en la hoja de firmas.',
+    p:'Autorizo de forma explícita el tratamiento de mis datos de salud para mi atención, historia clínica, facturación y seguimiento. Mis datos se guardan en servicios de Google (pueden estar fuera del Ecuador) con acceso solo del personal autorizado. Puedo pedir acceso, corrección o eliminación cuando la ley lo permita. Lo que autorizo lo marco a continuación.',
     checks:['Fotografías clínicas solo para mi historia clínica y seguimiento.', 'Uso en docencia o publicaciones, sin mostrar mi rostro ni datos que me identifiquen.', 'Uso en redes sociales y publicidad del centro, sin identificarme (nunca zonas íntimas).']
   };
   var LEGAL = 'Basado en: Acuerdo Ministerial 5316 (MSP, formulario 024) · Ley Orgánica de Salud art. 7 · Ley de Derechos y Amparo del Paciente art. 6 · LOPDP arts. 8 y 26 · AM 00006-2026.';
@@ -542,8 +542,8 @@
     h += item('Datos personales y fotografías (LOPDP)') + '<p class="chx-blk chx-p">' + esc(CLAUSULA9.p) + '</p>';
     if(c.notaLegal) h += '<p class="chx-blk chx-p"><b class="chx-rt">FUNDAMENTO LEGAL.— </b>' + esc(LEGAL.replace(/^Basado en:\s*/i, '')) + '</p>';
     /* HOJA DE FIRMAS (siempre la última): fotos + Declaratoria + Negativa + Revocatoria (orden del formulario 024). */
-    h += '<div class="chx-blk chx-fotos" data-sigue="1" data-firmas="1"><b>Fotografías · marque lo que autoriza (declaración ' + n + ')</b><ul>' + CLAUSULA9.checks.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
-    h += '<div class="chx-blk chx-bl" data-sigue="1"><h3>DECLARATORIA DE CONSENTIMIENTO INFORMADO</h3><p>He leído (o me han leído) este documento, he comprendido la información, tuve la oportunidad de hacer preguntas y recibí una copia. Este documento consta de <b class="chx-npag">CUATRO (4)</b> páginas numeradas al pie' + (D.centro.iniciales ? ', que rubrico con mis iniciales' : '') + '. En forma libre y voluntaria <b>AUTORIZO</b> la realización del procedimiento indicado.</p>' + firmas(D) + '</div>';
+    h += '<div class="chx-blk chx-fotos"><b>Fotografías · marque lo que autoriza</b><ul>' + CLAUSULA9.checks.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+    h += '<div class="chx-blk chx-bl" data-sigue="1" data-firmas="1"><h3>DECLARATORIA DE CONSENTIMIENTO INFORMADO</h3><p>He leído (o me han leído) este documento, he comprendido la información, tuve la oportunidad de hacer preguntas y recibí una copia. Este documento consta de <b class="chx-npag">CUATRO (4)</b> páginas numeradas al pie' + (D.centro.iniciales ? ', que rubrico con mis iniciales' : '') + '. En forma libre y voluntaria <b>AUTORIZO</b> la realización del procedimiento indicado.</p>' + firmas(D) + '</div>';
     h += '<div class="chx-blk chx-bl chx-neg" data-sigue="1"><h3>NEGATIVA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo recibido la información anterior y comprendido los riesgos de no realizar el procedimiento, en forma libre y voluntaria <b>NO AUTORIZO</b> su realización. Se me ofrecieron otras alternativas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D, 'obligatorio si la paciente no firma') + '</div>';
     h += '<div class="chx-blk chx-bl chx-rev"><h3>REVOCATORIA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo autorizado antes, en forma libre y voluntaria <b>REVOCO</b> mi consentimiento para la realización del procedimiento indicado. Entiendo las consecuencias que me fueron explicadas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D) + '</div>';
     /* fusiona cada título con su primer párrafo (o lo deja solo si sigue una lista) */
