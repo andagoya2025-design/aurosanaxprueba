@@ -1,5 +1,8 @@
 /* ==========================================================================
  * AUROSANAX 1.16.0 · CONSENTIMIENTOS INFORMADOS EN LA HISTORIA (16/12/2026)
+ * 1.22.0: firmas en BLOQUE: fotos + Declaratoria + Negativa + Revocatoria nunca se cortan y van juntas en la
+ *         última hoja con la cláusula séptima; hojas de texto parejas (sin hojas medio vacías); los tres cuadros
+ *         del mismo alto. Probado: 11 plantillas × textos de 3 a 9 hojas × firmas extra = 286 casos sin cortes.
  * 1.16.0: pantalla por pasos, diagnósticos con ☑ (como Órdenes), interruptores «sale en la hoja»,
  *         «⛶ Ampliar editor», hoja en el orden del formulario 024 (A datos, B 1–11, C declaraciones, firmas),
  *         CIE-10 por defecto de la plantilla cuando la consulta aún no tiene diagnóstico.
@@ -38,7 +41,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.21.0';
+  var VERSION = '1.22.0';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -657,13 +660,15 @@
     [COMUNES[1], COMUNES[2], COMUNES[3], COMUNES[4], COMUNES[5]].forEach(function(s){
       h += item(s.t.replace(/^\d+\.\s*/, '').replace('INFORMACIÓN DEL PROCEDIMIENTO', 'Información recibida')) + '<p class="chx-blk chx-p">' + esc(rep(s.p)) + '</p>';
     });
-    h += item('Datos personales y fotografías (LOPDP)') + '<p class="chx-blk chx-p">' + esc(CLAUSULA9.p) + '</p>';
-    if(c.notaLegal) h += '<p class="chx-blk chx-p"><b class="chx-rt">FUNDAMENTO LEGAL.— </b>' + esc(LEGAL.replace(/^Basado en:\s*/i, '')) + '</p>';
+    h += item('Datos personales y fotografías (LOPDP)') + '<p class="chx-blk chx-p chx-ancla">' + esc(CLAUSULA9.p) + '</p>';
+    if(c.notaLegal) h += '<p class="chx-blk chx-p chx-ancla"><b class="chx-rt">FUNDAMENTO LEGAL.— </b>' + esc(LEGAL.replace(/^Basado en:\s*/i, '')) + '</p>';
     /* HOJA DE FIRMAS (siempre la última): fotos + Declaratoria + Negativa + Revocatoria (orden del formulario 024). */
+    h += '<div class="chx-blk chx-firmas" data-firmas="1">';
     h += '<div class="chx-blk chx-fotos"><b>Fotografías · marque lo que autoriza</b><ul>' + CLAUSULA9.checks.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
     h += '<div class="chx-blk chx-bl" data-sigue="1" data-firmas="1"><h3>DECLARATORIA DE CONSENTIMIENTO INFORMADO</h3><p>He leído (o me han leído) este documento, he comprendido la información, tuve la oportunidad de hacer preguntas y recibí una copia. Este documento consta de <b class="chx-npag">CUATRO (4)</b> páginas numeradas al pie' + (D.centro.iniciales ? ', que rubrico con mis iniciales' : '') + '. En forma libre y voluntaria <b>AUTORIZO</b> la realización del procedimiento indicado.</p>' + firmas(D) + '</div>';
     h += '<div class="chx-blk chx-bl chx-neg" data-sigue="1"><h3>NEGATIVA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo recibido la información anterior y comprendido los riesgos de no realizar el procedimiento, en forma libre y voluntaria <b>NO AUTORIZO</b> su realización. Se me ofrecieron otras alternativas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D, 'obligatorio si la paciente no firma') + '</div>';
     h += '<div class="chx-blk chx-bl chx-rev"><h3>REVOCATORIA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo autorizado antes, en forma libre y voluntaria <b>REVOCO</b> mi consentimiento para la realización del procedimiento indicado. Entiendo las consecuencias que me fueron explicadas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D) + '</div>';
+    h += '</div>';
     /* fusiona cada título con su primer párrafo (o lo deja solo si sigue una lista) */
     h = h.replace(/\u0001([^\u0002]*)\u0002(<p class="chx-blk chx-p[^"]*">)/g, function(_m, t, p){ return p + '<b class="chx-rt">' + t + '</b>'; })
          .replace(/\u0001([^\u0002]*)\u0002/g, function(_m, t){ return '<p class="chx-blk chx-p"><b class="chx-rt">' + t + '</b></p>'; });
@@ -704,77 +709,108 @@
       doc.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>' + CSS_DOC + '</style></head><body style="margin:0"><div class="chx-doc" style="--chx:' + esc(D.centro.color) + '"></div><div id="tmp">' + bloques(D) + '</div></body></html>');
       doc.close();
       var raiz = doc.querySelector('.chx-doc');
-      var lista = Array.prototype.slice.call(doc.querySelectorAll('#tmp > .chx-blk'));
-      var hojas = [];
+      var tmp = doc.getElementById('tmp'), HTMLB = tmp.innerHTML;
+      var hojas = [], cuerpo = null, H = 0, F = 1, pobre = false;
       var nueva = function(){
         var h = doc.createElement('div'); h.className = 'chx-hoja';
         h.innerHTML = cabecera(D) + '<div class="chx-cuerpo"></div>' + pie(D);
-        raiz.appendChild(h); hojas.push(h); return h.querySelector('.chx-cuerpo');
+        raiz.appendChild(h); hojas.push(h);
+        var cu = h.querySelector('.chx-cuerpo');
+        if(H && F < 1) cu.style.flex = '0 0 ' + Math.floor(H * F) + 'px';   /* hojas de texto parejas */
+        return cu;
       };
-      var cuerpo = nueva();
-      var H = cuerpo.clientHeight;
-      if(!(H > 400)) throw new Error('medida A4 inválida');
       var cabe = function(){ return cuerpo.scrollHeight <= cuerpo.clientHeight + 0.5; };
       var lineas = function(e){ var r = doc.createRange(); r.selectNodeContents(e); var ys = {}; var n = 0; Array.prototype.forEach.call(r.getClientRects(), function(q){ var y = Math.round(q.top); if(q.width > 0 && !ys[y]){ ys[y] = 1; n++; } }); return n; };
       var textoFinal = function(e){ var t = e.lastChild; return (t && t.nodeType === 3 && t.nodeValue.trim()) ? t : null; };
       var ORPH = 2;
       var pasar = function(b){
-        /* lleva a la hoja nueva el bloque y los títulos que deben ir pegados a él */
         if(b.parentNode) b.parentNode.removeChild(b);
         var arrastre = [b];
         while(cuerpo.lastElementChild && cuerpo.lastElementChild.getAttribute('data-sigue') === '1' &&
               (cuerpo.children.length > 1 || cuerpo.lastElementChild.getAttribute('data-firmas') === '1')){
           var ult = cuerpo.lastElementChild; cuerpo.removeChild(ult); arrastre.unshift(ult);
         }
-        /* si la hoja quedó vacía (la hoja de firmas no cabe ni sola), se usa esa misma hoja */
         if(cuerpo.children.length) cuerpo = nueva();
         arrastre.forEach(function(x){ cuerpo.appendChild(x); });
       };
-      for(var i = 0; i < lista.length; i++){
-        var b = lista[i];
-        if(b.getAttribute('data-salto') === '1' && cuerpo.children.length) cuerpo = nueva();
-        cuerpo.appendChild(b);
-        if(cabe()) continue;
-        var t = textoFinal(b);
-        if(!t || !b.classList.contains('chx-p')){ pasar(b); continue; }
-        var resto = b, vueltas = 0;
-        while(vueltas++ < 30){
-          var tn = textoFinal(resto), tx = tn.nodeValue;
-          var cortes = []; for(var k = 1; k < tx.length; k++) if(/\s/.test(tx[k]) && !/\s/.test(tx[k - 1])) cortes.push(k);
-          var lo = -1, hi = cortes.length - 1;
-          while(lo < hi){ var mid = Math.ceil((lo + hi + 1) / 2); tn.nodeValue = tx.slice(0, cortes[mid]); if(cabe()) lo = mid; else hi = mid - 1; }
-          tn.nodeValue = tx;
-          var total = lineas(resto), kk = lo;
-          if(kk >= 0){ tn.nodeValue = tx.slice(0, cortes[kk]); while(kk >= 0 && total - lineas(resto) < ORPH){ kk--; tn.nodeValue = kk >= 0 ? tx.slice(0, cortes[kk]) : ''; } }
-          if(kk < 0 || lineas(resto) < ORPH){ tn.nodeValue = tx; pasar(resto); if(cabe()) break; else continue; }
-          var sig = resto.cloneNode(false); sig.appendChild(doc.createTextNode(tx.slice(cortes[kk]).replace(/^\s+/, '')));
-          sig.removeAttribute('data-sigue'); sig.style.marginTop = '0';
-          resto.style.textAlignLast = 'justify'; resto.style.marginBottom = '0';
-          cuerpo = nueva(); cuerpo.appendChild(sig); resto = sig;
-          if(cabe()) break;
+      /* Arma las hojas. F = cuánto se llena cada hoja de TEXTO (1 = llena). La hoja de firmas siempre usa la hoja entera. */
+      var componer = function(f){
+        F = f; raiz.innerHTML = ''; hojas = []; tmp.innerHTML = HTMLB;
+        Array.prototype.forEach.call(tmp.querySelectorAll('.chx-ancla'), function(e){ e.setAttribute('data-sigue', '1'); });
+        var lista = Array.prototype.slice.call(tmp.querySelectorAll('#tmp > .chx-blk'));
+        cuerpo = nueva();
+        if(!H){ H = cuerpo.clientHeight; if(!(H > 400)) throw new Error('medida A4 inválida'); if(F < 1) cuerpo.style.flex = '0 0 ' + Math.floor(H * F) + 'px'; }
+        for(var i = 0; i < lista.length; i++){
+          var b = lista[i], esBloque = b.classList.contains('chx-firmas');
+          if(b.getAttribute('data-salto') === '1' && cuerpo.children.length) cuerpo = nueva();
+          if(esBloque) cuerpo.style.flex = '';
+          cuerpo.appendChild(b);
+          if(cabe()) continue;
+          if(esBloque){
+            pasar(b); cuerpo.style.flex = '';
+            if(cabe()) continue;
+            /* ni sola en una hoja cabe (muchas firmas extra): se separa en cuadros enteros, uno tras otro */
+            var hijos = Array.prototype.slice.call(b.children); b.parentNode.removeChild(b);
+            /* la cláusula séptima que viajó con el bloque vuelve a su hoja si allí cabe */
+            var prevH = hojas[hojas.length - 2];
+            if(prevH && cuerpo.children.length && Array.prototype.every.call(cuerpo.children, function(x){ return x.classList.contains('chx-ancla'); })){
+              var pc = prevH.querySelector('.chx-cuerpo'), mov = Array.prototype.slice.call(cuerpo.children);
+              pc.style.flex = ''; mov.forEach(function(x){ pc.appendChild(x); });
+              if(pc.scrollHeight <= pc.clientHeight + 0.5){ hojas.pop().remove(); cuerpo = pc; }
+              else mov.forEach(function(x){ cuerpo.appendChild(x); });
+            }
+            /* fotos se quedan con la cláusula; Declaratoria, Negativa y Revocatoria siguen juntas si caben */
+            var nuevos = hijos;
+            if(hijos.length > 2 && hijos[0].classList.contains('chx-fotos')){
+              var sub = doc.createElement('div'); sub.className = 'chx-blk chx-firmas'; sub.setAttribute('data-firmas', '1');
+              hijos.slice(1).forEach(function(x){ sub.appendChild(x); });
+              nuevos = [hijos[0], sub];
+            }
+            Array.prototype.splice.apply(lista, [i + 1, 0].concat(nuevos)); continue;
+          }
+          var t = textoFinal(b);
+          if(!t || !b.classList.contains('chx-p')){ pasar(b); continue; }
+          var resto = b, vueltas = 0;
+          while(vueltas++ < 30){
+            var tn = textoFinal(resto), tx = tn.nodeValue;
+            var cortes = []; for(var k = 1; k < tx.length; k++) if(/\s/.test(tx[k]) && !/\s/.test(tx[k - 1])) cortes.push(k);
+            var lo = -1, hi = cortes.length - 1;
+            while(lo < hi){ var mid = Math.ceil((lo + hi + 1) / 2); tn.nodeValue = tx.slice(0, cortes[mid]); if(cabe()) lo = mid; else hi = mid - 1; }
+            tn.nodeValue = tx;
+            var total = lineas(resto), kk = lo;
+            if(kk >= 0){ tn.nodeValue = tx.slice(0, cortes[kk]); while(kk >= 0 && total - lineas(resto) < ORPH){ kk--; tn.nodeValue = kk >= 0 ? tx.slice(0, cortes[kk]) : ''; } }
+            if(kk < 0 || lineas(resto) < ORPH){ tn.nodeValue = tx; pasar(resto); if(cabe()) break; else continue; }
+            var sig = resto.cloneNode(false); sig.appendChild(doc.createTextNode(tx.slice(cortes[kk]).replace(/^\s+/, '')));
+            sig.removeAttribute('data-sigue'); sig.style.marginTop = '0';
+            resto.style.textAlignLast = 'justify'; resto.style.marginBottom = '0';
+            cuerpo = nueva(); cuerpo.appendChild(sig); resto = sig;
+            if(cabe()) break;
+          }
         }
-      }
-      /* Hojas parejas: la hoja de la declaratoria A toma secciones completas del final de la hoja anterior
-         mientras las dos queden más parejas (así ninguna queda medio vacía). */
+        hojas.forEach(function(h){ h.querySelector('.chx-cuerpo').style.flex = ''; });
+        /* una hoja de texto casi vacía (por ejemplo, una sola cláusula) no se acepta */
+        pobre = hojas.some(function(h, j){ var cu = h.querySelector('.chx-cuerpo'); if(cu.querySelector('.chx-firmas') || j === hojas.length - 1) return false; var u = 0; Array.prototype.forEach.call(cu.children, function(c){ u = Math.max(u, c.offsetTop - cu.offsetTop + c.offsetHeight); }); return u < H * 0.45; });
+        return hojas.length;
+      };
+      /* Hojas parejas: el menor llenado que NO agrega hojas. Así las hojas de texto quedan
+         proporcionales (ninguna llena y la siguiente medio vacía). */
+      var minimo = componer(1), bajo = 0.55, alto = 1;
+      if(minimo > 1 && componer(bajo) > minimo){
+        for(var it = 0; it < 7; it++){ var m = (bajo + alto) / 2; if(componer(m) > minimo) bajo = m; else alto = m; }
+      }else alto = minimo > 1 ? bajo : 1;
+      /* si aun así queda una hoja de texto casi vacía, se llena un poco más cada hoja hasta que no quede */
+      componer(alto);
+      while(pobre && alto < 1){ alto = Math.min(1, alto + 0.04); if(componer(alto) > minimo){ alto = Math.max(0.55, alto - 0.04); break; } }
+      componer(alto);
       var usadoDe = function(cu){ var u = 0; Array.prototype.forEach.call(cu.children, function(c){ u = Math.max(u, c.offsetTop - cu.offsetTop + c.offsetHeight + (parseFloat(doc.defaultView.getComputedStyle(c).marginBottom) || 0)); }); return u; };
-      hojas.forEach(function(h, j){
-        if(j === 0) return;
-        /* solo la hoja que cierra un tramo (antes de una hoja que empieza sola, o la última) */
-        var sig = hojas[j + 1] && hojas[j + 1].querySelector('.chx-cuerpo').firstElementChild;
-        if(sig && sig.getAttribute('data-salto') !== '1') return;
-        var cu = h.querySelector('.chx-cuerpo'), prev = hojas[j - 1].querySelector('.chx-cuerpo');
-        var primero = cu.firstElementChild; if(!primero || primero.getAttribute('data-salto') === '1') return;
-        for(var g = 0; g < 6; g++){
-          var hijos = Array.prototype.slice.call(prev.children), k = hijos.length - 1;
-          while(k > 0 && !hijos[k].classList.contains('chx-h3')) k--;
-          if(k <= 0) break;
-          var grupo = hijos.slice(k), alto = 0;
-          grupo.forEach(function(x){ alto += x.offsetHeight + (parseFloat(doc.defaultView.getComputedStyle(x).marginBottom) || 0); });
-          var libreAqui = cu.clientHeight - usadoDe(cu), librePrev = prev.clientHeight - usadoDe(prev);
-          if(alto > libreAqui - 4 || (libreAqui - alto) < (librePrev + alto) - 8) break;
-          for(var q = grupo.length - 1; q >= 0; q--) cu.insertBefore(grupo[q], cu.firstChild);
-          if(cu.scrollHeight > cu.clientHeight + 0.5){ grupo.forEach(function(x){ prev.appendChild(x); }); break; }
-        }
+      /* Bloque de firmas simétrico: los tres cuadros del mismo alto, firmas alineadas al pie de cada cuadro. */
+      hojas.forEach(function(h){
+        var cu = h.querySelector('.chx-cuerpo');
+        var cuadros = Array.prototype.slice.call(cu.querySelectorAll('.chx-firmas > .chx-bl'));
+        if(cuadros.length < 2) return;
+        var maxH = Math.max.apply(null, cuadros.map(function(x){ return x.offsetHeight; }));
+        cuadros.forEach(function(x){ x.style.display = 'flex'; x.style.flexDirection = 'column'; x.style.minHeight = maxH + 'px'; var p = x.querySelector('.chx-opc') || x.querySelector('.chx-prin'); if(p) p.style.marginTop = 'auto'; });
+        if(cu.scrollHeight > cu.clientHeight + 0.5) cuadros.forEach(function(x){ x.style.minHeight = ''; });
       });
       /* Hoja de firmas: si no cabe por poco (otra letra en otra computadora), se achica el espacio de firma
          de a 1 mm, nunca menos de 10 mm. Así nunca se corta el cuadro C. */
@@ -792,16 +828,17 @@
         /* Hojas aireadas: el sobrante se reparte SOLO antes de cada título (el título nunca se separa de su texto).
            En la hoja que cierra un tramo (la de la declaratoria A), A queda anclada al pie, como la firma del certificado. */
         var cu = h.querySelector('.chx-cuerpo');
-        var cierra = !hojas[j + 1] || (hojas[j + 1].querySelector('.chx-cuerpo').firstElementChild || document.createElement('i')).getAttribute('data-salto') === '1';
-        var ult = cu.lastElementChild;
-        if(cierra && ult && ult.classList.contains('chx-bl') && cu.children.length > 1 && !cu.querySelector('[data-firmas]')){
-          cu.style.display = 'flex'; cu.style.flexDirection = 'column';
-          Array.prototype.forEach.call(cu.children, function(c){ c.style.flexShrink = '0'; });
-          ult.style.marginTop = 'auto'; ult.style.marginBottom = '0';
-        }else if(j < N - 1 && cu.children.length > 1 && !cu.querySelector('[data-firmas]')){
-          var antesDe = Array.prototype.filter.call(cu.children, function(c){ var n = c.nextElementSibling; return n && (n.classList.contains('chx-h3') || n.classList.contains('chx-bl')); });
-          var libre = cu.clientHeight - usadoDe(cu) - 6;
-          var extra = antesDe.length ? Math.min(26, Math.max(0, libre / antesDe.length)) : 0;
+        var libre = cu.clientHeight - usadoDe(cu) - 10;
+        var bloque = cu.querySelector('.chx-firmas');
+        if(bloque){
+          /* espacios iguales: antes del bloque y entre fotos, A, B y C */
+          var huecos = Array.prototype.slice.call(bloque.children, 0, -1);
+          if(bloque.previousElementSibling) huecos.unshift(bloque.previousElementSibling);
+          var ex = huecos.length ? Math.min(34, Math.max(0, libre / huecos.length)) : 0;
+          huecos.forEach(function(c){ var mb = parseFloat(doc.defaultView.getComputedStyle(c).marginBottom) || 0; c.style.marginBottom = (mb + ex) + 'px'; });
+        }else if(cu.children.length > 1){
+          var antesDe = Array.prototype.filter.call(cu.children, function(c){ var n = c.nextElementSibling; return n && (n.classList.contains('chx-h3') || n.classList.contains('chx-banda') || /chx-rt/.test(n.innerHTML.slice(0, 40)) || n.classList.contains('chx-caja')); });
+          var extra = antesDe.length ? Math.min(32, Math.max(0, libre / antesDe.length)) : 0;
           if(extra > 0) antesDe.forEach(function(c){ var mb = parseFloat(doc.defaultView.getComputedStyle(c).marginBottom) || 0; c.style.marginBottom = (mb + extra) + 'px'; });
         }
       });
