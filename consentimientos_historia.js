@@ -53,7 +53,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.23.1';
+  var VERSION = '1.24.0';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -1070,7 +1070,18 @@
     '@media(max-width:760px){#hc_consentimientos .chx-fila,#hc_consentimientos .chx-met{grid-template-columns:1fr}#hc_consentimientos .chx-res{grid-template-columns:1fr 1fr}#hc_consentimientos .chx-b{flex:1 1 100%}#hc_consentimientos .chx-paso{padding:14px 12px}#hc_consentimientos .chx-hero h3{font-size:18px}}'
   ].join('\n');
 
+  /* 1.24.0 · avisos premium del archivo (foto/PDF): estilo aparte, no toca el resto. */
+  var CSS_ARCH = '.chx-arch{margin-top:10px;background:#fff;border:1px solid #fed7aa;border-left:5px solid #ea580c;border-radius:16px;padding:14px 16px;box-shadow:0 8px 22px rgba(59,13,39,.08)}' +
+    '.chx-arch.f{border-color:#f1d5e5;border-left-color:#8b1e5a}' +
+    '.chx-arch-h{display:flex;gap:12px;align-items:center}.chx-arch-i{flex:0 0 40px;height:40px;border-radius:12px;background:#fff1e6;display:flex;align-items:center;justify-content:center;font-size:20px}' +
+    '.chx-arch.f .chx-arch-i{background:#fbe7f1}.chx-arch-h b{display:block;font-size:15px;color:#3b0d27}.chx-arch-h small{display:block;font-size:12.5px;font-weight:700;color:#c2410c;margin-top:2px}' +
+    '.chx-arch.f .chx-arch-h small{color:#8b1e5a}.chx-arch-w{background:#faf7f9;border-radius:12px;padding:9px 12px;font-size:13px;color:#4b5563;margin:10px 0 6px}' +
+    '.chx-arch ul{margin:4px 0 10px;padding-left:18px;font-size:13px;line-height:1.55;color:#1f2937}.chx-arch-b{display:flex;gap:8px;flex-wrap:wrap}' +
+    '.chx-arch-b button{height:34px;padding:0 14px;border-radius:10px;border:0;font-weight:700;font-size:13px;cursor:pointer}' +
+    '.chx-arch-b .p{background:linear-gradient(135deg,#8b1e5a,#b83280);color:#fff}.chx-arch-b .s{background:#fbe7f1;color:#8b1e5a}' +
+    '@media(max-width:520px){.chx-arch-b button{flex:1 1 100%}}';
   function asegurarEstilos(){
+    if(!document.getElementById('auro-chx-css-arch')){ var sa = document.createElement('style'); sa.id = 'auro-chx-css-arch'; sa.textContent = CSS_ARCH; document.head.appendChild(sa); }
     if(document.getElementById('auro-chx-css')) return;
     var st = document.createElement('style'); st.id = 'auro-chx-css'; st.textContent = CSS_UI + '\n' + CSS_DOC; document.head.appendChild(st);
   }
@@ -1278,7 +1289,7 @@
     }
     var cambio = state.idAtencion !== txt(a.id_atencion);
     state.idAtencion = txt(a.id_atencion);
-    if(cambio){ state.resultado = ''; state.archivo = null; state.hayTrazo = false; state.ultimoDoc = null; }
+    if(cambio){ state.resultado = ''; state.archivo = null; state.prep = null; state.hayTrazo = false; state.ultimoDoc = null; }
     var p = paciente(a);
     if(p.edad !== null && p.edad < 18){
       m.innerHTML = '<div class="chx-card">' + avisoPremium('nar', '👶', 'Paciente menor de edad · ' + edadAM(p.nacimiento, p.edad), 'Estos consentimientos son para personas adultas. Los del niño están en Pediatría y los firma el representante.', 'Ir a Pediatría', 'chxIrPediatria') + '</div>';
@@ -1363,7 +1374,7 @@
           '<div id="chxMotivoCaja" style="display:none;margin-top:10px"><label class="chx-l" for="chxMotivo">Motivo (opcional)</label><input id="chxMotivo" class="chx-in" value="' + esc(b.motivo) + '"></div>' +
           '<div id="chxEvidencia"><div class="chx-met"><button type="button" class="chx-m" data-met="papel"><span class="chx-ic">📷</span><div><b>En papel</b><span>Foto o escaneo de las hojas firmadas</span></div></button>' +
             '<button type="button" class="chx-m" data-met="dedo"><span class="chx-ic">✍️</span><div><b>Con el dedo</b><span>Firma de la paciente en la pantalla</span></div></button></div>' +
-            '<div id="chxPapel"><label class="chx-drop" id="chxDrop"><input id="chxArchivo" type="file" accept="image/*,application/pdf"><span id="chxArchivoInfo">📷 Tomar foto o elegir archivo (JPG, PNG o PDF)</span></label></div>' +
+            '<div id="chxPapel"><label class="chx-drop" id="chxDrop"><input id="chxArchivo" type="file" accept="image/*,application/pdf"><span id="chxArchivoInfo">📷 Tomar foto o elegir archivo (JPG, PNG o PDF)</span></label><div id="chxArchAviso"></div></div>' +
             '<div id="chxDedo" style="display:none"><canvas id="chxLienzo" class="chx-lienzo"></canvas><div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><small style="color:#6b7280">Firme dentro del recuadro.</small><button type="button" class="chx-link" id="chxBorrar">Borrar firma</button></div></div></div>' +
           '<div class="chx-btns" style="margin-top:12px"><button type="button" class="chx-b p" id="chxGuardar">💾 Guardar en la historia</button></div>' +
           '<h4 style="margin:18px 0 4px;font-size:14px;color:#3b0d27;font-weight:800">Guardados en esta consulta</h4><div id="chxLista" class="chx-lista"></div></section>' +
@@ -1514,11 +1525,11 @@
     });
     Array.prototype.forEach.call(raiz.querySelectorAll('[data-met]'), function(o){ o.onclick = function(){ state.metodo = o.getAttribute('data-met'); marcarMetodo(); }; });
     $('chxArchivo').onchange = function(){
-      var f = this.files && this.files[0]; state.archivo = f || null;
-      $('chxArchivoInfo').textContent = f ? ('✓ ' + f.name + ' (' + Math.round(f.size / 1024) + ' KB) · tocar para cambiar') : '📷 Tomar foto o elegir archivo (JPG, PNG o PDF)';
-      $('chxDrop').classList.toggle('listo', !!f);
-      actualizarLado();
+      var inp = this, f = inp.files && inp.files[0];
+      if(!f) return;
+      elegirArchivo(f).then(function(){ try{ inp.value = ''; }catch(_e){} });
     };
+    pintarArchivo();
     $('chxBorrar').onclick = function(){ ajustarLienzo(); actualizarLado(); };
     $('chxGuardar').onclick = guardar;
     prepararLienzo();
@@ -1538,29 +1549,91 @@
     if(mover) caja.scrollIntoView({behavior:'smooth', block:'start'});
   }
 
-  /* Imagen: se achica en el teléfono antes de subir (misma idea que Documentos). */
+  /* Imagen: se achica en el teléfono antes de subir (misma idea que Documentos).
+     1.24.0: topes propios de Consentimientos (la foto de una hoja firmada no necesita más):
+     entrada 12 MB (nunca se guarda), guardado máx. 1 MB, PDF máx. 3 MB. Calidad igual: 1800 px, 80 %. */
+  var LIM = {entrada: 12 * 1024 * 1024, salida: 1024 * 1024, pdf: 3 * 1024 * 1024, lado: 1800, q0: 0.8, qmin: 0.58};
+  function mb(b){ var n = b / (1024 * 1024); return n >= 1 ? n.toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+  function errArch(tipo, f, extra){ var e = new Error(tipo); e.tipo = tipo; e.nombre = f && f.name || ''; e.bytes = f && f.size || 0; e.extra = extra || 0; return e; }
   function prepararArchivo(f){
     return new Promise(function(resolve, reject){
-      if(/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)){
-        if(f.size > 5 * 1024 * 1024) return reject(new Error('El PDF pesa más de 5 MB.'));
-        var r0 = new FileReader(); r0.onload = function(){ resolve({base64: String(r0.result).split(',')[1], mime: 'application/pdf', ext: 'pdf', bytes: f.size}); }; r0.onerror = function(){ reject(new Error('No se pudo leer el archivo.')); }; r0.readAsDataURL(f); return;
+      var nom = txt(f && f.name), tipo = txt(f && f.type).toLowerCase();
+      var esPdf = /pdf$/i.test(tipo) || /\.pdf$/i.test(nom);
+      if(esPdf){
+        if(f.size > LIM.pdf) return reject(errArch('pdf', f));
+        var r0 = new FileReader(); r0.onload = function(){ resolve({base64: String(r0.result).split(',')[1], mime: 'application/pdf', ext: 'pdf', bytes: f.size, original: f.size}); }; r0.onerror = function(){ reject(errArch('leer', f)); }; r0.readAsDataURL(f); return;
       }
-      if(f.size > 12 * 1024 * 1024) return reject(new Error('La foto pesa más de 12 MB.'));
+      if(tipo && !/^image\//.test(tipo)) return reject(errArch('formato', f));
+      if(f.size > LIM.entrada) return reject(errArch('grande', f));
       var url = URL.createObjectURL(f), img = new Image();
       img.onload = function(){
         try{
-          var max = 1800, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+          var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, LIM.lado / Math.max(w, h));
           var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
           var c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(img, 0, 0, cv.width, cv.height);
-          var q = 0.8, data = cv.toDataURL('image/jpeg', q);
-          while(data.length * 0.75 > 2 * 1024 * 1024 && q > 0.58){ q -= 0.06; data = cv.toDataURL('image/jpeg', q); }
+          var q = LIM.q0, data = cv.toDataURL('image/jpeg', q);
+          while(data.length * 0.75 > LIM.salida && q > LIM.qmin){ q = Math.max(LIM.qmin, q - 0.06); data = cv.toDataURL('image/jpeg', q); }
           URL.revokeObjectURL(url);
-          resolve({base64: data.split(',')[1], mime: 'image/jpeg', ext: 'jpg', bytes: Math.round(data.length * 0.75)});
-        }catch(e){ reject(e); }
+          var bytes = Math.round((data.length - data.indexOf(',') - 1) * 0.75);
+          if(bytes > LIM.salida) return reject(errArch('pesada', f, bytes));
+          resolve({base64: data.split(',')[1], mime: 'image/jpeg', ext: 'jpg', bytes: bytes, original: f.size});
+        }catch(e){ URL.revokeObjectURL(url); reject(errArch('leer', f)); }
       };
-      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('No se pudo abrir la foto. Use JPG, PNG o PDF.')); };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(errArch('formato', f)); };
       img.src = url;
     });
+  }
+  /* Aviso premium: qué pasó, por qué y cómo arreglarlo. */
+  function avisoArchivo(e){
+    var nom = esc(e.nombre || 'archivo'), heic = /\.(heic|heif)$/i.test(e.nombre || '');
+    var A = {
+      pdf: {i: '📄', t: 'El PDF es muy pesado', s: 'Pesa ' + mb(e.bytes) + ' · el máximo es 3 MB',
+        w: 'Los PDF no se pueden achicar aquí. Los archivos grandes llenan el espacio de Google de la clínica y hacen lenta la historia.',
+        l: ['Mejor <b>tome una foto</b> de cada hoja firmada: el sistema la achica sola.', 'Si escanea, use <b>calidad media (150 ppp)</b> o blanco y negro.', 'Suba solo las <b>hojas firmadas</b>, no todo el documento.'], b: 'Elegir otro archivo'},
+      grande: {i: '🖼️', t: 'La foto es demasiado grande', s: 'Pesa ' + mb(e.bytes) + ' · se aceptan hasta 12 MB',
+        w: 'Fotos tan grandes (modo 50–200 MP o RAW) se cuelgan en el celular al prepararlas. Ojo: el sistema nunca guarda la foto así de grande.',
+        l: ['Use la cámara en <b>modo normal</b> (no 50 MP, no RAW).', 'O haga una <b>captura de pantalla</b> de la foto y suba esa.', 'Encuadre <b>solo la hoja</b>, con buena luz.'], b: 'Elegir otra foto'},
+      pesada: {i: '🌫️', t: 'La foto quedó pesada aun achicada', s: 'Quedó en ' + mb(e.extra) + ' · el máximo es 1 MB',
+        w: 'Pasa con fotos con sombras, poca luz o mucho fondo: ese «ruido» ocupa espacio.',
+        l: ['Tome la foto con <b>buena luz</b>, sin sombra de la mano.', 'Acérquese: que la <b>hoja llene la foto</b>.', 'Ponga la hoja sobre una mesa lisa y clara.'], b: 'Tomar otra foto'},
+      formato: {i: '⚠️', f: 1, t: 'Formato no válido', s: '«' + nom + '» · se aceptan JPG, PNG o PDF',
+        w: heic ? 'Algunos iPhone guardan las fotos en HEIC, que este navegador no puede abrir.' : 'Este archivo no es una foto ni un PDF que el sistema pueda abrir.',
+        l: heic ? ['En el iPhone: <b>Ajustes › Cámara › Formatos › «Más compatible»</b>.', 'O envíese la foto por WhatsApp y súbala desde ahí (llega en JPG).'] : ['Use una <b>foto</b> (JPG o PNG) o un <b>PDF</b> de las hojas firmadas.', 'Si es un documento de Word, guárdelo como PDF primero.'], b: 'Elegir otro archivo'},
+      leer: {i: '⚠️', f: 1, t: 'No se pudo abrir el archivo', s: '«' + nom + '»',
+        w: 'El archivo puede estar dañado o todavía descargándose.',
+        l: ['Vuelva a tomar la foto o a descargar el PDF.', 'Si sigue igual, pruebe con otro archivo.'], b: 'Elegir otro archivo'}
+    }[e.tipo] || null;
+    if(!A) return '';
+    return '<div class="chx-arch' + (A.f ? ' f' : '') + '" role="alert"><div class="chx-arch-h"><div class="chx-arch-i">' + A.i + '</div><div><b>' + esc(A.t) + '</b><small>' + A.s + '</small></div></div>' +
+      '<div class="chx-arch-w"><b>¿Por qué?</b> ' + esc(A.w) + '</div><ul>' + A.l.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+      '<div class="chx-arch-b"><button type="button" class="p" data-arch="otro">📷 ' + esc(A.b) + '</button><button type="button" class="s" data-arch="ok">Entendido</button></div></div>';
+  }
+  function pintarArchivo(e){
+    var info = document.getElementById('chxArchivoInfo'), drop = document.getElementById('chxDrop'), caja = document.getElementById('chxArchAviso');
+    if(!info || !drop || !caja) return;
+    var p = state.prep;
+    if(state.preparando){ info.textContent = '⏳ Preparando el archivo…'; drop.classList.remove('listo'); }
+    else if(p && state.archivo){
+      info.textContent = '✓ ' + (p.ext === 'pdf' ? 'PDF listo · ' + mb(p.bytes) : 'Foto lista · ' + mb(p.bytes) + (p.original > p.bytes * 1.2 ? ' (achicada de ' + mb(p.original) + ')' : '')) + ' · tocar para cambiar';
+      drop.classList.add('listo');
+    }else{ info.textContent = '📷 Tomar foto o elegir archivo (JPG, PNG o PDF)'; drop.classList.remove('listo'); }
+    caja.innerHTML = e ? avisoArchivo(e) : '';
+    Array.prototype.forEach.call(caja.querySelectorAll('[data-arch]'), function(b){
+      b.onclick = function(){ caja.innerHTML = ''; if(b.getAttribute('data-arch') === 'otro'){ var i = document.getElementById('chxArchivo'); if(i) i.click(); } };
+    });
+  }
+  async function elegirArchivo(f){
+    var tk = (state.archToken = (state.archToken || 0) + 1);
+    state.archivo = null; state.prep = null; state.preparando = true; pintarArchivo(); actualizarLado();
+    try{
+      var p = await prepararArchivo(f);
+      if(tk !== state.archToken) return;
+      state.archivo = f; state.prep = p; state.preparando = false; pintarArchivo();
+    }catch(e){
+      if(tk !== state.archToken) return;
+      state.preparando = false; pintarArchivo(e && e.tipo ? e : errArch('leer', f));
+    }
+    actualizarLado();
   }
 
   async function guardar(ev){
@@ -1569,6 +1642,7 @@
     var a = activa();
     if(!a || txt(a.id_atencion) !== state.idAtencion){ aviso('Cambió la atención seleccionada. Vuelva a abrir la pestaña.', 'aviso'); return; }
     var r = state.resultado === 'P' ? '' : state.resultado;
+    if(r && state.metodo === 'papel' && state.preparando){ aviso('Espere: se está preparando la foto.', 'aviso'); return; }
     if(r && state.metodo === 'papel' && !state.archivo){ aviso('Falta la foto o escaneo del documento firmado.', 'aviso'); return; }
     if(r && state.metodo === 'dedo' && !state.hayTrazo){ aviso('Falta la firma de la paciente en el recuadro.', 'aviso'); return; }
     var D = datos(), b = D.b;
@@ -1579,7 +1653,7 @@
       var pag = state.ultimoDoc && state.ultimoDoc.hojas ? state.ultimoDoc : {hojas: paginar(D).hojas};
       var doc = null;
       if(r && state.metodo === 'papel'){
-        var prep = await prepararArchivo(state.archivo);
+        var prep = state.prep || await prepararArchivo(state.archivo);
         var nombreDoc = 'Consentimiento ' + (txt(b.procedimiento) || D.plantilla.nombre) + ' ' + fechaVisual(b.fecha).replace(/\//g, '-') + '.' + prep.ext;
         doc = await post('subirDocumentoClinico', {
           id_atencion: D.atencion.id, numero_consulta: D.atencion.numero, id_paciente: D.paciente.id, nombre_paciente: D.paciente.nombre,
@@ -1626,13 +1700,14 @@
       if(!a2 || txt(a2.id_atencion) !== D.atencion.id) throw new Error('Cambió la atención mientras se guardaba. No se guardó.');
       await post('guardarConsentimiento', payload);
       aviso(r ? 'Consentimiento guardado (' + estado.toLowerCase() + ').' : 'Consentimiento guardado como pendiente de firma.', 'ok');
-      state.resultado = ''; state.archivo = null; state.hayTrazo = false;
+      state.resultado = ''; state.archivo = null; state.prep = null; state.hayTrazo = false;
       var b0 = borrador(); b0.motivo = ''; b0.testigo = '';
       var l = await cargarLista(state.idAtencion);
       if(l) state.registros = l;
       pintarFormulario();
     }catch(e){
-      aviso('No se guardó: ' + (e && e.message || e), 'error');
+      if(e && e.tipo){ state.archivo = null; state.prep = null; pintarArchivo(e); aviso('No se guardó: revise el archivo de la foto.', 'aviso'); }
+      else aviso('No se guardó: ' + (e && e.message || e), 'error');
     }finally{
       state.guardando = false;
       var bt = document.getElementById('chxGuardar'); if(bt){ bt.disabled = false; bt.textContent = '💾 Guardar en la historia'; }
