@@ -1,4 +1,5 @@
-/* AUROSANAX · auro_premium.js 1.0.0 (solo página de prueba)
+/* AUROSANAX · auro_premium.js 1.1.0 (solo página de prueba)
+ * 1.1.0: Crecimiento premium (aviso, cajitas «Sin dato», gráfico con franjas y sombra) y paneles élite.
  * Aspecto premium para Pediatría, Ginecología, Mastología, Examen físico y la pantalla de Consentimientos.
  * ANTIRREGRESIVO: no guarda, no lee el servidor, no cambia IDs ni la lógica de los módulos.
  * Solo agrega estilos, botones que llaman a funciones que ya existen y adornos visuales.
@@ -6,7 +7,7 @@
  */
 (function(){
   'use strict';
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   try{ if(localStorage.getItem('auro_premium_off') === '1') return; }catch(_e){}
   if(window.AuroPremium) return;
   var d = document;
@@ -67,6 +68,32 @@
     '#pediatria .pdoc-fila{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;align-items:center}',
     '#pediatria .pdoc-fila .pdoc-btn{height:34px;min-width:132px}',
     '@media(max-width:560px){#pediatria .pdoc-fila{grid-template-columns:1fr}#pediatria .pdoc-fila .pdoc-btn{width:100%}}',
+    /* 1.1.0 · Paneles élite */
+    '#pediatria .ped-panel{background:linear-gradient(160deg,#fff,#fbfdff 60%,#fdf8fc);border-color:#e6e9f2;box-shadow:0 10px 26px rgba(15,23,42,.05),inset 0 1px 0 #fff;transition:box-shadow .2s}',
+    '#pediatria .ped-panel:focus-within{box-shadow:0 14px 34px rgba(14,116,144,.12);border-color:#a5f3fc}',
+    '#pediatria .ped-title{font-size:15px}',
+    '#pediatria .ped-title>i:first-child{width:30px;height:30px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#ecfeff,#cffafe);color:#0e7490;box-shadow:0 4px 10px rgba(14,116,144,.12)}',
+    '#pediatria .aup-aiepi .ped-title>i:first-child{background:linear-gradient(135deg,#fef2f2,#fee2e2);color:#dc2626}',
+    '#pediatria .form-control,#pediatria .form-select{border-radius:12px;border-color:#dbe1ea}',
+    '#pediatria .form-control:focus,#pediatria .form-select:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.18)}',
+    '#pediatria textarea.form-control{min-height:84px}',
+    '#pediatria .ped-z .ped-item{text-align:center;border-radius:16px;background:#f8fafc;box-shadow:inset 0 1px 0 #fff;transition:background .2s}',
+    '#pediatria .ped-z .ped-item b{display:block;margin-top:4px}',
+    '#pediatria .ped-z .ped-item.aup-sin b{font-size:0!important}',
+    '#pediatria .ped-z .ped-item.aup-sin b:after{content:"Sin dato";display:inline-block;font-size:11.5px;font-weight:700;color:#64748b;background:#e2e8f0;border-radius:99px;padding:3px 12px}',
+    '#pediatria .ped-z .ped-item.normal{background:#f0fdf4;border-color:#bbf7d0}#pediatria .ped-z .ped-item.alto{background:#fff7ed;border-color:#fed7aa}#pediatria .ped-z .ped-item.bajo{background:#fef2f2;border-color:#fecaca}',
+    '#pediatria .aup-graf{position:relative;background:linear-gradient(160deg,#fff,#f5fbff 55%,#fdf4fb);border:1px solid #e0e7ff;border-radius:20px;padding:12px 14px 8px;box-shadow:0 16px 36px rgba(14,116,144,.10),inset 0 1px 0 #fff}',
+    '#pediatria .aup-graf .ped-chart{border:0!important;background:transparent!important;border-radius:0}',
+    '#pediatria .aup-graf-hd{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;color:#0f172a;margin-bottom:4px;flex-wrap:wrap}',
+    '#pediatria .aup-graf-hd .aup-leg{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}',
+    '#pediatria .aup-leg span{border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;background:#fff;border:1px solid #e5e7eb;display:inline-flex;align-items:center;gap:5px}',
+    '#pediatria .aup-leg i{width:9px;height:9px;border-radius:50%;display:inline-block}',
+    '#pediatria .aup-vacio{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);background:rgba(255,255,255,.94);border:1px solid #e2e8f0;border-radius:16px;padding:12px 18px;text-align:center;box-shadow:0 10px 24px rgba(15,23,42,.08);max-width:86%}',
+    '#pediatria .aup-vacio b{display:block;color:#334155;font-size:13.5px}#pediatria .aup-vacio span{font-size:12px;color:#64748b}',
+    '#pediatria .aup-graf.aup-graf-vacio .ped-chart{opacity:.55}',
+    '#pediatria .aup-graf .ped-muted{display:none}',
+    '#pediatria .aup-graf-pie{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#64748b;margin-top:2px}',
+    '#pediatria .aup-graf-pie span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}',
     /* Examen físico: nota en tarjeta gris */
     '#hc_examen .alert.alert-info[role="note"]{background:#f8fafc!important;border:1px solid #e2e8f0!important;border-left:4px solid #94a3b8!important;color:#475569!important;border-radius:12px!important}'
   ].join('\n');
@@ -225,6 +252,69 @@
       bi.onclick = function(ev){ try{ if(imprimirCarnetPremium()) return; }catch(e){ console.warn('[AuroPremium]', e); } if(typeof orig === 'function') return orig.call(bi, ev); }; }
   }
 
+  /* ---------- 1.1.0 · Crecimiento ---------- */
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function crecimiento(){
+    var av = $('pedAvisoMedidas'), bIr = $('pedBtnIrExamen');
+    if(av && bIr && !av.querySelector('.aup-t')){
+      av.classList.add('aup-av', 'aup-nar');
+      var ico = d.createElement('div'); ico.className = 'aup-i'; ico.textContent = '⚖';
+      var tx = d.createElement('div'); tx.className = 'aup-t'; tx.innerHTML = '<b>Faltan peso y talla</b><span>Regístrelos en Examen físico; el crecimiento se calcula solo.</span>';
+      Array.prototype.slice.call(av.childNodes).forEach(function(n){ if(n !== bIr) av.removeChild(n); });
+      av.insertBefore(tx, bIr); av.insertBefore(ico, tx);
+      bIr.className = 'aup-b'; bIr.innerHTML = 'Ir a Examen físico';
+    }
+    d.querySelectorAll('#pediatria .ped-z .ped-item').forEach(function(it){
+      var b = it.querySelector('b'); var t = b ? (b.textContent || '').trim() : '';
+      var sin = !t || t === '—' || t === '-';
+      if(it.classList.contains('aup-sin') !== sin) it.classList.toggle('aup-sin', sin);
+    });
+    var svg = $('pedGrafico'); if(!svg) return;
+    var caja = svg.parentElement;
+    if(caja && !caja.classList.contains('aup-graf')){
+      caja.classList.add('aup-graf');
+      var hd = d.createElement('div'); hd.className = 'aup-graf-hd';
+      hd.innerHTML = '📈 Evolución del crecimiento<span class="aup-leg"><span><i style="background:#0e7490"></i>Peso/edad</span><span><i style="background:#a855f7"></i>Talla/edad</span></span>';
+      caja.insertBefore(hd, svg);
+      var pie = d.createElement('div'); pie.className = 'aup-graf-pie';
+      pie.innerHTML = '<span style="--c:#bbf7d0">Normal (−2 a +2)</span><span style="--c:#fed7aa">Vigilar</span><span style="--c:#fecaca">Alerta</span><span style="--c:transparent;margin-left:auto">Puntuación z por consulta · decide el médico</span>';
+      caja.appendChild(pie);
+    }
+    if(svg.querySelector('g.aup-franjas')) return;
+    var y = function(z){ return 12 + (4 - z) / 8 * 180; };
+    var g = d.createElementNS(SVGNS, 'g'); g.setAttribute('class', 'aup-franjas');
+    g.innerHTML = '<defs><linearGradient id="aupV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcfce7"/><stop offset=".5" stop-color="#f0fdf4"/><stop offset="1" stop-color="#dcfce7"/></linearGradient>' +
+      '<filter id="aupSombra" x="-10%" y="-40%" width="120%" height="180%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity=".25"/></filter></defs>' +
+      '<rect x="40" y="' + y(4) + '" width="588" height="' + (y(3) - y(4)) + '" fill="#fee2e2"/>' +
+      '<rect x="40" y="' + y(3) + '" width="588" height="' + (y(2) - y(3)) + '" fill="#fff7ed"/>' +
+      '<rect x="40" y="' + y(2) + '" width="588" height="' + (y(-2) - y(2)) + '" fill="url(#aupV)"/>' +
+      '<rect x="40" y="' + y(-2) + '" width="588" height="' + (y(-3) - y(-2)) + '" fill="#fff7ed"/>' +
+      '<rect x="40" y="' + y(-3) + '" width="588" height="' + (y(-4) - y(-3)) + '" fill="#fee2e2"/>';
+    var vieja = svg.querySelector('rect'); if(vieja && vieja.getAttribute('fill') === '#ecfeff') vieja.setAttribute('fill', 'transparent');
+    svg.insertBefore(g, svg.firstChild);
+    svg.querySelectorAll('polyline').forEach(function(pl){ pl.setAttribute('stroke-width', '3'); pl.setAttribute('stroke-linecap', 'round'); pl.setAttribute('stroke-linejoin', 'round'); pl.setAttribute('filter', 'url(#aupSombra)'); });
+    svg.querySelectorAll(':scope > circle').forEach(function(c){
+      var cy = parseFloat(c.getAttribute('cy'));
+      if(cy > 200){ c.setAttribute('opacity', '0'); return; }
+      var col = c.getAttribute('fill'), r = parseFloat(c.getAttribute('r'));
+      if(r >= 5){ c.setAttribute('r', '6.5'); c.setAttribute('stroke', '#fff'); c.setAttribute('stroke-width', '3'); }
+      else { c.setAttribute('fill', '#fff'); c.setAttribute('stroke', col); c.setAttribute('stroke-width', '2.5'); c.setAttribute('r', '4.2'); }
+      c.setAttribute('filter', 'url(#aupSombra)');
+    });
+    var vacio = false;
+    svg.querySelectorAll(':scope > text').forEach(function(t){
+      var s = (t.textContent || '').trim();
+      if(s === 'Peso/edad' || s === 'Talla/edad') t.setAttribute('opacity', '0');
+      if(s === 'Sin mediciones todavía'){ t.setAttribute('opacity', '0'); vacio = true; }
+    });
+    if(caja){
+      caja.classList.toggle('aup-graf-vacio', vacio);
+      var tar = caja.querySelector('.aup-vacio');
+      if(vacio && !tar){ tar = d.createElement('div'); tar.className = 'aup-vacio'; tar.innerHTML = '📏<b>Sin mediciones todavía</b><span>Se dibuja solo cuando registre peso y talla en Examen físico.</span>'; caja.appendChild(tar); }
+      if(!vacio && tar) tar.remove();
+    }
+  }
+
   function sincronizarSeg(){
     var s = $('pedVacunasAlDia'), seg = $('aupSegVac'); if(!s || !seg) return;
     Array.prototype.forEach.call(seg.children, function(b){ b.classList.toggle('on', b.getAttribute('data-v') === s.value); b.disabled = s.disabled; });
@@ -285,7 +375,7 @@
   function refrescar(){
     if(pendiente) return; pendiente = true;
     setTimeout(function(){ pendiente = false;
-      try{ obs.disconnect(); pediatria(); otros(); }catch(e){ console.warn('[AuroPremium]', e); }
+      try{ obs.disconnect(); pediatria(); try{ crecimiento(); }catch(e2){ console.warn('[AuroPremium]', e2); } otros(); }catch(e){ console.warn('[AuroPremium]', e); }
       finally{ try{ obs.observe(d.body, {childList:true, subtree:true}); }catch(_e){} }
     }, 120);
   }
