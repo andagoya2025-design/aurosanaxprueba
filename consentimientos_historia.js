@@ -1,5 +1,7 @@
 /* ==========================================================================
  * AUROSANAX 1.16.0 · CONSENTIMIENTOS INFORMADOS EN LA HISTORIA (16/12/2026)
+ * 1.23.1: avisos premium sin atención (botón «Ir a iniciar atención») y menor de edad (edad en años y meses,
+ *         botón «Ir a Pediatría»); espacio en blanco anulado al final de cada hoja de texto («Espacio sin texto · continúa en la página siguiente»).
  * 1.23.0: textos OFICIALES del modelo del AM 5316 (manual MSP, págs. 49–55) en Declaratoria, Negativa y
  *         Revocatoria, palabra por palabra; firma opcional del anestesiólogo (solo si se marca).
  * 1.22.4: opción A: hojas de texto llenas; el espacio que sobra queda al final de la última hoja de texto
@@ -51,7 +53,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.23.0';
+  var VERSION = '1.23.1';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -489,6 +491,28 @@
     CAMPOS.forEach(function(c){ b[c.k] = txt(pl[c.k]); });
     return b;
   }
+  /* 1.23.1: avisos premium (tarjeta con ícono, título, explicación y botón). */
+  function avisoPremium(tono, ico, titulo, texto, boton, idBoton){
+    return '<div class="chx-av chx-av-' + tono + '"><div class="chx-av-i">' + ico + '</div><div class="chx-av-t"><b>' + esc(titulo) + '</b><span>' + esc(texto) + '</span></div>' +
+      (boton ? '<button type="button" class="chx-av-b" id="' + idBoton + '">' + esc(boton) + '</button>' : '') + '</div>';
+  }
+  function edadAM(fnac, anios){
+    var d = diaNac(fnac); if(!d) return (anios !== null && anios !== undefined) ? anios + (Number(anios) === 1 ? ' año' : ' años') : '';
+    var a = d.split('-').map(Number), h = hoyISO().split('-').map(Number);
+    var meses = (h[0] - a[0]) * 12 + (h[1] - a[1]) - (h[2] < a[2] ? 1 : 0); if(meses < 0) meses = 0;
+    var y = Math.floor(meses / 12), mm = meses % 12;
+    var t = []; if(y) t.push(y + (y === 1 ? ' año' : ' años')); if(mm || !y) t.push(mm + (mm === 1 ? ' mes' : ' meses'));
+    return t.join(' ');
+  }
+  function irIniciarAtencion(){
+    try{
+      var b = document.querySelector('.sidebar button[onclick*="showScreen(\'historia\'"], [onclick^="showScreen(\'historia\', this)"]');
+      if(typeof window.showScreen === 'function') window.showScreen('historia', b || null);
+      setTimeout(function(){ var box = document.getElementById('auroAtencionesBox'), bt = document.getElementById('btnIniciarAtencion');
+        if(box) box.scrollIntoView({behavior:'smooth', block:'center'});
+        if(bt){ bt.classList.add('auro-resalta'); setTimeout(function(){ bt.classList.remove('auro-resalta'); }, 2600); } }, 350);
+    }catch(_e){}
+  }
   function datos(){
     var a = activa() || {};
     var b = borrador();
@@ -590,6 +614,7 @@
     '.chx-banda{color:#111827;border-top:1px solid #111827;border-bottom:1px solid #111827;padding:3px 0;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;text-align:center;margin:6px 0 10px}',
     '.chx-rt{font-weight:700;color:#111827;letter-spacing:.2px}',
     '.chx-intro{font-style:normal;color:#111827;margin-bottom:12px}',
+    '.chx-anula{margin-top:8px}.chx-anula-t{display:flex;align-items:center;gap:10px;color:#9ca3af;font-size:8.6px;letter-spacing:.6px;text-transform:uppercase}.chx-anula-t:before,.chx-anula-t:after{content:"";flex:1;border-top:1px dashed #cbd5e1}.chx-anula-z{margin:6px 6% 0;background:linear-gradient(to top right,transparent calc(50% - .6px),#cbd5e1 50%,transparent calc(50% + .6px))}',
     '.chx-compacto .chx-prin .chx-espacio{height:9mm!important}.chx-compacto .chx-opc .chx-espacio{height:4mm!important}.chx-compacto .chx-bl{padding:6px 12px 7px;margin:4px 0 6px}.chx-compacto .chx-bl p{margin:0 0 4px}.chx-compacto .chx-opc{margin:3px 0 1px}.chx-compacto2 .chx-bl{font-size:10.5px;line-height:1.38;padding:5px 11px 6px;margin:3px 0 5px}.chx-compacto2 .chx-bl h3{font-size:10.5px;margin-bottom:3px}.chx-compacto2 .chx-prin .chx-espacio{height:8mm!important}.chx-compacto2 .chx-opc .chx-espacio{height:3.5mm!important}.chx-compacto2 .chx-opc{gap:4px 14mm}.chx-compacto2 .chx-fotos{padding:4px 10px;margin-bottom:5px}.chx-compacto2 .chx-fi{font-size:9px}'
   ].join('\n');
 
@@ -874,6 +899,19 @@
           if(extra > 0) antesDe.forEach(function(c){ var mb = parseFloat(doc.defaultView.getComputedStyle(c).marginBottom) || 0; c.style.marginBottom = (mb + extra) + 'px'; });
         }
       });
+      /* Espacio en blanco anulado: si sobra espacio al final de una hoja (que no es la última), se marca para que
+         nadie pueda escribir ahí después de la firma. */
+      hojas.forEach(function(h, j){
+        if(j === hojas.length - 1) return;
+        var cu = h.querySelector('.chx-cuerpo');
+        var libre = cu.clientHeight - usadoDe(cu);
+        if(libre < 46) return;
+        var m = doc.createElement('div'); m.className = 'chx-anula';
+        m.innerHTML = '<div class="chx-anula-t"><span>Espacio sin texto · continúa en la página siguiente</span></div><div class="chx-anula-z"></div>';
+        cu.appendChild(m);
+        m.querySelector('.chx-anula-z').style.height = Math.max(0, libre - 40) + 'px';
+        if(cu.scrollHeight > cu.clientHeight + 0.5) cu.removeChild(m);
+      });
       var desborde = hojas.some(function(h){ var cu = h.querySelector('.chx-cuerpo'); return cu.scrollHeight - cu.clientHeight > 40; });
       if(desborde) console.warn('AUROSANAX Consentimientos: una hoja quedó más larga de lo normal.');
       return {hojas: N, html: '<div class="chx-doc" style="--chx:' + esc(D.centro.color) + '">' + raiz.innerHTML + '</div>'};
@@ -1009,6 +1047,15 @@
     '#hc_consentimientos .e-ok{background:#dcfce7;color:#166534}#hc_consentimientos .e-pend{background:#fef3c7;color:#92400e}#hc_consentimientos .e-rev{background:#e2e8f0;color:#334155}#hc_consentimientos .e-neg{background:#ffedd5;color:#9a3412}',
     '#hc_consentimientos .chx-vacio{color:#6b7280;font-size:13px;padding:8px 2px}',
     '#hc_consentimientos .chx-card{background:#fff;border:1px solid var(--cxb);border-radius:18px;padding:16px 18px}',
+    '#hc_consentimientos .chx-av{display:flex;align-items:center;gap:14px;border-radius:16px;padding:13px 15px;position:relative;overflow:hidden;border:1px solid;flex-wrap:wrap}',
+    '#hc_consentimientos .chx-av:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px}',
+    '#hc_consentimientos .chx-av-i{flex:0 0 40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff}',
+    '#hc_consentimientos .chx-av-t{flex:1 1 220px;min-width:0}#hc_consentimientos .chx-av-t b{display:block;font-size:14px;margin-bottom:2px}#hc_consentimientos .chx-av-t span{color:#6b7280;font-size:12.5px;line-height:1.4}',
+    '#hc_consentimientos .chx-av-b{margin-left:auto;height:34px;padding:0 14px;border-radius:11px;font-weight:700;font-size:12.5px;border:0;color:#fff;cursor:pointer}',
+    '#hc_consentimientos .chx-av-vino{background:linear-gradient(135deg,#fdf4f9,#fff 60%);border-color:#f1d5e5}#hc_consentimientos .chx-av-vino:before,#hc_consentimientos .chx-av-vino .chx-av-i,#hc_consentimientos .chx-av-vino .chx-av-b{background:linear-gradient(135deg,#8b1e5a,#c23b83)}#hc_consentimientos .chx-av-vino b{color:#3b0a26}',
+    '#hc_consentimientos .chx-av-nar{background:linear-gradient(135deg,#fff7ed,#fff 60%);border-color:#fed7aa}#hc_consentimientos .chx-av-nar:before,#hc_consentimientos .chx-av-nar .chx-av-i,#hc_consentimientos .chx-av-nar .chx-av-b{background:linear-gradient(135deg,#ea580c,#fb923c)}#hc_consentimientos .chx-av-nar b{color:#7c2d12}',
+    '@media(max-width:560px){#hc_consentimientos .chx-av-b{width:100%;margin-left:0}}',
+    '#btnIniciarAtencion.auro-resalta{animation:auroResalta 1.2s ease 2;box-shadow:0 0 0 4px rgba(194,59,131,.35)}@keyframes auroResalta{50%{box-shadow:0 0 0 9px rgba(194,59,131,.15)}}',
     '#hc_consentimientos .chx-alerta{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:12px;padding:10px 12px;font-weight:600}',
     '#hc_consentimientos .chx-prev{min-width:0;max-width:100%;box-sizing:border-box;margin-top:12px;background:#eef0f3;border-radius:14px;padding:12px 0;display:none;flex-direction:column;align-items:center;gap:10px;overflow:hidden}',
     '#hc_consentimientos .chx-prev .chx-hoja{box-sizing:content-box;padding:12mm 15mm;box-shadow:0 6px 20px rgba(15,23,42,.18);transform-origin:top center;flex:0 0 auto}',
@@ -1225,7 +1272,8 @@
     var a = activa();
     if(!a){
       state.idAtencion = '';
-      m.innerHTML = '<div class="chx-card"><b>Consentimientos</b><div class="chx-vacio">Seleccione o inicie una atención del paciente para emitir sus consentimientos.</div></div>';
+      m.innerHTML = '<div class="chx-card">' + avisoPremium('vino', '▶', 'Inicie una atención para emitir consentimientos', 'Elija la paciente en Historia clínica y pulse «Iniciar» en el historial de atenciones.', 'Ir a iniciar atención', 'chxIrIniciar') + '</div>';
+      var bI = document.getElementById('chxIrIniciar'); if(bI) bI.onclick = irIniciarAtencion;
       return;
     }
     var cambio = state.idAtencion !== txt(a.id_atencion);
@@ -1233,7 +1281,8 @@
     if(cambio){ state.resultado = ''; state.archivo = null; state.hayTrazo = false; state.ultimoDoc = null; }
     var p = paciente(a);
     if(p.edad !== null && p.edad < 18){
-      m.innerHTML = '<div class="chx-card"><b>Consentimientos</b><div class="chx-alerta" style="margin-top:8px">Paciente menor de edad (' + esc(p.edad) + ' años). Estos consentimientos son solo para personas adultas. Use los consentimientos de Pediatría (firma el representante).</div></div>';
+      m.innerHTML = '<div class="chx-card">' + avisoPremium('nar', '👶', 'Paciente menor de edad · ' + edadAM(p.nacimiento, p.edad), 'Estos consentimientos son para personas adultas. Los del niño están en Pediatría y los firma el representante.', 'Ir a Pediatría', 'chxIrPediatria') + '</div>';
+      var bP = document.getElementById('chxIrPediatria'); if(bP) bP.onclick = function(){ try{ var t = document.querySelector('.menu-attention button[onclick*="hc_pediatria"]'); if(typeof window.navegarAtencionActiva === 'function') window.navegarAtencionActiva('hc_pediatria', t || null); }catch(_e){} };
       return;
     }
     if(cambio || !document.getElementById('chxPlantilla')){
