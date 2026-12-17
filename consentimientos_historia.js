@@ -1,5 +1,7 @@
 /* ==========================================================================
  * AUROSANAX 1.16.0 · CONSENTIMIENTOS INFORMADOS EN LA HISTORIA (16/12/2026)
+ * 1.23.0: textos OFICIALES del modelo del AM 5316 (manual MSP, págs. 49–55) en Declaratoria, Negativa y
+ *         Revocatoria, palabra por palabra; firma opcional del anestesiólogo (solo si se marca).
  * 1.22.4: opción A: hojas de texto llenas; el espacio que sobra queda al final de la última hoja de texto
  *         (solo si quedara con menos de un tercio, se reparte parejo).
  * 1.22.3: la cláusula séptima nunca se parte: va entera con las fotos y las firmas.
@@ -49,7 +51,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.22.4';
+  var VERSION = '1.23.0';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -588,7 +590,7 @@
     '.chx-banda{color:#111827;border-top:1px solid #111827;border-bottom:1px solid #111827;padding:3px 0;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;text-align:center;margin:6px 0 10px}',
     '.chx-rt{font-weight:700;color:#111827;letter-spacing:.2px}',
     '.chx-intro{font-style:normal;color:#111827;margin-bottom:12px}',
-    '.chx-compacto .chx-prin .chx-espacio{height:9mm!important}.chx-compacto .chx-opc .chx-espacio{height:4mm!important}.chx-compacto .chx-bl{padding:6px 12px 7px;margin:4px 0 6px}.chx-compacto .chx-bl p{margin:0 0 4px}.chx-compacto .chx-opc{margin:3px 0 1px}'
+    '.chx-compacto .chx-prin .chx-espacio{height:9mm!important}.chx-compacto .chx-opc .chx-espacio{height:4mm!important}.chx-compacto .chx-bl{padding:6px 12px 7px;margin:4px 0 6px}.chx-compacto .chx-bl p{margin:0 0 4px}.chx-compacto .chx-opc{margin:3px 0 1px}.chx-compacto2 .chx-bl{font-size:10.5px;line-height:1.38;padding:5px 11px 6px;margin:3px 0 5px}.chx-compacto2 .chx-bl h3{font-size:10.5px;margin-bottom:3px}.chx-compacto2 .chx-prin .chx-espacio{height:8mm!important}.chx-compacto2 .chx-opc .chx-espacio{height:3.5mm!important}.chx-compacto2 .chx-opc{gap:4px 14mm}.chx-compacto2 .chx-fotos{padding:4px 10px;margin-bottom:5px}.chx-compacto2 .chx-fi{font-size:9px}'
   ].join('\n');
 
   function linea(n){ var h = ''; for(var i = 0; i < (n || 2); i++) h += '<div class="chx-blk chx-linea"></div>'; return h; }
@@ -603,13 +605,14 @@
     if(!cuerpo) return '';
     return '<div class="chx-blk chx-h3" data-sigue="1">' + esc(titulo) + '</div>' + cuerpo;
   }
-  function firmas(D, testigoNota){
+  function firmas(D, testigoNota, esDeclaratoria){
     var p = D.paciente, m = D.medico, b = D.b, e = b.esp || {}, on = function(k){ return encendido(b, k); };
     var linea = function(tit, sub){ return '<div class="chx-fi"><div class="chx-espacio" style="height:7mm"></div><div class="chx-r"></div><b>' + tit + '</b>' + sub + '</div>'; };
     var opc = [];
     if(on('representante')) opc.push(linea('Representante legal', esc([e.r_nombre, e.r_ci ? 'C.I. ' + e.r_ci : 'C.I. ________', e.r_par ? 'Parentesco: ' + e.r_par : 'Parentesco: ______', e.r_tel ? 'Tel. ' + e.r_tel : ''].filter(Boolean).join(' · '))));
     if(on('discapacidad') && (/apoyo/i.test(e.d_asistido || '') || txt(e.d_persona))) opc.push(linea('Persona de apoyo', esc(e.d_persona || 'Nombre y C.I.')));
     if(on('testigo') || testigoNota) opc.push(linea('Testigo' + (testigoNota ? '' : ''), (on('testigo') && txt(b.testigo)) ? esc(b.testigo) : 'Nombre y C.I.' + (testigoNota ? ' · ' + esc(testigoNota) : '')));
+    if(esDeclaratoria && on('anestesiologo')) opc.push(linea('Anestesiólogo', 'Firma, sello y código'));
     var huella = on('huella') ? '<div class="chx-caj"><span>Huella</span></div>' : '';
     return (opc.length ? '<div class="chx-opc' + (opc.length > 2 ? ' n3' : '') + '">' + opc.join('') + '</div>' : '') +
       '<div class="chx-prin">' +
@@ -674,9 +677,9 @@
     /* HOJA DE FIRMAS (siempre la última): fotos + Declaratoria + Negativa + Revocatoria (orden del formulario 024). */
     h += '<div class="chx-blk chx-firmas" data-firmas="1">';
     h += '<div class="chx-blk chx-fotos"><b>Fotografías · marque lo que autoriza</b><ul>' + CLAUSULA9.checks.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
-    h += '<div class="chx-blk chx-bl" data-sigue="1" data-firmas="1"><h3>DECLARATORIA DE CONSENTIMIENTO INFORMADO</h3><p>He leído (o me han leído) este documento, he comprendido la información, tuve la oportunidad de hacer preguntas y recibí una copia. Este documento consta de <b class="chx-npag">CUATRO (4)</b> páginas numeradas al pie' + (D.centro.iniciales ? ', que rubrico con mis iniciales' : '') + '. En forma libre y voluntaria <b>AUTORIZO</b> la realización del procedimiento indicado.</p>' + firmas(D) + '</div>';
-    h += '<div class="chx-blk chx-bl chx-neg" data-sigue="1"><h3>NEGATIVA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo recibido la información anterior y comprendido los riesgos de no realizar el procedimiento, en forma libre y voluntaria <b>NO AUTORIZO</b> su realización. Se me ofrecieron otras alternativas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D, 'obligatorio si la paciente no firma') + '</div>';
-    h += '<div class="chx-blk chx-bl chx-rev"><h3>REVOCATORIA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo autorizado antes, en forma libre y voluntaria <b>REVOCO</b> mi consentimiento para la realización del procedimiento indicado. Entiendo las consecuencias que me fueron explicadas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D) + '</div>';
+    h += '<div class="chx-blk chx-bl" data-sigue="1" data-firmas="1"><h3>DECLARATORIA DE CONSENTIMIENTO INFORMADO</h3><p>He facilitado la información completa que conozco, y me ha sido solicitada, sobre los antecedentes personales, familiares y de mi estado de salud. Soy consciente de que omitir estos datos puede afectar los resultados del tratamiento. Estoy de acuerdo con el procedimiento que se me ha propuesto; he sido informado de las ventajas e inconvenientes del mismo; se me ha explicado de forma clara en qué consiste, los beneficios y posibles riesgos del procedimiento. He escuchado, leído y comprendido la información recibida y se me ha dado la oportunidad de preguntar sobre el procedimiento. He tomado consciente y libremente la decisión de <b>AUTORIZAR</b> el procedimiento. Consiento que durante la intervención, me realicen otro procedimiento adicional, si es considerado necesario según el juicio del profesional de la salud, para mi beneficio. También conozco que puedo retirar mi consentimiento cuando lo estime oportuno. Este documento consta de <b class="chx-npag">CUATRO (4)</b> páginas numeradas al pie' + (D.centro.iniciales ? ', que rubrico con mis iniciales' : '') + ' y recibí una copia.</p>' + firmas(D, '', true) + '</div>';
+    h += '<div class="chx-blk chx-bl chx-neg" data-sigue="1"><h3>NEGATIVA DEL CONSENTIMIENTO INFORMADO</h3><p>Una vez que he entendido claramente el procedimiento propuesto, así como las consecuencias posibles si no se realiza la intervención, <b>no autorizo y me niego</b> a que se me realice el procedimiento propuesto y desvinculo de responsabilidades futuras de cualquier índole al establecimiento de salud y al profesional sanitario que me atiende, por no realizar la intervención sugerida. Se me ofrecieron otras alternativas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D, 'obligatorio si la paciente no firma') + '</div>';
+    h += '<div class="chx-blk chx-bl chx-rev"><h3>REVOCATORIA DEL CONSENTIMIENTO INFORMADO</h3><p>De forma libre y voluntaria, <b>revoco</b> el consentimiento realizado en fecha ' + esc(fechaVisual(D.b.fecha) || '___/___/_____') + ' y manifiesto expresamente mi deseo de no continuar con el procedimiento médico que doy por finalizado en esta fecha: ___/___/_____. Libero de responsabilidades futuras de cualquier índole al establecimiento de salud y al profesional sanitario que me atiende.</p><p>Motivo (opcional): ____________________________________ &nbsp; Hora: ___:___</p>' + firmas(D) + '</div>';
     h += '</div>';
     /* fusiona cada título con su primer párrafo (o lo deja solo si sigue una lista) */
     h = h.replace(/\u0001([^\u0002]*)\u0002(<p class="chx-blk chx-p[^"]*">)/g, function(_m, t, p){ return p + '<b class="chx-rt">' + t + '</b>'; })
@@ -761,6 +764,8 @@
             /* 1) misma hoja, firmas un poco más compactas (fotos + A + B + C siguen juntos) */
             b.classList.add('chx-compacto');
             if(cabe()) continue;
+            b.classList.add('chx-compacto2');   /* 1b) más compacto: letra 10,5 px en los cuadros */
+            if(cabe()) continue;
             /* 2) la cláusula séptima vuelve a la hoja anterior si allí cabe entera */
             var prevH = hojas[hojas.length - 2];
             var anclas = Array.prototype.filter.call(cuerpo.children, function(x){ return x !== b && x.classList.contains('chx-ancla'); });
@@ -774,6 +779,7 @@
                   Negativa y Revocatoria juntas en la hoja siguiente. Nunca se corta un cuadro. */
             var hijos = Array.prototype.slice.call(b.children);
             if(hijos.length < 3) continue;
+            b.classList.remove('chx-compacto2');
             b.parentNode.removeChild(b);
             var nuevoBloque = function(xs){ var w = doc.createElement('div'); w.className = 'chx-blk chx-firmas chx-compacto'; w.setAttribute('data-firmas', '1'); xs.forEach(function(x){ w.appendChild(x); }); return w; };
             var corte = hijos[0].classList.contains('chx-fotos') ? 2 : 1;
@@ -1025,7 +1031,7 @@
     return '<div><label class="chx-l" for="' + id + '">' + esc(etiqueta) + '</label><div class="chx-area"><textarea id="' + id + '" class="chx-in" rows="3"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>' + esc(valor) + '</textarea>' +
       '<button type="button" class="chx-amp" data-amp="' + id + '" data-tit="' + esc(etiqueta) + '">⛶ Ampliar editor</button></div></div>';
   }
-  var APAGADOS = ['testigo', 'huella', 'representante', 'discapacidad', 'grafico'];
+  var APAGADOS = ['testigo', 'huella', 'representante', 'discapacidad', 'grafico', 'anestesiologo'];
   function encendido(b, k){ var m = b.mostrar || {}; return APAGADOS.indexOf(k) >= 0 ? !!m[k] : m[k] !== false; }
 
   function campoEsp(id, et, ph){ var b = borrador(); b.esp = b.esp || {}; return '<div><label class="chx-l" for="chxE_' + id + '">' + esc(et) + '</label><input id="chxE_' + id + '" class="chx-in" data-esp="' + id + '" value="' + esc(b.esp[id] || '') + '" placeholder="' + esc(ph || '') + '"></div>'; }
@@ -1291,7 +1297,8 @@
           '<div class="chx-fila"><div><label class="chx-l">Tipo</label>' + chips('tipo', ['Diagnóstico', 'Terapéutico', 'Ambos'], b.tipo) + interruptor('tipo') + '</div>' +
           '<div><label class="chx-l" for="chxDurSel">Duración estimada</label><div class="chx-sel"><select id="chxDurSel" class="chx-in">' + (txt(b.duracion) ? [] : ['']).concat(durOps, ['Otro…']).map(function(x){ if(x === '') return '<option value="" selected>Elegir duración…</option>'; var c = x === 'Otro…' ? (durOps.indexOf(txt(b.duracion)) < 0 && txt(b.duracion)) : txt(b.duracion) === x; return '<option' + (c ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div><input id="chxDuracion" class="chx-in chx-durotro" value="' + esc(b.duracion) + '" placeholder="Escriba la duración"' + (durOps.indexOf(txt(b.duracion)) >= 0 || !txt(b.duracion) ? ' style="display:none"' : '') + '>' + interruptor('duracion') + '</div></div>' +
           '<div class="chx-fila"><div><label class="chx-l" for="chxRec">Recomendaciones N.° (copia entregada)</label><input id="chxRec" class="chx-in" value="' + esc(txt(b.recomendacion) || D.recomendacion) + '" placeholder="Si se entregó copia">' + interruptor('recomendacion') + '</div>' +
-          '<div><label class="chx-l" for="chxTestigo">Testigo (si firma)</label><input id="chxTestigo" class="chx-in" value="' + esc(b.testigo) + '" placeholder="Nombre y C.I.">' + interruptor('testigo', 'Nombre impreso en la hoja', 'Línea en blanco') + '</div></div></section>' +
+          '<div><label class="chx-l" for="chxTestigo">Testigo (si firma)</label><input id="chxTestigo" class="chx-in" value="' + esc(b.testigo) + '" placeholder="Nombre y C.I.">' + interruptor('testigo', 'Nombre impreso en la hoja', 'Línea en blanco') + '</div></div>' +
+          '<div class="chx-fila"><div><label class="chx-l">Anestesiólogo (solo sedación o anestesia general)</label>' + interruptor('anestesiologo', 'Firma en la hoja', 'No aplica') + '</div></div></section>' +
         seccionEspecial() +
         '<section class="chx-paso"><div class="chx-ph"><span class="chx-num">4</span><h4>Textos para esta paciente</h4></div>' +
           '<div class="chx-fila" style="margin-top:0">' + areaAmpliable('chxRiesgosPropios', 'Riesgos propios de la paciente', b.riesgos_propios, 'Ej.: alergia al látex, anticoagulantes') +
