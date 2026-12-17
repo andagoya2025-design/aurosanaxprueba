@@ -1,5 +1,6 @@
 /* ==========================================================================
  * AUROSANAX 1.16.0 · CONSENTIMIENTOS INFORMADOS EN LA HISTORIA (16/12/2026)
+ * 1.22.3: la cláusula séptima nunca se parte: va entera con las fotos y las firmas.
  * 1.22.2: «Fotografías · marque lo que autoriza» va en la ÚLTIMA hoja, junto a la cláusula séptima y a los
  *         cuadros A, B y C (nunca sola en la hoja anterior). Interlineado compacto de 1.22.1.
  * 1.22.1: interlineado normal (compacto como 1.21.0); hojas de texto llenas; el espacio que sobra en la hoja
@@ -46,7 +47,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.22.2';
+  var VERSION = '1.22.3';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -584,7 +585,8 @@
     '.chx-pend{color:#9ca3af;font-weight:500}',
     '.chx-banda{color:#111827;border-top:1px solid #111827;border-bottom:1px solid #111827;padding:3px 0;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;text-align:center;margin:6px 0 10px}',
     '.chx-rt{font-weight:700;color:#111827;letter-spacing:.2px}',
-    '.chx-intro{font-style:normal;color:#111827;margin-bottom:12px}'
+    '.chx-intro{font-style:normal;color:#111827;margin-bottom:12px}',
+    '.chx-compacto .chx-prin .chx-espacio{height:9mm!important}.chx-compacto .chx-opc .chx-espacio{height:4mm!important}.chx-compacto .chx-bl{padding:6px 12px 7px;margin:4px 0 6px}.chx-compacto .chx-bl p{margin:0 0 4px}.chx-compacto .chx-opc{margin:3px 0 1px}'
   ].join('\n');
 
   function linea(n){ var h = ''; for(var i = 0; i < (n || 2); i++) h += '<div class="chx-blk chx-linea"></div>'; return h; }
@@ -754,27 +756,31 @@
           if(esBloque){
             pasar(b); cuerpo.style.flex = '';
             if(cabe()) continue;
-            /* ni sola en una hoja cabe (muchas firmas extra): se separa en cuadros enteros, uno tras otro */
-            var hijos = Array.prototype.slice.call(b.children); b.parentNode.removeChild(b);
-            /* la cláusula séptima que viajó con el bloque vuelve a su hoja si allí cabe */
+            /* 1) misma hoja, firmas un poco más compactas (fotos + A + B + C siguen juntos) */
+            b.classList.add('chx-compacto');
+            if(cabe()) continue;
+            /* 2) la cláusula séptima vuelve a la hoja anterior si allí cabe entera */
             var prevH = hojas[hojas.length - 2];
-            if(prevH && cuerpo.children.length && Array.prototype.every.call(cuerpo.children, function(x){ return x.classList.contains('chx-ancla'); })){
-              var pc = prevH.querySelector('.chx-cuerpo'), mov = Array.prototype.slice.call(cuerpo.children);
-              pc.style.flex = ''; mov.forEach(function(x){ pc.appendChild(x); });
-              if(pc.scrollHeight <= pc.clientHeight + 0.5){ hojas.pop().remove(); cuerpo = pc; }
-              else mov.forEach(function(x){ cuerpo.appendChild(x); });
+            var anclas = Array.prototype.filter.call(cuerpo.children, function(x){ return x !== b && x.classList.contains('chx-ancla'); });
+            if(prevH && anclas.length && anclas.length === cuerpo.children.length - 1){
+              var pc = prevH.querySelector('.chx-cuerpo'); pc.style.flex = '';
+              anclas.forEach(function(x){ pc.appendChild(x); });
+              if(pc.scrollHeight <= pc.clientHeight + 0.5 && cabe()) continue;
+              anclas.forEach(function(x){ cuerpo.insertBefore(x, b); });
             }
-            /* fotos se quedan con la cláusula; Declaratoria, Negativa y Revocatoria siguen juntas si caben */
-            var nuevos = hijos;
-            if(hijos.length > 2 && hijos[0].classList.contains('chx-fotos')){
-              var sub = doc.createElement('div'); sub.className = 'chx-blk chx-firmas'; sub.setAttribute('data-firmas', '1');
-              hijos.slice(1).forEach(function(x){ sub.appendChild(x); });
-              nuevos = [hijos[0], sub];
-            }
-            Array.prototype.splice.apply(lista, [i + 1, 0].concat(nuevos)); continue;
+            /* 3) no cabe ni así (muchas firmas extra): las fotos SIEMPRE pegadas a la Declaratoria;
+                  Negativa y Revocatoria juntas en la hoja siguiente. Nunca se corta un cuadro. */
+            var hijos = Array.prototype.slice.call(b.children);
+            if(hijos.length < 3) continue;
+            b.parentNode.removeChild(b);
+            var nuevoBloque = function(xs){ var w = doc.createElement('div'); w.className = 'chx-blk chx-firmas chx-compacto'; w.setAttribute('data-firmas', '1'); xs.forEach(function(x){ w.appendChild(x); }); return w; };
+            var corte = hijos[0].classList.contains('chx-fotos') ? 2 : 1;
+            Array.prototype.splice.apply(lista, [i + 1, 0, nuevoBloque(hijos.slice(0, corte)), nuevoBloque(hijos.slice(corte))]);
+            /* si al sacar el bloque solo quedó la cláusula séptima, se queda aquí y el primer bloque se le pega */
+            continue;
           }
           var t = textoFinal(b);
-          if(!t || !b.classList.contains('chx-p')){ pasar(b); continue; }
+          if(!t || !b.classList.contains('chx-p') || b.classList.contains('chx-ancla')){ pasar(b); continue; }
           var resto = b, vueltas = 0;
           while(vueltas++ < 30){
             var tn = textoFinal(resto), tx = tn.nodeValue;
