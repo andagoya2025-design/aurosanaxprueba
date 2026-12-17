@@ -1,8 +1,11 @@
 /* ==========================================================================
  * AUROSANAX 1.16.0 · CONSENTIMIENTOS INFORMADOS EN LA HISTORIA (16/12/2026)
+ * 1.22.1: interlineado normal (compacto como 1.21.0); hojas de texto llenas; el espacio que sobra en la hoja
+ *         de firmas se usa para dar más espacio para firmar (los tres cuadros crecen igual); fotos con la
+ *         cláusula séptima (como 1.21.0) y A, B y C juntos en la última hoja.
  * 1.22.0: firmas en BLOQUE: fotos + Declaratoria + Negativa + Revocatoria nunca se cortan y van juntas en la
  *         última hoja con la cláusula séptima; hojas de texto parejas (sin hojas medio vacías); los tres cuadros
- *         del mismo alto. Probado: 11 plantillas × textos de 3 a 9 hojas × firmas extra = 286 casos sin cortes.
+ *         del mismo alto; interlineado normal (el sobrante queda abajo, parejo). Probado: 11 plantillas × textos de 3 a 9 hojas × firmas extra = 286 casos sin cortes.
  * 1.16.0: pantalla por pasos, diagnósticos con ☑ (como Órdenes), interruptores «sale en la hoja»,
  *         «⛶ Ampliar editor», hoja en el orden del formulario 024 (A datos, B 1–11, C declaraciones, firmas),
  *         CIE-10 por defecto de la plantilla cuando la consulta aún no tiene diagnóstico.
@@ -41,7 +44,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.22.0';
+  var VERSION = '1.22.1';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -663,8 +666,8 @@
     h += item('Datos personales y fotografías (LOPDP)') + '<p class="chx-blk chx-p chx-ancla">' + esc(CLAUSULA9.p) + '</p>';
     if(c.notaLegal) h += '<p class="chx-blk chx-p chx-ancla"><b class="chx-rt">FUNDAMENTO LEGAL.— </b>' + esc(LEGAL.replace(/^Basado en:\s*/i, '')) + '</p>';
     /* HOJA DE FIRMAS (siempre la última): fotos + Declaratoria + Negativa + Revocatoria (orden del formulario 024). */
-    h += '<div class="chx-blk chx-firmas" data-firmas="1">';
     h += '<div class="chx-blk chx-fotos"><b>Fotografías · marque lo que autoriza</b><ul>' + CLAUSULA9.checks.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+    h += '<div class="chx-blk chx-firmas" data-firmas="1">';
     h += '<div class="chx-blk chx-bl" data-sigue="1" data-firmas="1"><h3>DECLARATORIA DE CONSENTIMIENTO INFORMADO</h3><p>He leído (o me han leído) este documento, he comprendido la información, tuve la oportunidad de hacer preguntas y recibí una copia. Este documento consta de <b class="chx-npag">CUATRO (4)</b> páginas numeradas al pie' + (D.centro.iniciales ? ', que rubrico con mis iniciales' : '') + '. En forma libre y voluntaria <b>AUTORIZO</b> la realización del procedimiento indicado.</p>' + firmas(D) + '</div>';
     h += '<div class="chx-blk chx-bl chx-neg" data-sigue="1"><h3>NEGATIVA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo recibido la información anterior y comprendido los riesgos de no realizar el procedimiento, en forma libre y voluntaria <b>NO AUTORIZO</b> su realización. Se me ofrecieron otras alternativas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D, 'obligatorio si la paciente no firma') + '</div>';
     h += '<div class="chx-blk chx-bl chx-rev"><h3>REVOCATORIA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo autorizado antes, en forma libre y voluntaria <b>REVOCO</b> mi consentimiento para la realización del procedimiento indicado. Entiendo las consecuencias que me fueron explicadas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D) + '</div>';
@@ -710,7 +713,7 @@
       doc.close();
       var raiz = doc.querySelector('.chx-doc');
       var tmp = doc.getElementById('tmp'), HTMLB = tmp.innerHTML;
-      var hojas = [], cuerpo = null, H = 0, F = 1, pobre = false;
+      var hojas = [], cuerpo = null, H = 0, F = 1, pobre = false, conTexto = false;
       var nueva = function(){
         var h = doc.createElement('div'); h.className = 'chx-hoja';
         h.innerHTML = cabecera(D) + '<div class="chx-cuerpo"></div>' + pie(D);
@@ -790,18 +793,22 @@
         hojas.forEach(function(h){ h.querySelector('.chx-cuerpo').style.flex = ''; });
         /* una hoja de texto casi vacía (por ejemplo, una sola cláusula) no se acepta */
         pobre = hojas.some(function(h, j){ var cu = h.querySelector('.chx-cuerpo'); if(cu.querySelector('.chx-firmas') || j === hojas.length - 1) return false; var u = 0; Array.prototype.forEach.call(cu.children, function(c){ u = Math.max(u, c.offsetTop - cu.offsetTop + c.offsetHeight); }); return u < H * 0.45; });
+        var bq = raiz.querySelector('.chx-firmas'); conTexto = !!(bq && bq.previousElementSibling);
         return hojas.length;
       };
       /* Hojas parejas: el menor llenado que NO agrega hojas. Así las hojas de texto quedan
          proporcionales (ninguna llena y la siguiente medio vacía). */
-      var minimo = componer(1), bajo = 0.55, alto = 1;
-      if(minimo > 1 && componer(bajo) > minimo){
-        for(var it = 0; it < 7; it++){ var m = (bajo + alto) / 2; if(componer(m) > minimo) bajo = m; else alto = m; }
-      }else alto = minimo > 1 ? bajo : 1;
-      /* si aun así queda una hoja de texto casi vacía, se llena un poco más cada hoja hasta que no quede */
-      componer(alto);
-      while(pobre && alto < 1){ alto = Math.min(1, alto + 0.04); if(componer(alto) > minimo){ alto = Math.max(0.55, alto - 0.04); break; } }
-      componer(alto);
+      /* Hojas de texto parejas: el menor llenado que no agrega hojas (ninguna llena y la otra a medias). */
+      var minimo = componer(1), alto = 1, texto1 = conTexto;
+      /* malo: agrega hojas, o mete texto en la hoja de firmas que antes no tenía (las fotos van con la cláusula séptima) */
+      var malo = function(f){ return componer(f) > minimo || (conTexto && !texto1); };
+      if(minimo > 1){
+        var bajo = 0.55;
+        if(malo(bajo)){ for(var it = 0; it < 7; it++){ var m = (bajo + alto) / 2; if(malo(m)) bajo = m; else alto = m; } }
+        else alto = bajo;
+        componer(alto);
+        while(pobre && alto < 1){ alto = Math.min(1, alto + 0.04); if(componer(alto) > minimo){ alto = Math.max(0.55, alto - 0.04); componer(alto); break; } }
+      }
       var usadoDe = function(cu){ var u = 0; Array.prototype.forEach.call(cu.children, function(c){ u = Math.max(u, c.offsetTop - cu.offsetTop + c.offsetHeight + (parseFloat(doc.defaultView.getComputedStyle(c).marginBottom) || 0)); }); return u; };
       /* Bloque de firmas simétrico: los tres cuadros del mismo alto, firmas alineadas al pie de cada cuadro. */
       hojas.forEach(function(h){
@@ -832,13 +839,21 @@
         var bloque = cu.querySelector('.chx-firmas');
         if(bloque){
           /* espacios iguales: antes del bloque y entre fotos, A, B y C */
+          /* primero, más espacio para firmar: los tres cuadros crecen lo mismo (firmas al pie de cada cuadro) */
+          var cds = Array.prototype.slice.call(bloque.querySelectorAll('.chx-bl'));
+          if(cds.length && libre > 12){
+            var mas = Math.min(120, (libre * 0.75) / cds.length);
+            cds.forEach(function(x){ x.style.display = 'flex'; x.style.flexDirection = 'column'; x.style.minHeight = (x.offsetHeight + mas) + 'px'; var p = x.querySelector('.chx-opc') || x.querySelector('.chx-prin'); if(p) p.style.marginTop = 'auto'; });
+            if(cu.scrollHeight > cu.clientHeight + 0.5) cds.forEach(function(x){ x.style.minHeight = (x.offsetHeight - mas) + 'px'; });
+            libre = cu.clientHeight - usadoDe(cu) - 10;
+          }
           var huecos = Array.prototype.slice.call(bloque.children, 0, -1);
           if(bloque.previousElementSibling) huecos.unshift(bloque.previousElementSibling);
-          var ex = huecos.length ? Math.min(34, Math.max(0, libre / huecos.length)) : 0;
+          var ex = huecos.length ? Math.min(18, Math.max(0, libre / huecos.length)) : 0;
           huecos.forEach(function(c){ var mb = parseFloat(doc.defaultView.getComputedStyle(c).marginBottom) || 0; c.style.marginBottom = (mb + ex) + 'px'; });
         }else if(cu.children.length > 1){
           var antesDe = Array.prototype.filter.call(cu.children, function(c){ var n = c.nextElementSibling; return n && (n.classList.contains('chx-h3') || n.classList.contains('chx-banda') || /chx-rt/.test(n.innerHTML.slice(0, 40)) || n.classList.contains('chx-caja')); });
-          var extra = antesDe.length ? Math.min(32, Math.max(0, libre / antesDe.length)) : 0;
+          var extra = antesDe.length ? Math.min(4, Math.max(0, libre / antesDe.length)) : 0;
           if(extra > 0) antesDe.forEach(function(c){ var mb = parseFloat(doc.defaultView.getComputedStyle(c).marginBottom) || 0; c.style.marginBottom = (mb + extra) + 'px'; });
         }
       });
