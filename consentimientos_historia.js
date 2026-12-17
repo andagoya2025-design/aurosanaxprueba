@@ -1,5 +1,7 @@
 /* ==========================================================================
  * AUROSANAX 1.16.0 · CONSENTIMIENTOS INFORMADOS EN LA HISTORIA (16/12/2026)
+ * 1.22.2: «Fotografías · marque lo que autoriza» va en la ÚLTIMA hoja, junto a la cláusula séptima y a los
+ *         cuadros A, B y C (nunca sola en la hoja anterior). Interlineado compacto de 1.22.1.
  * 1.22.1: interlineado normal (compacto como 1.21.0); hojas de texto llenas; el espacio que sobra en la hoja
  *         de firmas se usa para dar más espacio para firmar (los tres cuadros crecen igual); fotos con la
  *         cláusula séptima (como 1.21.0) y A, B y C juntos en la última hoja.
@@ -44,7 +46,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.22.1';
+  var VERSION = '1.22.2';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -666,8 +668,8 @@
     h += item('Datos personales y fotografías (LOPDP)') + '<p class="chx-blk chx-p chx-ancla">' + esc(CLAUSULA9.p) + '</p>';
     if(c.notaLegal) h += '<p class="chx-blk chx-p chx-ancla"><b class="chx-rt">FUNDAMENTO LEGAL.— </b>' + esc(LEGAL.replace(/^Basado en:\s*/i, '')) + '</p>';
     /* HOJA DE FIRMAS (siempre la última): fotos + Declaratoria + Negativa + Revocatoria (orden del formulario 024). */
-    h += '<div class="chx-blk chx-fotos"><b>Fotografías · marque lo que autoriza</b><ul>' + CLAUSULA9.checks.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
     h += '<div class="chx-blk chx-firmas" data-firmas="1">';
+    h += '<div class="chx-blk chx-fotos"><b>Fotografías · marque lo que autoriza</b><ul>' + CLAUSULA9.checks.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
     h += '<div class="chx-blk chx-bl" data-sigue="1" data-firmas="1"><h3>DECLARATORIA DE CONSENTIMIENTO INFORMADO</h3><p>He leído (o me han leído) este documento, he comprendido la información, tuve la oportunidad de hacer preguntas y recibí una copia. Este documento consta de <b class="chx-npag">CUATRO (4)</b> páginas numeradas al pie' + (D.centro.iniciales ? ', que rubrico con mis iniciales' : '') + '. En forma libre y voluntaria <b>AUTORIZO</b> la realización del procedimiento indicado.</p>' + firmas(D) + '</div>';
     h += '<div class="chx-blk chx-bl chx-neg" data-sigue="1"><h3>NEGATIVA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo recibido la información anterior y comprendido los riesgos de no realizar el procedimiento, en forma libre y voluntaria <b>NO AUTORIZO</b> su realización. Se me ofrecieron otras alternativas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D, 'obligatorio si la paciente no firma') + '</div>';
     h += '<div class="chx-blk chx-bl chx-rev"><h3>REVOCATORIA DEL CONSENTIMIENTO INFORMADO</h3><p>Habiendo autorizado antes, en forma libre y voluntaria <b>REVOCO</b> mi consentimiento para la realización del procedimiento indicado. Entiendo las consecuencias que me fueron explicadas.</p><p>Motivo (opcional): ____________________________________ &nbsp; Fecha y hora: ___/___/_____ ___:___</p>' + firmas(D) + '</div>';
@@ -793,7 +795,7 @@
         hojas.forEach(function(h){ h.querySelector('.chx-cuerpo').style.flex = ''; });
         /* una hoja de texto casi vacía (por ejemplo, una sola cláusula) no se acepta */
         pobre = hojas.some(function(h, j){ var cu = h.querySelector('.chx-cuerpo'); if(cu.querySelector('.chx-firmas') || j === hojas.length - 1) return false; var u = 0; Array.prototype.forEach.call(cu.children, function(c){ u = Math.max(u, c.offsetTop - cu.offsetTop + c.offsetHeight); }); return u < H * 0.45; });
-        var bq = raiz.querySelector('.chx-firmas'); conTexto = !!(bq && bq.previousElementSibling);
+        var bq = raiz.querySelector('.chx-firmas'); conTexto = false; for(var pe = bq && bq.previousElementSibling; pe; pe = pe.previousElementSibling){ if(!pe.classList.contains('chx-ancla')){ conTexto = true; break; } }
         return hojas.length;
       };
       /* Hojas parejas: el menor llenado que NO agrega hojas. Así las hojas de texto quedan
