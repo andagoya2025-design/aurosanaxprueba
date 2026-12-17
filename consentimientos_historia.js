@@ -1,5 +1,7 @@
 /* ==========================================================================
  * AUROSANAX 1.16.0 · CONSENTIMIENTOS INFORMADOS EN LA HISTORIA (16/12/2026)
+ * 1.22.4: opción A: hojas de texto llenas; el espacio que sobra queda al final de la última hoja de texto
+ *         (solo si quedara con menos de un tercio, se reparte parejo).
  * 1.22.3: la cláusula séptima nunca se parte: va entera con las fotos y las firmas.
  * 1.22.2: «Fotografías · marque lo que autoriza» va en la ÚLTIMA hoja, junto a la cláusula séptima y a los
  *         cuadros A, B y C (nunca sola en la hoja anterior). Interlineado compacto de 1.22.1.
@@ -47,7 +49,7 @@
   if(window.auroConsentimientosHistoria) return;
   try{ if(localStorage.getItem('auro_sin_consentimientos_historia') === '1') return; }catch(_e){}
 
-  var VERSION = '1.22.3';
+  var VERSION = '1.22.4';
   var JSON_VERSION = 'AUROSANAX_CONSENTIMIENTO_JSON_V1';
   var PANEL = 'hc_consentimientos';
 
@@ -800,17 +802,18 @@
         }
         hojas.forEach(function(h){ h.querySelector('.chx-cuerpo').style.flex = ''; });
         /* una hoja de texto casi vacía (por ejemplo, una sola cláusula) no se acepta */
-        pobre = hojas.some(function(h, j){ var cu = h.querySelector('.chx-cuerpo'); if(cu.querySelector('.chx-firmas') || j === hojas.length - 1) return false; var u = 0; Array.prototype.forEach.call(cu.children, function(c){ u = Math.max(u, c.offsetTop - cu.offsetTop + c.offsetHeight); }); return u < H * 0.45; });
+        pobre = hojas.some(function(h, j){ var cu = h.querySelector('.chx-cuerpo'); if(cu.querySelector('.chx-firmas') || j === hojas.length - 1) return false; var u = 0; Array.prototype.forEach.call(cu.children, function(c){ u = Math.max(u, c.offsetTop - cu.offsetTop + c.offsetHeight); }); return u < H * 0.33; });
         var bq = raiz.querySelector('.chx-firmas'); conTexto = false; for(var pe = bq && bq.previousElementSibling; pe; pe = pe.previousElementSibling){ if(!pe.classList.contains('chx-ancla')){ conTexto = true; break; } }
         return hojas.length;
       };
       /* Hojas parejas: el menor llenado que NO agrega hojas. Así las hojas de texto quedan
          proporcionales (ninguna llena y la siguiente medio vacía). */
-      /* Hojas de texto parejas: el menor llenado que no agrega hojas (ninguna llena y la otra a medias). */
+      /* Opción A (elegida por el dueño): hojas de texto LLENAS; el sobrante queda al final de la última hoja de texto.
+         Solo si esa hoja queda casi vacía (menos de un tercio), se reparte el texto parejo. */
       var minimo = componer(1), alto = 1, texto1 = conTexto;
       /* malo: agrega hojas, o mete texto en la hoja de firmas que antes no tenía (las fotos van con la cláusula séptima) */
       var malo = function(f){ return componer(f) > minimo || (conTexto && !texto1); };
-      if(minimo > 1){
+      if(minimo > 1 && pobre){
         var bajo = 0.55;
         if(malo(bajo)){ for(var it = 0; it < 7; it++){ var m = (bajo + alto) / 2; if(malo(m)) bajo = m; else alto = m; } }
         else alto = bajo;
