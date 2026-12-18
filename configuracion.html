@@ -44,7 +44,7 @@
     })();
   </script>
   <link rel="stylesheet" href="iasyn-capa.css?v=1.0.0"> <!-- AUROSANAX Fase 1: estilo de mensajes. Para deshacer: quitar esta línea. -->
-  <script src="iasyn-capa.js?v=1.15.0"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
+  <script src="iasyn-capa.js?v=1.16.0"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AUROSANAX - Configuración</title>
 
@@ -685,7 +685,7 @@
   <main class="main">
     <div class="auro-banner"><div><b>Configuración del centro</b> — Datos del centro, médicos, servicios y agenda.</div><small>AUROSANAX</small></div>
     <div class="topbar">
-      <div><button class="btn-soft mobile-menu mb-2" onclick="toggleSidebar()"><i class="bi bi-list"></i> Menú</button><h2>Configuración del sistema</h2><p>Parámetros para vender el agendamiento a médicos o centros médicos.</p></div>
+      <div><button class="btn-soft mobile-menu mb-2" onclick="toggleSidebar()"><i class="bi bi-list"></i> Menú</button><h2>Configuración del sistema</h2><p>Parámetros institucionales, agenda, seguridad y administración del centro.</p></div>
       <div class="auro-session-actions">
         <div id="cfgSesionCard" class="auro-session-card" aria-label="Usuario conectado">
           <div id="cfgSesionAvatar" class="auro-session-avatar">AU</div>
@@ -708,9 +708,9 @@
     </div>
 
     <div class="row g-3 mb-4">
-      <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-person-badge"></i></div><div><small>Médicos</small><h3 id="stMedicos">3</h3></div></div></div>
-      <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-heart-pulse"></i></div><div><small>Servicios</small><h3 id="stServicios">0</h3></div></div></div>
-      <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-clock-history"></i></div><div><small>Plantillas</small><h3 id="stPlantillas">7</h3></div></div></div>
+      <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-person-badge"></i></div><div><small>Médicos</small><h3 id="stMedicos">—</h3></div></div></div>
+      <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-heart-pulse"></i></div><div><small>Servicios</small><h3 id="stServicios">—</h3></div></div></div>
+      <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-clock-history"></i></div><div><small>Plantillas</small><h3 id="stPlantillas">—</h3></div></div></div>
       <div class="col-md-3"><div class="cardx stat"><div class="stat-icon"><i class="bi bi-building"></i></div><div><small>Centro</small><h3 style="font-size:1.05rem;word-break:normal;overflow-wrap:anywhere">AUROSANAX</h3></div></div></div>
     </div>
 
@@ -2662,10 +2662,12 @@ function showSecurityPanel(id,btn){
 
   document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarModal()});
 </script>
-<script src="config-centro.js?v=20261203_f1"></script>
+<script src="config-centro.js?v=20261203_f1_t181"></script>
 <script src="config-finanzas.js?v=20261201_f2"></script>
-<script src="seguridad.js?v=20261202_k1"></script>
-<script src="iasyn-modulos.js?v=1.1.0"></script> <!-- AUROSANAX Fase 2: panel de Respaldo (solo administrador). Para deshacer: quitar esta línea y la pestaña «Respaldo». -->
+<script src="seguridad.js?v=20261202_k1_t181"></script>
+<script src="modulos_panel.js?v=1.0.0"></script>
+<script src="nombre_centro.js?v=1.0.0"></script> <!-- AUROSANAX: recuerda el nombre del centro (campo nombre_clinica). Freno: localStorage auro_nombre_centro = no. Para deshacer: quitar esta línea. --> <!-- AUROSANAX: panel «Módulos» en Seguridad (solo administrador). Freno: localStorage auro_modulos_en_config = no. Para deshacer: quitar esta línea. -->
+<script src="iasyn-modulos.js?v=1.1.0_t181"></script> <!-- AUROSANAX Fase 2: panel de Respaldo (solo administrador). Para deshacer: quitar esta línea y la pestaña «Respaldo». -->
 <script src="firma_motor_config.js?v=1.14.1"></script> <!-- AUROSANAX: pestaña «Motor de firma» (solo administrador; SCRIB 85). Para deshacer: quitar esta línea. -->
 <script>
 /* AUROSANAX Fase 2 (de IASYN 2.5.0): la pestaña «Respaldo» solo se muestra al administrador

@@ -61,7 +61,7 @@
     })();
   </script>
   <link rel="stylesheet" href="iasyn-capa.css?v=1.0.0"> <!-- AUROSANAX Fase 1: estilo de mensajes. Para deshacer: quitar esta línea. -->
-  <script src="iasyn-capa.js?v=1.15.0"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
+  <script src="iasyn-capa.js?v=1.16.0"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
   <script src="ajustes_pantalla.js?v=1.12.2"></script> <!-- AUROSANAX 1.12.2: avisos abajo y Finalizar flotante con interruptor. Para deshacer: quitar esta línea. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <link rel="icon" type="image/png" href="favicon.png">
@@ -5126,7 +5126,7 @@
 
         <div class="sheet-note mb-3">
           <i class="bi bi-info-circle me-1"></i>
-          Esta versión genera la vista previa usando el paciente activo del ERP. No modifica Pacientes, Agenda, Historia Clínica ni Apps Script.
+          Esta versión genera la vista previa usando el paciente activo del ERP. No modifica Pacientes, Agenda, Historia Clínica ni el Cloud.
         </div>
 
         <div id="consentimientoPreview" class="cardx p-4 bg-white">
@@ -12109,9 +12109,9 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
   return false;
 }
 </script>
-  <script src="antecedentes.js?v=20261201_f3c"></script>
+  <script src="antecedentes.js?v=20261201_f3c_t181"></script>
   <!-- AUROSANAX - Módulo Anamnesis inteligente -->
-  <script src="anamnesis.js?v=1.14.14"></script>
+  <script src="anamnesis.js?v=1.14.14_t181"></script>
 
   <!-- =========================================================
        AUROSANAX · DICTADO CLÍNICO · CONEXIÓN REVERSIBLE
@@ -12123,14 +12123,14 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
   <script src="dictado_clinico.js?v=1.14.15"></script>
   <!-- ===== FIN DICTADO CLÍNICO ===== -->
 
-  <script src="examenfisico.js?v=20261208_f1"></script>
+  <script src="examenfisico.js?v=20261208_f1_t181"></script>
   <script src="examen_zonas.js?v=1.0.0"></script> <!-- AUROSANAX 1.14.0: marca las zonas del examen físico con hallazgos (solo muestra). Para deshacer: quitar esta línea. -->
   <!-- AUROSANAX - Módulo CIE-10 Inteligente -->
-  <script src="cie10_inteligente.js?v=20261201_f2"></script>
+  <script src="cie10_inteligente.js?v=20261201_f2_t181"></script>
   <script src="consentimientos.js?v=20261201_f2"></script>
   <!-- AUROSANAX - Motor frontend único de firma electrónica -->
 <script src="firma_electronica.js?v=20261201_motor48762"></script>
-<script src="recetas.js?v=1.14.10"></script>
+<script src="recetas.js?v=1.14.10_t181"></script>
 
 <script>
 /* =====================================================
@@ -13059,12 +13059,12 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 <script src="catalogo_medicamentos.js?v=20260918_sync1"></script>
 
 <!-- AUROSANAX - Módulo Plan clínico Fase 1 -->
-<script src="plan.js?v=1.14.9"></script>
+<script src="plan.js?v=1.14.9_t181"></script>
 <script src="ordenes_medicas.js?v=1.14.10"></script>
 
 <!-- AUROSANAX - Módulo Atenciones -->
-<script src="atenciones.js?v=20261203_f2"></script>
-<script src="vista_integral.js?v=1.13.1"></script>
+<script src="atenciones.js?v=20261203_f2_t181"></script>
+<script src="vista_integral.js?v=1.13.1_t181"></script>
 <script src="resumen_paciente.js?v=1.13.0"></script> <!-- AUROSANAX 1.13.0: resumen del paciente arriba de la vista integral. Para deshacer: quitar esta línea. -->
 
 <script id="auro-index86-controles-flotantes-antirregresivos-js">
@@ -13721,9 +13721,10 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 <script src="pediatria_dosis.js?v=20261203_1"></script> <!-- Dosis de referencia por peso (POR VALIDAR por la doctora) -->
 <script src="pediatria.js?v=1.14.5"></script>
 <script src="pediatria_documentos.js?v=20261203_f1"></script>
-<script src="mastologia.js?v=20261203_f2"></script> <!-- AUROSANAX Fase 2: Mastología por atención --> <!-- Pediatría: consentimientos, carnet, certificados y recomendaciones para padres (solo menores) -->
+<script src="mastologia.js?v=20261203_f2_t181"></script> <!-- AUROSANAX Fase 2: Mastología por atención --> <!-- Pediatría: consentimientos, carnet, certificados y recomendaciones para padres (solo menores) -->
 <!-- AUROSANAX - Encender / suspender módulos desde Configuración -->
-<script src="modulos.js?v=1.14.5"></script>
+<script src="modulos.js?v=1.15.1_t181"></script>
+<script src="nombre_centro.js?v=1.0.0"></script> <!-- AUROSANAX: recuerda el nombre del centro (campo nombre_clinica). Freno: localStorage auro_nombre_centro = no. Para deshacer: quitar esta línea. -->
 
 <!-- AUROSANAX - Centro de integración clínica Diagnósticos
      Carga al final, después de Plan, Atenciones, Ginecología y Obstetricia. -->
@@ -13739,10 +13740,10 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
      Fallback seguro: si este JS no carga, el panel antiguo de #hc_docs permanece visible. -->
 <script src="documentos.js?v=20261201_f2"></script>
 <script src="resultados_firma.js?v=20261027_integracion1"></script> <!-- AUROSANAX: adaptador de firmados, después de documentos.js -->
-<script src="resultados.js?v=20261202_d1"></script> <!-- AUROSANAX: CONEXIÓN AISLADA resultados.js -->
+<script src="resultados.js?v=20261202_d1_t181"></script> <!-- AUROSANAX: CONEXIÓN AISLADA resultados.js -->
 <!-- AUROSANAX INFORME HISTÓRICO V1 · MÓDULO AISLADO SOLO LECTURA -->
 <script src="informe_impreso.js?v=1.13.3"></script> <!-- AUROSANAX 1.13.0: hoja impresa A4/Carta de los informes. Para deshacer: quitar esta línea. -->
-<script src="informe_historico.js?v=1.14.0"></script>
+<script src="informe_historico.js?v=1.14.0_t181"></script>
 <!-- FIN AUROSANAX INFORME HISTÓRICO V1 -->
 <script>
 (function auroConectarDiagnosticosIndex(){
@@ -14145,8 +14146,8 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 
 
 <!-- AUROSANAX FASE 4: protección de acceso del ERP -->
-<script src="seguridad.js?v=20261202_k1"></script>
-<script src="iasyn-modulos.js?v=1.13.0"></script> <!-- AUROSANAX Fase 2: módulos completos y documentos firmados en la vista integral. Para deshacer: quitar esta línea. -->
+<script src="seguridad.js?v=20261202_k1_t181"></script>
+<script src="iasyn-modulos.js?v=1.13.0_t181"></script> <!-- AUROSANAX Fase 2: módulos completos y documentos firmados en la vista integral. Para deshacer: quitar esta línea. -->
 <script src="notificaciones_voz.js?v=20261208_ped1"></script>
 <script src="aura_erp_base.js?v=1.1.0"></script> <!-- AUROSANAX: asistente de voz Aura (voz común). Para desconectar Aura: borrar esta línea y la siguiente (o apagarla en Configuración). -->
 <script src="aura_erp.js?v=1.8.1"></script> <!-- AUROSANAX: asistente de voz Aura del ERP, SOLO LECTURA -->

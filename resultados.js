@@ -413,7 +413,7 @@
     const base = txt(window.API_URL || window.AUROSANAX_APPS_SCRIPT_URL ||
       document.getElementById('appsScriptUrl')?.value);
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/(exec|dev)(?:[?#]|$)/.test(base)) {
-      throw new Error('La URL de Apps Script no está configurada.');
+      throw new Error('La URL del Cloud no está configurada.');
     }
     return base;
   }

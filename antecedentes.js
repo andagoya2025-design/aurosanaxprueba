@@ -286,7 +286,7 @@ function auroAsegurarCajaAntecedentesPrevios(){
     <div class="auro-previos-head">
       <div>
         <b><i class="bi bi-database-check me-1"></i> Antecedentes previos guardados</b>
-        <small>Información leída desde Google Sheets. Se conserva para evitar pérdida de datos.</small>
+        <small>Información leída desde la base de datos. Se conserva para evitar pérdida de datos.</small>
       </div>
       <button type="button" class="btn-soft auro-previos-hide" onclick="auroToggleAntecedentesPrevios()"><i class="bi bi-eye-slash me-1"></i> Ocultar</button>
     </div>
@@ -2577,7 +2577,7 @@ function auroV21InicializarAyudasAntecedentes(){
 
   document.querySelectorAll('.clinical-note').forEach(note => {
     if(/Sección visual|no modifica Google Sheets|fase no modifica/i.test(note.textContent || '')){
-      note.innerHTML = '<i class="bi bi-check2-circle me-1"></i> Sección conectada a Historia Clínica. Se guarda en Google Sheets dentro de antecedentes estructurados.';
+      note.innerHTML = '<i class="bi bi-check2-circle me-1"></i> Sección conectada a Historia Clínica. Se guarda en la base de datos dentro de antecedentes estructurados.';
     }
   });
 

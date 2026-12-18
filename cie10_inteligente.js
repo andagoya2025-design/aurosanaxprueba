@@ -87,7 +87,7 @@
 
   async function getJSON(accion, params){
     const base = apiUrl();
-    if(!base) throw new Error('No se encontró API_URL para consultar Apps Script.');
+    if(!base) throw new Error('No se encontró API_URL para consultar el Cloud.');
 
     const query = new URLSearchParams({ accion });
 

@@ -826,7 +826,7 @@
         // Solo una lista remota válida puede reemplazar la caché local.
         // Script 65 devuelve un arreglo; se admite {success:true,data:[...]}.
         if(data && !Array.isArray(data) && data.success === false){
-          throw new Error(data.message || 'Script 65 devolvió un error al listar atenciones');
+          throw new Error(data.message || 'El Cloud devolvió un error al listar atenciones');
         }
         const remotas = Array.isArray(data)
           ? data
@@ -845,7 +845,7 @@
       }catch(error){
         console.warn(
           MODULO,
-          'No se pudieron cargar atenciones desde Google Sheets.',
+          'No se pudieron cargar atenciones desde la base de datos.',
           error
         );
         return leerLocal();
@@ -893,7 +893,7 @@
 
       const data = await res.json();
       if(data && !Array.isArray(data) && data.success === false){
-        throw new Error(data.message || 'Script 65 devolvió un error al consultar la atención');
+        throw new Error(data.message || 'El Cloud devolvió un error al consultar la atención');
       }
       const remotas = Array.isArray(data)
         ? data
@@ -912,8 +912,8 @@
         success:!!atencion,
         atencion:atencion,
         message:atencion
-          ? 'Atención localizada en Google Sheets.'
-          : 'La atención no apareció en Google Sheets.'
+          ? 'Atención localizada en la base de datos.'
+          : 'La atención no apareció en la base de datos.'
       };
     }catch(error){
       console.warn(MODULO, 'No se pudo consultar la atención remota.', error);
@@ -962,7 +962,7 @@
       if(!atencionRemota){
         return {
           success:false,
-          message:'La atención no apareció en la lectura remota de Google Sheets.'
+          message:'La atención no apareció en la lectura remota de la base de datos.'
         };
       }
 
@@ -982,8 +982,8 @@
         */
         atenciones_remotas:remotas,
         message: coincide
-          ? 'Estado confirmado en Google Sheets.'
-          : 'Google Sheets devolvió un estado distinto al esperado.'
+          ? 'Estado confirmado en la base de datos.'
+          : 'La base de datos devolvió un estado distinto al esperado.'
       };
 
     }catch(error){
@@ -1082,12 +1082,12 @@
       return {
         success:true,
         message: accionAtencion === 'editarAtencion'
-          ? 'Atención actualizada en Google Sheets'
-          : 'Atención guardada en Google Sheets'
+          ? 'Atención actualizada en la base de datos'
+          : 'Atención guardada en la base de datos'
       };
 
     }catch(error){
-      console.error(MODULO, 'Error enviando atención a Google Sheets:', error);
+      console.error(MODULO, 'Error enviando atención a la base de datos:', error);
       return { success:false, message:error.message };
     }
   }
@@ -2081,7 +2081,7 @@
       if(!catalogo.length){
         alert(
           'No se pudieron cargar médicos activos desde Configuración. ' +
-          'Revise Apps Script o la conexión.'
+          'Revise el Cloud o la conexión.'
         );
         return null;
       }
@@ -2210,9 +2210,9 @@
       renderAtencionesPaciente();
 
       alert(
-        'No se pudo crear la atención en Google Sheets. ' +
+        'No se pudo crear la atención en la base de datos. ' +
         'No se activó la consulta para evitar registros clínicos huérfanos. ' +
-        'Revise Apps Script o la conexión.'
+        'Revise el Cloud o la conexión.'
       );
       return null;
     }
@@ -2248,7 +2248,7 @@
       renderAtencionesPaciente();
 
       alert(
-        'La nueva atención no fue confirmada en Google Sheets. ' +
+        'La nueva atención no fue confirmada en la base de datos. ' +
         'No se activó la consulta para evitar una atención fantasma o duplicada.'
       );
       return null;
@@ -2400,7 +2400,7 @@
 
     if(!resultado || !resultado.success){
       alert(
-        'No se pudo enviar la finalización a Google Sheets. ' +
+        'No se pudo enviar la finalización a la base de datos. ' +
         'La atención permanece abierta en este equipo para evitar un cierre falso.'
       );
       return;
@@ -2459,7 +2459,7 @@
       confirmado:true
     });
 
-    alert('Atención finalizada y confirmada en Google Sheets.');
+    alert('Atención finalizada y confirmada en la base de datos.');
   }
 
   async function finalizarAtencion(){
@@ -2798,7 +2798,7 @@
 
     }catch(error){
       recetasSheetsCargando = false;
-      console.warn(MODULO, 'No se pudieron cargar recetas desde Google Sheets para atenciones.', error);
+      console.warn(MODULO, 'No se pudieron cargar recetas desde la base de datos para atenciones.', error);
       return leerRecetasLocales();
     }
   }
@@ -3557,7 +3557,7 @@
     }
 
     if(!arr.length && !atencionesSheetsCargadas && !atencionesSheetsCargando){
-      lista.innerHTML = '<div class="text-muted small">Cargando atenciones desde Google Sheets...</div>';
+      lista.innerHTML = '<div class="text-muted small">Cargando atenciones desde la base de datos...</div>';
       cargarAtencionesDesdeSheets(false).then(renderAtencionesPaciente);
       return;
     }
@@ -3987,7 +3987,7 @@
         renderAtencionesPaciente();
         return {
           success:true,
-          message:'Caché de atenciones reconstruida desde Google Sheets.',
+          message:'Caché de atenciones reconstruida desde la base de datos.',
           total:Array.isArray(lista) ? lista.length : 0
         };
       });

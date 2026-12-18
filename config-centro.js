@@ -566,10 +566,10 @@
       aplicarIdentidadVisualConfiguracionCentro();
       try{ pintarTemasMarca(); }catch(_eT){ console.warn('IASYN temas de color:', _eT); }   /* 2.6.0 */
 
-      if(msg) msg.innerHTML = '<i class="bi bi-check2-circle me-1"></i> Datos institucionales cargados desde la hoja <b>configuracion</b>. Colores y modo sistema están bloqueados por seguridad.';
+      if(msg) msg.innerHTML = '<i class="bi bi-check2-circle me-1"></i> Datos institucionales cargados desde la base de datos. Colores y modo sistema están bloqueados por seguridad.';
     }catch(e){
       console.error(e);
-      if(msg) msg.innerHTML = '<span class="text-danger fw-bold">Error cargando datos del centro. Revise conexión o Apps Script.</span>';
+      if(msg) msg.innerHTML = '<span class="text-danger fw-bold">Error cargando datos del centro. Revise conexión o el Cloud.</span>';
     }
   }
 

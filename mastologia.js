@@ -388,7 +388,7 @@ async function guardar(){
     await new Promise(x=>setTimeout(x,1200));return{success:true}
   }catch(e){
     console.error(MODULO,e);
-    const texto=e.sinAccion?'No se guardó: el script publicado todavía no tiene Mastología. Publique el SCRIB 93 y vuelva a intentar.':'No se guardó: '+e.message;
+    const texto=e.sinAccion?'No se guardó: el Cloud publicado todavía no tiene Mastología. Publique el SCRIB 93 y vuelva a intentar.':'No se guardó: '+e.message;
     errorBoton='No se guardó · Reintentar';notificar(texto,'error');botonGuardar('error',errorBoton);
     try{if(typeof window.auroAvisoPremiumV1==='function')window.auroAvisoPremiumV1(texto,{titulo:'Mastología no se guardó',icono:'❌',color:'#b91c1c'})}catch(_){}
     await new Promise(x=>setTimeout(x,1500));return{success:false,error:e}

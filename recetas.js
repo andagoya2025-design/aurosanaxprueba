@@ -2588,10 +2588,10 @@
         resultado = await enviar(data);
       }
 
-      return resultado || {success:false,message:'Apps Script no devolvió respuesta.'};
+      return resultado || {success:false,message:'El Cloud no devolvió respuesta.'};
 
     }catch(error){
-      console.error('Error enviando receta a Google Sheets:', error);
+      console.error('Error enviando receta a la base de datos:', error);
       return { success:false, message:error.message || String(error) };
     }
   }
@@ -2860,7 +2860,7 @@
 
     }catch(error){
       recetasSheetsCargando = false;
-      console.warn('No se pudieron cargar recetas desde Google Sheets.', error);
+      console.warn('No se pudieron cargar recetas desde la base de datos.', error);
       return leerRecetasStorage();
     }
   }
@@ -5930,7 +5930,7 @@
       recetasHistorialVisible = true;
       recetaAccionesAbiertaId = '';
 
-      mostrarMensajeReceta('<i class="bi bi-hourglass-split me-1"></i> Guardando receta y enviando a Google Sheets...', '');
+      mostrarMensajeReceta('<i class="bi bi-hourglass-split me-1"></i> Guardando receta y enviando a la base de datos...', '');
 
       const resultado = await enviarRecetaGoogleSheets(r);
 
@@ -5977,7 +5977,7 @@
            como guardado un cambio que no existe en Google Sheets. */
         guardarRecetasStorage(listaAntesDeGuardar);
         renderHistorialRecetas();
-        const motivoError = resultado?.message || 'No se pudo guardar la receta en Google Sheets.';
+        const motivoError = resultado?.message || 'No se pudo guardar la receta en la base de datos.';
         mostrarMensajeReceta(`<i class="bi bi-exclamation-triangle me-1"></i> ${safe(motivoError)}`, '');
         alert(motivoError);
         actualizarBotonGuardarReceta();
@@ -6551,7 +6551,7 @@
     const recetas = obtenerRecetasPacienteActivo();
 
     if(!recetas.length && !recetasSheetsCargadas && !recetasSheetsCargando){
-      if(contador) contador.textContent = 'Cargando recetas desde Google Sheets...';
+      if(contador) contador.textContent = 'Cargando recetas desde la base de datos...';
       cargarRecetasDesdeSheets(false).then(function(){
         renderHistorialRecetas();
       });

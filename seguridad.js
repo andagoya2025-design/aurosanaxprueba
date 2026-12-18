@@ -1440,7 +1440,7 @@
         renderPermisosFormulario(usuario.permisos, usuario.rol || 'SECRETARIA') +
       '</div>' +
       '<div id="segUsuarioMsg" class="notice mt-3">' +
-        'Las fechas y horas se generan en Apps Script con zona horaria America/Guayaquil.' +
+        'Las fechas y horas se generan en el Cloud con zona horaria America/Guayaquil.' +
       '</div>' +
       '<div class="d-flex justify-content-end gap-2 mt-3">' +
         '<button class="btn-line" type="button" onclick="cerrarModal()">Cancelar</button>' +

@@ -614,7 +614,7 @@
       const data = delLote ? (function(payload){
         /* Misma validación que la lectura por separado. */
         if(payload && typeof payload === 'object' && !Array.isArray(payload) && payload.success === false){
-          throw new Error(txt(payload.message || payload.error || `Apps Script reportó error en ${accion}`));
+          throw new Error(txt(payload.message || payload.error || `El Cloud reportó error en ${accion}`));
         }
         return payload;
       })(delLote.payload) : await ejecutarGetControlado(async()=>{
@@ -627,7 +627,7 @@
         if(!r.ok) throw new Error(`HTTP ${r.status} en ${accion}`);
         const payload = await r.json();
         if(payload && typeof payload === 'object' && !Array.isArray(payload) && payload.success === false){
-          throw new Error(txt(payload.message || payload.error || `Apps Script reportó error en ${accion}`));
+          throw new Error(txt(payload.message || payload.error || `El Cloud reportó error en ${accion}`));
         }
         return payload;
       });

@@ -163,7 +163,7 @@ Función:
 
   async function consultarAccion(accion, parametros = {}) {
     const api = obtenerApiUrl();
-    if (!api) throw new Error('No se encontró la URL pública de Apps Script.');
+    if (!api) throw new Error('No se encontró la URL pública del Cloud.');
 
     const url = new URL(api);
     url.searchParams.set('accion', accion);
@@ -180,14 +180,14 @@ Función:
     });
 
     if (!respuesta.ok) {
-      throw new Error(`Apps Script respondió HTTP ${respuesta.status}.`);
+      throw new Error(`El Cloud respondió HTTP ${respuesta.status}.`);
     }
 
     const contenido = await respuesta.text();
     const json = parsearJsonSeguro(contenido, null);
 
     if (json == null) {
-      throw new Error('Apps Script no devolvió un JSON válido.');
+      throw new Error('El Cloud no devolvió un JSON válido.');
     }
 
     return json;
@@ -2087,7 +2087,7 @@ Función:
       $('auroDynamicAnamnesisPanel')?.classList.remove('show');
 
       estado(
-        'No se pudo cargar plantillas_anamnesis. Revise la publicación de Apps Script y vuelva a actualizar.',
+        'No se pudo cargar plantillas_anamnesis. Revise la publicación del Cloud y vuelva a actualizar.',
         'warn'
       );
       console.error('AUROSANAX Anamnesis: error al cargar plantillas.', error);
@@ -2696,7 +2696,7 @@ Función:
       const nvOperacion = ++auroNvOperacionAnamnesis;
       state.firmaRemotaEnCursoPorAtencion[idAtencion] = firmaObjetivo;
 
-      if (mostrarEstado) estado('Sincronizando anamnesis con Google Sheets…', 'info');
+      if (mostrarEstado) estado('Sincronizando anamnesis con la base de datos…', 'info');
 
       /* Un cambio clínico real = un POST. La confirmación posterior solo lee. */
       /*
@@ -2771,7 +2771,7 @@ Función:
         } catch (_) {}
 
         if (mostrarEstado && auroTokenContextoValido(token, false)) {
-          estado('Anamnesis confirmada en Google Sheets.', 'ok');
+          estado('Anamnesis confirmada en la base de datos.', 'ok');
         }
       } else if (auroTokenContextoValido(token, false)) {
         if (state.guardadoVisualPorAtencion[idAtencion]) {
@@ -2991,7 +2991,7 @@ Función:
       }));
     } catch (_) {}
 
-    estado('Anamnesis guardada en memoria. Sincronizando con Google Sheets…', 'ok');
+    estado('Anamnesis guardada en memoria. Sincronizando con la base de datos…', 'ok');
 
     /*
       Si el autosave ya sincroniza la misma firma, no se duplica el POST.

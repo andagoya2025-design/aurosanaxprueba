@@ -4858,7 +4858,7 @@ async function auroPlanApiGet(accion, params){
     const urlBase = auroPlanApiUrl();
 
     if(!urlBase){
-        throw new Error('No se encontró API_URL para conectar con Apps Script.');
+        throw new Error('No se encontró API_URL para conectar con el Cloud.');
     }
 
     const query = new URLSearchParams({
@@ -4885,7 +4885,7 @@ async function auroPlanApiPost(accion, data){
     const urlBase = auroPlanApiUrl();
 
     if(!urlBase){
-        throw new Error('No se encontró API_URL para conectar con Apps Script.');
+        throw new Error('No se encontró API_URL para conectar con el Cloud.');
     }
 
     const res = await fetch(urlBase, {

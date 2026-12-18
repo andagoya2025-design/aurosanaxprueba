@@ -200,7 +200,7 @@
     }catch(e){
       console.error('AUROSANAX Caja:',e);
       const lista=document.getElementById('cajaListaAtenciones');
-      if(lista) lista.innerHTML='<div class="caja-empty text-danger">No se pudo cargar Caja. Revise la conexión con Apps Script.</div>';
+      if(lista) lista.innerHTML='<div class="caja-empty text-danger">No se pudo cargar Caja. Revise la conexión con el Cloud.</div>';
     }finally{
       cajaCargando=false;
     }

@@ -1437,7 +1437,7 @@ function auroAsegurarCajaExamenFisicoPrevio(){
     <div class="auro-previos-head">
       <div>
         <b><i class="bi bi-database-check me-1"></i> Examen físico previo guardado</b>
-        <small>Información leída desde Google Sheets. Se conserva para evitar pérdida de datos.</small>
+        <small>Información leída desde la base de datos. Se conserva para evitar pérdida de datos.</small>
       </div>
       <button type="button" class="btn-soft auro-previos-hide" onclick="document.getElementById('auroExamenFisicoPrevioBox').style.display='none'">Ocultar</button>
     </div>
@@ -1792,7 +1792,7 @@ function auroAsegurarCajaDiagnosticosPrevios(){
     <div class="auro-previos-head">
       <div>
         <b><i class="bi bi-clipboard2-pulse me-1"></i> Diagnósticos CIE-10 previos guardados</b>
-        <small>Información leída desde Google Sheets. El bloque CIE-10 se conserva intacto.</small>
+        <small>Información leída desde la base de datos. El bloque CIE-10 se conserva intacto.</small>
       </div>
       <button type="button" class="btn-soft auro-previos-hide" onclick="document.getElementById('auroDiagnosticosPreviosBox').style.display='none'">Ocultar</button>
     </div>
@@ -3532,7 +3532,7 @@ async function auroGuardarExamenFisicoSheets(){
 
       console.log('AUROSANAX EXAMEN: guardado en examenes_fisicos:', resultado);
     }else{
-      console.warn('AUROSANAX EXAMEN: Apps Script no confirmó guardado.', resultado);
+      console.warn('AUROSANAX EXAMEN: El Cloud no confirmó guardado.', resultado);
     }
 
     return resultado;
@@ -3936,7 +3936,7 @@ async function auroGuardarDiagnosticosAtencionActual(opciones){
     });
     const resultado = await respuesta.json();
     if(!resultado || resultado.success === false){
-      return {success:false,message:resultado?.message || 'Apps Script no confirmó el guardado del diagnóstico.',data:resultado || null};
+      return {success:false,message:resultado?.message || 'El Cloud no confirmó el guardado del diagnóstico.',data:resultado || null};
     }
 
     try{

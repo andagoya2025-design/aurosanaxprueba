@@ -236,7 +236,7 @@
       document.getElementById('appsScriptUrl')?.value ||
       window.AUROSANAX_SEGURIDAD?.configuracion?.apiUrl ||
       window.AUROSANAX_SEGURIDAD?.config?.apiUrl);
-    if(!base) throw new Error('URL de Apps Script no disponible');
+    if(!base) throw new Error('URL del Cloud no disponible');
     const delLote = await leerDeLoteVista(accion,{});
     if(delLote) return registrosOficiales(delLote.data);
     const q = new URLSearchParams({accion,_:String(Date.now())});

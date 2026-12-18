@@ -1,5 +1,8 @@
 /* ============================================================
-   AUROSANAX · modulos.js · 1.2.0 (03/12/2026)
+   AUROSANAX · modulos.js · 1.3.0 (18/12/2026)
+   1.3.0: los interruptores se movieron a Configuración › Seguridad › Módulos (modulos_panel.js).
+          Aquí queda una tarjeta corta con el enlace. FRENO: localStorage auro_modulos_en_config = no
+          → vuelve la tarjeta con los interruptores como antes.
    1.2.0: interruptor de Mastología.
    1.1.0: tarjeta «Recetas y documentos» (edad, representante y peso en recetas de menores).
    Encender / suspender módulos de la historia clínica desde Configuración.
@@ -78,6 +81,11 @@ function pintarTarjeta(){
     box=document.createElement('div');box.id='auroModulosCard';box.className='cardx p-4';
     (pantalla.querySelector('.cardx')||pantalla).insertAdjacentElement('afterend',box);
   }
+  let enConfig=true;try{enConfig=localStorage.getItem('auro_modulos_en_config')!=='no'}catch(_){}
+  if(enConfig){
+    box.innerHTML=`<h5 class="fw-bold mb-1"><i class="bi bi-toggles me-2"></i>Módulos de la historia clínica</h5><p class="text-muted mb-3">Ahora se encienden o suspenden en Configuración › Seguridad › Módulos. Suspender solo los oculta: <b>no se borra ningún dato</b>.</p><a class="btn btn-outline-secondary" href="configuracion.html?panel=modulos" style="border-radius:14px;font-weight:800;min-height:44px;display:inline-flex;align-items:center"><i class="bi bi-box-arrow-up-right me-2"></i>Abrir Módulos</a>`;
+    pintarTarjetaRecetas();return
+  }
   box.innerHTML=`<h5 class="fw-bold mb-1"><i class="bi bi-toggles me-2"></i>Módulos de la historia clínica</h5><p class="text-muted mb-3">Encienda o suspenda módulos para toda la clínica. Suspender solo los oculta: <b>no se borra ningún dato</b>.</p><div class="aum-lista">${MODULOS.map(m=>{const on=activo(m.id);return `<div class="aum-item ${on?'':'off'}"><div><b><i class="bi ${m.icono} me-1"></i>${m.nombre}</b><small>${on?'Encendido':'Suspendido'} · ${m.desc}</small></div><label class="aum-switch" title="${on?'Suspender':'Encender'} ${m.nombre}"><input type="checkbox" data-modulo="${m.id}" ${on?'checked':''}><span class="aum-slider"></span></label></div>`}).join('')}</div>`;
   box.querySelectorAll('input[data-modulo]').forEach(i=>i.addEventListener('change',()=>cambiar(i.dataset.modulo,i.checked)));
   pintarTarjetaRecetas()
@@ -117,7 +125,7 @@ function pintarTarjetaRecetas(){
   box.innerHTML=`<h5 class="fw-bold mb-1"><i class="bi bi-prescription2 me-2"></i>Recetas y documentos</h5><p class="text-muted mb-3">Cómo sale la edad y qué datos se agregan en la receta de un menor. A los adultos solo les afecta el formato de la edad.</p><div class="arc-lista">${OPC_RECETA.map(o=>{const v=valorReceta(o);return `<div class="arc-item"><div><b>${o.titulo}</b><small>${o.desc}</small></div><select data-clave="${o.clave}" aria-label="${o.titulo}">${o.ops.map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('')}</select></div>`}).join('')}</div>`;
   box.querySelectorAll('select[data-clave]').forEach(sel=>sel.addEventListener('change',()=>guardarReceta(sel.dataset.clave,sel.value,sel)))
 }
-window.AuroModulos={version:'1.2.0',activo,aplicar,cargar,lista:()=>MODULOS.map(m=>({id:m.id,nombre:m.nombre,activo:activo(m.id)}))};
+window.AuroModulos={version:'1.3.0',activo,aplicar,cargar,lista:()=>MODULOS.map(m=>({id:m.id,nombre:m.nombre,activo:activo(m.id)}))};
 function iniciar(){
   aplicar();
   /* VELOCIDAD: usa la configuración que la página ya carga; solo la pide si a los 10 s no llegó. */

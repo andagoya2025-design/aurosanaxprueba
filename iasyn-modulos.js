@@ -596,7 +596,7 @@
     d.getElementById('irActivar').onclick = async function (e) {
       var b = e.currentTarget; deshabilitar(b, true, 'Activando…');
       try { var r = await post('iasynActivarRespaldo', {}); pintarEstadoRespaldo(r); notificar(r.activo ? 'Respaldo automático activado.' : r.message, r.activo ? 'ok' : 'aviso'); }
-      catch (err) { aviso(/acción|accion|reconoc/i.test(err.message) ? 'Falta pegar el SCRIB 24 en el script para usar este botón.' : err.message, 'error'); }
+      catch (err) { aviso(/acción|accion|reconoc/i.test(err.message) ? 'Falta pegar el SCRIB 24 en el Cloud para usar este botón.' : err.message, 'error'); }
       finally { deshabilitar(b, false); }
     };
     d.getElementById('irApagar').onclick = async function (e) {
@@ -639,7 +639,7 @@
     try { pintarEstadoRespaldo(await post('iasynEstadoRespaldo', {})); }
     catch (e) {
       caja.innerHTML = '<div class="iasyn-fila-texto"><b>Respaldo automático</b><small>' +
-        esc(/acción|accion|reconoc/i.test(e.message) ? 'Para ver el estado falta pegar el SCRIB 24 en el script.' : 'No se pudo consultar: ' + e.message) + '</small></div>';
+        esc(/acción|accion|reconoc/i.test(e.message) ? 'Para ver el estado falta pegar el SCRIB 24 en el Cloud.' : 'No se pudo consultar: ' + e.message) + '</small></div>';
     }
   }
   async function verRespaldos() {

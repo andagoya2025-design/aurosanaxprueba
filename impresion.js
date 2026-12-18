@@ -425,10 +425,10 @@ async function guardarRecetaERP(){
       })
     });
 
-    alert('Receta enviada a Google Sheets correctamente.');
+    alert('Receta enviada a la base de datos correctamente.');
   }catch(error){
     console.error(error);
-    alert('No se pudo guardar la receta. Revise conexión o Apps Script.');
+    alert('No se pudo guardar la receta. Revise conexión o el Cloud.');
   }
 }
 
