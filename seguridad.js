@@ -2,7 +2,7 @@
    AUROSANAX CLINICAL ERP
    MÓDULO: SEGURIDAD / LOGIN
    Archivo: seguridad.js
-   Versión: 1.3.2
+   Versión: 1.3.3 (18/12/2026: permisos por módulo de especialidad; nada más cambia)
    Fecha base: 2026-07-29 · Fase permisos Preconsulta: 2026-08-18
 
    OBJETIVO
@@ -64,6 +64,12 @@
     { clave: 'preconsulta_antecedentes_referidos', etiqueta: 'Preatención: antecedentes referidos' },
 
     { clave: 'historia_clinica', etiqueta: 'Historia clínica' },
+    /* AUROSANAX 1.16.1 · módulos de especialidad por usuario. Nacen marcados para todos los roles
+       (nadie pierde acceso); el administrador desmarca. Freno: localStorage auro_modulos_permisos = no. */
+    { clave: 'modulo_obstetricia', etiqueta: 'Módulo: Obstetricia' },
+    { clave: 'modulo_pediatria', etiqueta: 'Módulo: Pediatría' },
+    { clave: 'modulo_mastologia', etiqueta: 'Módulo: Mastología' },
+    { clave: 'modulo_estetica', etiqueta: 'Módulo: Estética' },
     { clave: 'recetas', etiqueta: 'Recetas y órdenes' },
     { clave: 'apoyo_ia', etiqueta: 'Apoyo con IA' },
     { clave: 'reportes', etiqueta: 'Reportes' },
@@ -90,6 +96,7 @@
       pacientes_edicion_administrativa: false,
       preconsulta: false, preconsulta_datos_administrativos: false,
       preconsulta_signos_vitales: false, preconsulta_antecedentes_referidos: false,
+      modulo_obstetricia: true, modulo_pediatria: true, modulo_mastologia: true, modulo_estetica: true,
       historia_clinica: true, recetas: true, apoyo_ia: true, reportes: true, configuracion: true,
       configuracion_medicos: true, configuracion_servicios: true,
       configuracion_horarios: true, configuracion_centro: false,
@@ -103,6 +110,7 @@
       pacientes_edicion_administrativa: false,
       preconsulta: false, preconsulta_datos_administrativos: false,
       preconsulta_signos_vitales: false, preconsulta_antecedentes_referidos: false,
+      modulo_obstetricia: true, modulo_pediatria: true, modulo_mastologia: true, modulo_estetica: true,
       historia_clinica: true, recetas: true, apoyo_ia: true, reportes: false, configuracion: false,
       configuracion_medicos: false, configuracion_servicios: false,
       configuracion_horarios: false, configuracion_centro: false,
@@ -116,6 +124,7 @@
       pacientes_edicion_administrativa: true,
       preconsulta: false, preconsulta_datos_administrativos: false,
       preconsulta_signos_vitales: false, preconsulta_antecedentes_referidos: false,
+      modulo_obstetricia: true, modulo_pediatria: true, modulo_mastologia: true, modulo_estetica: true,
       historia_clinica: false, recetas: false, apoyo_ia: false, reportes: false, configuracion: false,
       configuracion_medicos: false, configuracion_servicios: false,
       configuracion_horarios: false, configuracion_centro: false,

@@ -1,5 +1,5 @@
 /* ============================================================
-   AUROSANAX · modulos_panel.js · 1.0.0 (18/12/2026)
+   AUROSANAX · modulos_panel.js · 1.1.0 (18/12/2026)
    Panel «Módulos» dentro de Configuración › Seguridad (solo Administrador).
    - Mueve aquí los interruptores de módulos (Obstetricia, Pediatría,
      Mastología, Estética). Valen para toda la clínica.
@@ -52,7 +52,7 @@ function css(){
 }
 function pintar(){
   const panel=document.getElementById('securityModulos');if(!panel)return;
-  panel.innerHTML=`<div class="section-head"><div><h4 style="font-size:22px!important">Módulos de la historia clínica</h4><p>Encienda o suspenda módulos para toda la clínica. Suspender solo los oculta: <b>no se borra ningún dato</b>.</p></div></div>`
+  panel.innerHTML=`<div class="section-head"><div><h4 style="font-size:22px!important">Módulos de la historia clínica</h4><p>Encienda o suspenda módulos para toda la clínica. Suspender solo los oculta: <b>no se borra ningún dato</b>.</p><p>Quién usa cada módulo se marca en <b>Usuarios › Editar › Permisos de acceso</b> (cada rol y cada usuario).</p></div></div>`
    +`<div class="amp-lista">${MODULOS.map(m=>{const on=activo(m.id);return `<div class="amp-item${on?'':' off'}"><div><b><i class="bi ${m.icono} me-2"></i>${m.nombre}</b><small>${m.desc}</small><div class="amp-estado">${on?'Encendido':'Suspendido'}</div></div><label class="amp-switch" title="${on?'Suspender':'Encender'} ${m.nombre}"><input type="checkbox" data-modulo="${m.id}" aria-label="${m.nombre}" ${on?'checked':''}><span class="amp-slider"></span></label></div>`}).join('')}</div>`;
   panel.querySelectorAll('input[data-modulo]').forEach(i=>i.addEventListener('change',()=>cambiar(i.dataset.modulo,i.checked)));
 }
@@ -114,7 +114,7 @@ function abrirDirecto(){
     if(b)b.click();
   }catch(_){}
 }
-window.AuroModulosPanel={version:'1.0.0',activo,cargar};
+window.AuroModulosPanel={version:'1.1.0',activo,cargar};
 function iniciar(){
   let n=0;
   const t=setInterval(()=>{

@@ -1,5 +1,10 @@
 /* ============================================================
-   AUROSANAX · modulos.js · 1.3.0 (18/12/2026)
+   AUROSANAX · modulos.js · 1.4.0 (18/12/2026)
+   1.4.0: (a) quita del ERP la tarjeta «Abrir Módulos» (se entra por Configuración › Seguridad › Módulos);
+          (b) cada módulo también respeta el permiso del USUARIO (Seguridad › Usuarios › Permisos de acceso:
+              «Módulo: Obstetricia/Pediatría/Mastología/Estética»). Sin sesión o sin dato = se ve (como antes).
+              FRENO: localStorage auro_modulos_permisos = no → vuelve a mandar solo el interruptor de la clínica;
+          (c) tarjeta «Recetas y documentos» con diseño premium (solo estilo, mismos datos y mismas claves).
    1.3.0: los interruptores se movieron a Configuración › Seguridad › Módulos (modulos_panel.js).
           Aquí queda una tarjeta corta con el enlace. FRENO: localStorage auro_modulos_en_config = no
           → vuelve la tarjeta con los interruptores como antes.
@@ -25,7 +30,19 @@ const MODULOS=[
 const txt=v=>String(v??'').trim();
 let config=null;
 const clave=id=>`modulo_${id}_activo`;
-function activo(id){const c=config||window.auroConfiguracionCentro||{};const v=txt(c[clave(id)]).toUpperCase();return v!=='NO'}
+function activoClinica(id){const c=config||window.auroConfiguracionCentro||{};const v=txt(c[clave(id)]).toUpperCase();return v!=='NO'}
+/* Permiso del usuario conectado. Sin sesión, sin rol o con error: se permite (la seguridad no bloquea el trabajo). */
+function permitido(id){
+  try{
+    if(localStorage.getItem('auro_modulos_permisos')==='no')return true;
+    const sg=window.AUROSANAX_SEGURIDAD;
+    if(!sg||typeof sg.obtenerUsuario!=='function'||typeof sg.tienePermiso!=='function')return true;
+    const u=sg.obtenerUsuario();
+    if(!u||!txt(u.rol))return true;
+    return sg.tienePermiso('modulo_'+id,u)!==false
+  }catch(_){return true}
+}
+function activo(id){return activoClinica(id)&&permitido(id)}
 function api(){try{return txt((typeof API_URL!=='undefined'&&API_URL)||window.API_URL||'')}catch(_){return txt(window.API_URL||'')}}
 function rol(){
   for(const k of ['aurosanax_seguridad_sesion','aurosanax_seguridad_usuario']){
@@ -83,7 +100,8 @@ function pintarTarjeta(){
   }
   let enConfig=true;try{enConfig=localStorage.getItem('auro_modulos_en_config')!=='no'}catch(_){}
   if(enConfig){
-    box.innerHTML=`<h5 class="fw-bold mb-1"><i class="bi bi-toggles me-2"></i>Módulos de la historia clínica</h5><p class="text-muted mb-3">Ahora se encienden o suspenden en Configuración › Seguridad › Módulos. Suspender solo los oculta: <b>no se borra ningún dato</b>.</p><a class="btn btn-outline-secondary" href="configuracion.html?panel=modulos" style="border-radius:14px;font-weight:800;min-height:44px;display:inline-flex;align-items:center"><i class="bi bi-box-arrow-up-right me-2"></i>Abrir Módulos</a>`;
+    /* 1.4.0: ya no se muestra la tarjeta ni el botón. Se conserva el contenedor oculto como ancla de las tarjetas siguientes. */
+    box.innerHTML='';box.style.display='none';box.setAttribute('aria-hidden','true');
     pintarTarjetaRecetas();return
   }
   box.innerHTML=`<h5 class="fw-bold mb-1"><i class="bi bi-toggles me-2"></i>Módulos de la historia clínica</h5><p class="text-muted mb-3">Encienda o suspenda módulos para toda la clínica. Suspender solo los oculta: <b>no se borra ningún dato</b>.</p><div class="aum-lista">${MODULOS.map(m=>{const on=activo(m.id);return `<div class="aum-item ${on?'':'off'}"><div><b><i class="bi ${m.icono} me-1"></i>${m.nombre}</b><small>${on?'Encendido':'Suspendido'} · ${m.desc}</small></div><label class="aum-switch" title="${on?'Suspender':'Encender'} ${m.nombre}"><input type="checkbox" data-modulo="${m.id}" ${on?'checked':''}><span class="aum-slider"></span></label></div>`}).join('')}</div>`;
@@ -118,14 +136,30 @@ function pintarTarjetaRecetas(){
   if(rol()!=='ADMINISTRADOR'){if(box)box.remove();return}
   const ancla=document.getElementById('auroModulosCard');if(!ancla)return;
   if(!box){
-    if(!document.getElementById('auroRecetasConfigCSS')){const st=document.createElement('style');st.id='auroRecetasConfigCSS';st.textContent='#auroRecetasConfigCard{margin-top:16px}#auroRecetasConfigCard .arc-lista{display:grid;gap:10px}#auroRecetasConfigCard .arc-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;align-items:center;border:1px solid #e5e7eb;border-radius:16px;padding:12px 14px;background:#fff}#auroRecetasConfigCard .arc-item b{display:block}#auroRecetasConfigCard .arc-item small{color:#64748b}#auroRecetasConfigCard select{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font-size:14px}@media(max-width:760px){#auroRecetasConfigCard .arc-item{grid-template-columns:minmax(0,1fr)}}';document.head.appendChild(st)}
+    if(!document.getElementById('auroRecetasConfigCSS')){const st=document.createElement('style');st.id='auroRecetasConfigCSS';st.textContent=[
+'#auroRecetasConfigCard{margin-top:16px}',
+'#auroRecetasConfigCard .arc-cab{display:flex;align-items:center;gap:14px;margin-bottom:18px}',
+'#auroRecetasConfigCard .arc-ico{flex:0 0 auto;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:21px;color:#fff;background:linear-gradient(135deg,var(--primary,#8b1e5a),var(--primary-2,#c23b83));box-shadow:0 7px 18px rgba(139,30,90,.2)}',
+'#auroRecetasConfigCard .arc-cab h5{margin:0;font-size:20px;font-weight:800;color:#1f2937}',
+'#auroRecetasConfigCard .arc-cab p{margin:3px 0 0;font-size:14px;line-height:1.45;color:#475569}',
+'#auroRecetasConfigCard .arc-lista{display:grid;gap:12px}',
+'#auroRecetasConfigCard .arc-item{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:22px;align-items:start;border:1px solid #e5e7eb;border-radius:18px;padding:16px 18px;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.04)}',
+'#auroRecetasConfigCard .arc-item>div:first-child b{display:block;margin:0 0 4px;font-size:15px;font-weight:800;color:#1f2937}',
+'#auroRecetasConfigCard .arc-item>div:first-child small{display:block;font-size:13.5px;line-height:1.5;color:#475569}',
+'#auroRecetasConfigCard .arc-item select,#auroRecetasConfigCard .arc-item textarea{display:block;width:100%;min-height:46px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font-size:14px;color:#1f2937}',
+'#auroRecetasConfigCard .arc-item textarea{min-height:120px;line-height:1.5;resize:vertical}',
+'#auroRecetasConfigCard .arc-item select:focus,#auroRecetasConfigCard .arc-item textarea:focus{outline:3px solid rgba(194,59,131,.18);border-color:#c23b83}',
+'#auroRecetasConfigCard .arc-item .btn-soft{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;padding:10px 22px;border:0;border-radius:14px;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--primary,#8b1e5a),var(--primary-2,#c23b83));box-shadow:0 7px 18px rgba(139,30,90,.18)}',
+'#auroRecetasConfigCard .arc-item .btn-soft:disabled{opacity:.6;cursor:wait}',
+'@media(max-width:760px){#auroRecetasConfigCard .arc-item{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px}#auroRecetasConfigCard .arc-cab h5{font-size:18px}}'
+].join('');document.head.appendChild(st)}
     box=document.createElement('div');box.id='auroRecetasConfigCard';box.className='cardx p-4';
     ancla.insertAdjacentElement('afterend',box);
   }
-  box.innerHTML=`<h5 class="fw-bold mb-1"><i class="bi bi-prescription2 me-2"></i>Recetas y documentos</h5><p class="text-muted mb-3">Cómo sale la edad y qué datos se agregan en la receta de un menor. A los adultos solo les afecta el formato de la edad.</p><div class="arc-lista">${OPC_RECETA.map(o=>{const v=valorReceta(o);return `<div class="arc-item"><div><b>${o.titulo}</b><small>${o.desc}</small></div><select data-clave="${o.clave}" aria-label="${o.titulo}">${o.ops.map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('')}</select></div>`}).join('')}</div>`;
+  box.innerHTML=`<div class="arc-cab"><span class="arc-ico"><i class="bi bi-prescription2"></i></span><div><h5>Recetas y documentos</h5><p>Cómo sale la edad y qué datos se agregan en la receta de un menor. A los adultos solo les afecta el formato de la edad.</p></div></div><div class="arc-lista">${OPC_RECETA.map(o=>{const v=valorReceta(o);return `<div class="arc-item"><div><b>${o.titulo}</b><small>${o.desc}</small></div><div><select data-clave="${o.clave}" aria-label="${o.titulo}">${o.ops.map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('')}</select></div></div>`}).join('')}</div>`;
   box.querySelectorAll('select[data-clave]').forEach(sel=>sel.addEventListener('change',()=>guardarReceta(sel.dataset.clave,sel.value,sel)))
 }
-window.AuroModulos={version:'1.3.0',activo,aplicar,cargar,lista:()=>MODULOS.map(m=>({id:m.id,nombre:m.nombre,activo:activo(m.id)}))};
+window.AuroModulos={version:'1.4.0',activo,activoClinica,permitido,aplicar,cargar,lista:()=>MODULOS.map(m=>({id:m.id,nombre:m.nombre,activo:activo(m.id),clinica:activoClinica(m.id)}))};
 function iniciar(){
   aplicar();
   /* VELOCIDAD: usa la configuración que la página ya carga; solo la pide si a los 10 s no llegó. */
