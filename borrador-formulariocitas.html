@@ -1993,24 +1993,32 @@ async function apiGet(accion, params){
     .auro-hoja .item{border-radius:14px;border-bottom-color:transparent;padding:13px 10px;overflow-wrap:anywhere}
     .auro-hoja .item.on{background:linear-gradient(180deg,#fff4f9,#fdeaf2)}
     /* Médico: tarjeta con iniciales y nombre completo */
-    .auro-med-card{display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;width:100%;text-align:left;padding:14px;border:1px solid var(--cp-linea);border-radius:20px;background:linear-gradient(180deg,#fff,#fff8fb);box-shadow:0 10px 20px -14px rgba(200,23,95,.5);font-family:inherit;cursor:pointer}
+    .auro-med-card{display:grid;grid-template-columns:48px 1fr auto;gap:14px;align-items:center;width:100%;text-align:left;padding:14px;border:1px solid var(--cp-linea);border-radius:20px;background:linear-gradient(180deg,#fff,#fff8fb);box-shadow:0 10px 20px -14px rgba(200,23,95,.5);font-family:inherit;cursor:pointer}
     .auro-med-card[disabled],.auro-med-card.fijo{cursor:default}
     .auro-med-card:hover:not(.fijo),.auro-med-card:focus-visible{border-color:var(--cp-rosa)}
-    .auro-med-av{width:56px;height:56px;border-radius:50%;background:linear-gradient(145deg,#a3134a,#e11d74);color:#fff;font-weight:800;font-size:18px;display:grid;place-items:center;box-shadow:0 0 0 3px #fff,0 0 0 4.5px var(--cp-linea)}
-    .auro-med-card .nm{display:block;font-size:16.5px;font-weight:800;line-height:1.22;color:var(--cp-tinta);overflow-wrap:break-word}
+    .auro-med-av{width:48px;height:48px;border-radius:50%;background:linear-gradient(145deg,#a3134a,#e11d74);color:#fff;font-weight:700;font-size:16px;display:grid;place-items:center;box-shadow:0 0 0 3px #fff,0 0 0 4.5px var(--cp-linea)}
+    .auro-med-card .nm{display:block;font-size:15px;font-weight:700;line-height:1.22;color:var(--cp-tinta);overflow-wrap:break-word}
     .auro-med-card .sp{display:inline-block;margin-top:7px;font-size:12px;font-weight:700;color:var(--cp-vino);background:var(--cp-suave);padding:4px 10px;border-radius:99px;line-height:1.3}
-    .auro-med-card .cb{width:34px;height:34px;border-radius:50%;background:var(--cp-suave);display:grid;place-items:center;color:var(--cp-rosa)}
+    .auro-med-card .cb{width:30px;height:30px;border-radius:50%;background:var(--cp-suave);display:grid;place-items:center;color:var(--cp-rosa)}
     .auro-med-card.vacio .nm{color:var(--cp-mute);font-weight:700}
-    .auro-hoja .item.med{display:grid;grid-template-columns:48px minmax(0,1fr) 26px;gap:12px;align-items:center;padding:12px 14px 12px 12px}
+    .auro-hoja .item.med{display:grid;grid-template-columns:40px minmax(0,1fr) 22px;gap:12px;align-items:center;padding:10px 12px;min-height:0}
     .auro-hoja .item.med>span:nth-child(2){min-width:0;padding-right:6px;overflow-wrap:break-word}
     .auro-hoja .item.med .rd{justify-self:end;flex:none}
-    .auro-hoja .item.med .av{width:48px;height:48px;border-radius:50%;background:linear-gradient(145deg,#a3134a,#e11d74);color:#fff;font-weight:800;font-size:15px;display:grid;place-items:center}
-    .auro-hoja .item.med .nm{display:block;font-size:15.5px;font-weight:800;line-height:1.22;color:var(--cp-tinta)}
-    .auro-hoja .item.med .sp{display:block;font-size:12.5px;color:var(--cp-mute);margin-top:3px;line-height:1.3;font-weight:500}
-    .auro-hoja .item.med .rd{width:24px;height:24px;border-radius:50%;border:2px solid #cdbfc8;display:grid;place-items:center;color:#fff}
+    .auro-hoja .item.med .av{width:40px;height:40px;border-radius:50%;background:linear-gradient(145deg,#a3134a,#e11d74);color:#fff;font-weight:700;font-size:13px;letter-spacing:.2px;display:grid;place-items:center}
+    .auro-hoja .item.med .nm{display:block;font-size:14px;font-weight:600;line-height:1.28;color:var(--cp-tinta)}
+    .auro-hoja .item.med .sp{display:block;font-size:11.5px;color:var(--cp-mute);margin-top:2px;line-height:1.3;font-weight:500}
+    .auro-hoja .item.med .rd{width:20px;height:20px;border-radius:50%;border:1.5px solid #d9ccd4;display:grid;place-items:center;color:#fff}
     .auro-hoja .item.med.on .rd{border:0;background:linear-gradient(145deg,#a3134a,#e11d74)}
     .auro-hoja .item.med.on .nm{color:var(--cp-vino)}
-    .auro-hoja .item.med .rd i{color:#fff;font-size:14px;line-height:1}
+    .auro-hoja .item.med .rd i{color:#fff;font-size:12px;line-height:1}
+    .auro-hoja .item.med.on .nm{font-weight:700}
+    .auro-hoja .lista{max-height:min(56vh,440px);overscroll-behavior:contain}
+    .auro-buscar{display:flex;align-items:center;gap:8px;margin:10px 0 4px;padding:0 14px;height:44px;border:1.5px solid var(--cp-linea);border-radius:14px;background:#fffafc}
+    .auro-buscar[hidden]{display:none}
+    .auro-buscar i{color:var(--cp-mute);font-size:14px}
+    .auro-buscar input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--cp-tinta)}
+    .auro-buscar:focus-within{border-color:var(--cp-rosa)}
+    .auro-med-vacio{padding:18px 8px;text-align:center;color:var(--cp-mute);font-size:13.5px}
     .auro-med-activo #medicoEspecialidadBox{display:none!important}
     /* Las ventanas de elegir (médico/servicio) nunca se tapan: mientras están abiertas se oculta el aviso flotante de «versión nueva» */
     body.auro-sin-scroll #auroVerNueva{display:none!important}
@@ -2109,6 +2117,7 @@ async function apiGet(accion, params){
           '<div class="auro-hoja" role="dialog" aria-modal="true" aria-labelledby="auroMedTitulo">' +
             '<div class="asa"></div>' +
             '<div class="cab"><h4 id="auroMedTitulo">Elija el médico</h4><button type="button" class="cerrar" data-cerrar="1" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></div>' +
+            '<div class="auro-buscar" id="auroMedBuscar" hidden><i class="bi bi-search"></i><input type="search" id="auroMedQ" placeholder="Buscar médico o especialidad" autocomplete="off" aria-label="Buscar médico"></div>' +
             '<div class="lista" id="auroMedLista" style="margin-top:8px"></div>' +
           '</div>';
         document.body.appendChild(raiz);
@@ -2118,11 +2127,27 @@ async function apiGet(accion, params){
           if(b) elegir(b.getAttribute('data-v'));
         });
         document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape' && raiz.classList.contains('auro-hoja-abierta')) cerrar(); });
+        raiz.querySelector('#auroMedQ').addEventListener('input', filtrar);
         return raiz;
+      }
+      function norm(t){ return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+      function filtrar(){
+        var q = norm((document.getElementById('auroMedQ') || {}).value).trim(), cont = document.getElementById('auroMedLista'), n = 0;
+        if(!cont) return;
+        Array.prototype.forEach.call(cont.querySelectorAll('.item.med'), function(b){
+          var ok = !q || norm(b.textContent).indexOf(q) > -1;
+          b.style.display = ok ? '' : 'none';
+          if(ok) n++;
+        });
+        var v = cont.querySelector('.auro-med-vacio');
+        if(!n && !v){ v = document.createElement('div'); v.className = 'auro-med-vacio'; v.textContent = 'No hay médicos con ese nombre.'; cont.appendChild(v); }
+        if(v && n) v.remove();
       }
       function lista(){
         var cont = document.getElementById('auroMedLista');
         if(!cont) return;
+        var bus = document.getElementById('auroMedBuscar'), qi = document.getElementById('auroMedQ');
+        if(bus){ bus.hidden = opciones().length < 6; if(qi) qi.value = ''; }
         cont.innerHTML = opciones().map(function(o){
           var on = o.value === sel.value, e = esp(o.value);
           return '<button type="button" class="item med' + (on ? ' on' : '') + '" data-v="' + esc(o.value) + '">' +
