@@ -2010,13 +2010,14 @@ async function apiGet(accion, params){
     #auroMedHoja .item{width:100%;border:0;background:none;text-align:left;font-family:inherit;cursor:pointer;border-radius:12px;color:inherit}
     #auroMedHoja .item:hover{background:#fff7fb}
     #auroMedHoja .item.med.on{background:linear-gradient(180deg,#fff4f9,#fdeaf2)}
-    #auroMedHoja .item.med{display:grid;grid-template-columns:40px minmax(0,1fr) 22px;gap:12px;align-items:center;padding:10px 12px;min-height:0}
+    #auroMedHoja .item.med{display:grid;grid-template-columns:minmax(0,1fr) 20px;gap:10px;align-items:center;padding:10px 12px;min-height:0}
+    #auroMedHoja .item.med .av{display:none!important}
     #auroMedHoja .item.med>span:nth-child(2){min-width:0;padding-right:6px;overflow-wrap:break-word}
     #auroMedHoja .item.med .rd{justify-self:end;flex:none}
     #auroMedHoja .item.med .av{width:40px;height:40px;border-radius:50%;background:linear-gradient(145deg,#a3134a,#e11d74);color:#fff;font-weight:700;font-size:13px;letter-spacing:.2px;display:grid;place-items:center}
     #auroMedHoja .item.med .nm{display:block;font-size:14px;font-weight:600;line-height:1.28;color:var(--cp-tinta)}
     #auroMedHoja .item.med .sp{display:block;font-size:11.5px;color:var(--cp-mute);margin-top:2px;line-height:1.3;font-weight:500}
-    #auroMedHoja .item.med .rd{width:20px;height:20px;border-radius:50%;border:1.5px solid #d9ccd4;display:grid;place-items:center;color:#fff}
+    #auroMedHoja .item.med .rd{width:18px;height:18px;border-radius:50%;border:1.5px solid #d9ccd4;display:grid;place-items:center;color:#fff}
     #auroMedHoja .item.med.on .rd{border:0;background:linear-gradient(145deg,#a3134a,#e11d74)}
     #auroMedHoja .item.med.on .nm{color:var(--cp-vino)}
     #selectedSummary{font-size:13.5px;line-height:1.55;font-weight:400}
@@ -2026,7 +2027,7 @@ async function apiGet(accion, params){
     #auroMedHoja .item.med.on .nm{font-weight:700}
         #auroMedHoja{display:none;margin-top:8px;border:1px solid var(--cp-linea);border-radius:16px;background:#fff;box-shadow:0 18px 34px -18px rgba(125,31,76,.5);padding:6px}
     #auroMedHoja.auro-hoja-abierta{display:block}
-    #auroMedHoja .lista{max-height:min(46vh,330px);overflow:auto;overscroll-behavior:contain}
+    #auroMedHoja .lista{max-height:min(52vh,380px);overflow:auto;overscroll-behavior:contain}
     #auroMedHoja .auro-buscar{margin:4px 4px 6px;height:40px}
     .auro-med-card .cb i{transition:transform .2s}
     .auro-med-card[aria-expanded=true] .cb i{transform:rotate(90deg)}
