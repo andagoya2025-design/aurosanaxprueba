@@ -2035,7 +2035,7 @@ async function apiGet(accion, params){
     .auro-buscar{display:flex;align-items:center;gap:8px;margin:10px 0 4px;padding:0 14px;height:44px;border:1.5px solid var(--cp-linea);border-radius:14px;background:#fffafc}
     .auro-buscar[hidden]{display:none}
     .auro-buscar i{color:var(--cp-mute);font-size:14px}
-    .auro-buscar input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--cp-tinta)}
+    .auro-buscar input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--cp-tinta);-webkit-appearance:none;appearance:none;border-radius:0}
     .auro-buscar:focus-within{border-color:var(--cp-rosa)}
     .auro-med-vacio{padding:18px 8px;text-align:center;color:var(--cp-mute);font-size:13.5px}
     .auro-med-activo #medicoEspecialidadBox{display:none!important}
@@ -2176,6 +2176,7 @@ async function apiGet(accion, params){
         var c = caja.querySelector('.auro-med-card'); if(c) c.setAttribute('aria-expanded', 'true');
         var lc = document.getElementById('auroMedLista'), on = lc && lc.querySelector('.item.med.on');
         if(lc && on) lc.scrollTop = Math.max(0, on.offsetTop - lc.offsetTop - (lc.clientHeight - on.offsetHeight) / 2);
+        setTimeout(function(){ try{ caja.scrollIntoView({behavior:'smooth', block:'start'}); }catch(e){} }, 60);
       }
       function cerrar(){
         var raiz = document.getElementById('auroMedHoja');
