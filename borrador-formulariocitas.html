@@ -2010,6 +2010,9 @@ async function apiGet(accion, params){
     .auro-hoja .item.med.on .nm{color:var(--cp-vino)}
     .auro-hoja .item.med .rd i{color:#fff;font-size:14px;line-height:1}
     .auro-med-activo #medicoEspecialidadBox{display:none!important}
+    /* Las ventanas de elegir (médico/servicio) nunca se tapan: mientras están abiertas se oculta el aviso flotante de «versión nueva» */
+    body.auro-sin-scroll #auroVerNueva{display:none!important}
+    .auro-hoja .lista{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
     /* Privacidad: la casilla y el texto, sin cambiar ni una palabra */
     .privacy-box{border-radius:20px;padding:14px 16px;border:1px solid var(--cp-linea);background:linear-gradient(180deg,#fff,#fff8fb)}
     .privacy-check{gap:12px;font-size:14px;line-height:1.5}
