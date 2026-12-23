@@ -1,5 +1,6 @@
 /* AUROSANAX · Plan · botón «Descargar receta» (borrador). Adaptado de IASYN 2 (plan_firma_premium.js).
    Capa aparte: NO toca plan.js, recetas.js, la firma, el motor ni la receta impresa.
+   Nombre del archivo como en IASYN 2 (2.35.1): «Receta · Nombre · cédula.pdf».
    Solo LEE el estado del botón oficial de firma y llama a la función que ya existe en Recetas
    (auroRecetaDescargarPdfFirmadoPersistente): baja el mismo PDF firmado archivado.
    El botón aparece solo si la receta de la atención activa está FIRMADA y es del paciente activo.
@@ -49,7 +50,7 @@
       var d = r.documento && typeof r.documento === 'object' ? r.documento : r;
       var idRec = String(d.id_receta || '').trim();
       if(!idRec || String(d.id_atencion || '').trim() !== idAt) return null;
-      return { id: idRec, clave: idPac + '|' + idAt + '|' + idRec, firma: f };
+      return { id: idRec, idAt: idAt, clave: idPac + '|' + idAt + '|' + idRec, firma: f };
     }catch(_e){ return null; }
   }
 
@@ -71,16 +72,64 @@
     b.innerHTML = '<i class="bi ' + t[0] + '"></i> <span>' + t[1] + '</span>';
   }
 
+  /* Nombre del archivo como en IASYN 2 (2.35.1): «Receta · Nombre Apellido · cédula.pdf».
+     Si no hay paciente legible, se usa el nombre que ya trae el servidor. */
+  function nombreArchivo(){
+    try{
+      var p = typeof window.getPacienteActivo === 'function' ? window.getPacienteActivo() : null;
+      if(!p) return '';
+      var limpio = function(x){ return String(x == null ? '' : x).replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim(); };
+      var nom = limpio(p.nombre || ((p.nombres || '') + ' ' + (p.apellidos || ''))).toLowerCase()
+        .replace(/(^|\s)([a-záéíóúñü])/g, function(m, e, l){ return e + l.toUpperCase(); });
+      if(!nom) return '';
+      var ced = limpio(p.cedula || p.numero_documento || '');
+      return ['Receta', nom].concat(ced ? [ced] : []).join(' \u00b7 ') + '.pdf';
+    }catch(_e){ return ''; }
+  }
+
+  /* Baja los MISMOS bytes del PDF firmado archivado (misma lectura que «Ver receta firmada»), con nombre propio. */
+  async function bajarConNombre(c, nombre){
+    var motor = window.auroFirmaElectronica;
+    var r = await motor.obtenerPdfFirmadoPersistente({ tipo_documento: 'RECETA', id_atencion: c.idAt, id_receta: c.id });
+    var b64 = String(r && (r.pdf_firmado_base64 || r.archivo_base64) || '').replace(/^data:[^;]+;base64,/, '');
+    if(!b64) throw new Error('El servidor no devolvió el PDF firmado.');
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = nombre; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+    return r;
+  }
+
+  /* Aviso visible (en celular no hay cursor): solo informa, no toca nada. */
+  function aviso(texto, ok){
+    var d = document.getElementById('auroPlanDescargaRecetaAviso');
+    if(!d){ d = document.createElement('div'); d.id = 'auroPlanDescargaRecetaAviso'; d.setAttribute('role', 'status'); document.body.appendChild(d); }
+    d.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;width:max-content;max-width:min(92vw,520px);' +
+      'padding:12px 18px;border-radius:12px;font:600 14px/1.35 Inter,Arial,sans-serif;color:#fff;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);' +
+      'background:' + (ok ? '#15803d' : '#b42318');
+    d.textContent = texto;
+    clearTimeout(d.__t); d.__t = setTimeout(function(){ d.remove(); }, 7000);
+  }
+
   async function descargar(){
     var c = contexto();
-    if(!c || fase === 'yendo' || typeof window.auroRecetaDescargarPdfFirmadoPersistente !== 'function') return;
+    if(!c || fase === 'yendo') return;
+    var nombre = nombreArchivo();
+    var motor = window.auroFirmaElectronica;
+    var conNombre = !!nombre && !!motor && typeof motor.obtenerPdfFirmadoPersistente === 'function';
+    if(!conNombre && typeof window.auroRecetaDescargarPdfFirmadoPersistente !== 'function') return;
     var clave = c.clave;
     fase = 'yendo'; claveFase = clave; revisar();
     var r = null;
-    try{ r = await window.auroRecetaDescargarPdfFirmadoPersistente(c.id); }catch(_e){ r = null; }
+    try{ r = conNombre ? await bajarConNombre(c, nombre) : await window.auroRecetaDescargarPdfFirmadoPersistente(c.id); }catch(_e){ r = null; }
     var ahora = contexto();
     if(!ahora || ahora.clave !== clave){ fase = ''; claveFase = ''; revisar(); return; }
     fase = r ? 'ok' : 'mal'; revisar();
+    aviso(r ? '✓ Receta firmada descargada. Para conservar la firma, guarde siempre con «Descargar»: «Guardar como PDF» desde Imprimir no la conserva.'
+            : '⚠ No se pudo descargar la receta firmada. Intente otra vez.', !!r);
     clearTimeout(timerFase);
     timerFase = setTimeout(function(){ if(fase !== 'yendo'){ fase = ''; revisar(); } }, 4000);
   }
@@ -102,7 +151,7 @@
       b.type = 'button';
       b.id = MIO;
       b.className = c.firma.className;
-      b.title = 'Descargar el PDF firmado de esta receta';
+      b.title = 'Descargar el PDF firmado. Para conservar la firma, guarde siempre con «Descargar»: «Guardar como PDF» desde Imprimir no la conserva.';
       b.addEventListener('click', descargar);
     }
     if(b.parentNode !== bar || b.previousElementSibling !== c.firma){
