@@ -3213,7 +3213,7 @@
   /* Fase 9d (solo borrador): en «Ginecológicos», citologías, colposcopias y biopsias salen en 3 grupos,
      ordenadas por fecha, con columnas Fecha | Resultado. El texto de la doctora NO se cambia.
      Freno: localStorage auro_sin_informe_gin9 = '1' (o auro_sin_informe_premium9 = '1') vuelve a la lista de antes. */
-  /* Fase 9d: el formato nuevo de estudios ginecológicos solo se usa al armar el INFORME DE LA CONSULTA (no el histórico ni otras vistas). */
+  /* Fase 9d: el formato nuevo de estudios ginecológicos solo se usa al armar la hoja impresa del informe de la consulta y del histórico (Fase 9g), no en la pantalla. */
   let ip3Gin9Activo = false;
   function ip3AntConsulta9(fn){ ip3Gin9Activo = true; try{ return fn(); } finally { ip3Gin9Activo = false; } }
   function ip3FrenoGin9(){ try{ return localStorage.getItem('auro_sin_informe_gin9') === '1' || localStorage.getItem('auro_sin_informe_premium9') === '1'; }catch(_e){ return false; } }
@@ -3556,15 +3556,18 @@
     }
     const fechas = lista.map(d=>fechaISO(d?.atencion?.fecha_atencion || d?.atencion?.fecha_consulta || d?.atencion?.fecha)).filter(Boolean).sort();
     const periodo = fechas.length ? (fechas.length===1 ? fechaVista(fechas[0]) : `${fechaVista(fechas[0])} – ${fechaVista(fechas[fechas.length-1])}`) : '';
-    const cons = lista.map((d,i)=>{ const h = ip3Atencion(d,i+1,modelo.medicos,op); op.primera = false; return h; });
+    /* Fase 9g: cada consulta lleva su número y fecha para decir «Consulta N · continuación» si pasa a otra hoja. */
+    const cons = lista.map((d,i)=>{ const h = ip3Atencion(d,i+1,modelo.medicos,op), at = d.atencion || {}; op.primera = false;
+      const rot = ['Consulta ' + txt(at.numero_consulta || at.consulta || (i+1)), fechaVista(at.fecha_atencion || at.fecha_consulta || at.fecha), 'continuación'].filter(valorClinico).join(' · ');
+      return h.replace(/^<div class="cons/, `<div data-sigue="${esc(rot)}" class="cons`); });
     const conDatos = cons.filter(h=>!/class="vacia"/.test(h)).length;
     const codigo = codigoInforme(modelo,conDatos) || ip3Codigo('HIS',[p.id_paciente,p.id_historia,lista.map(d=>txt(d?.atencion?.id_atencion)).join(','),conDatos,ahoraGuayaquil().slice(0,10)].join('|'));
     const profesionales = medicos.map(x=>`${x.m.nombre} (${x.n})`).join(' · ');
     const cuerpo = `<div class="ip3-h1">INFORME CLÍNICO HISTÓRICO</div><div class="ip3-sub">Resumen longitudinal del expediente clínico · todas las atenciones en orden${op.modo==='resumido'?' · versión resumida':''}</div>` +
       `<div class="ip3-pac r1" style="grid-template-columns:2.1fr 1fr 1fr 1.7fr"><div><span>Paciente</span><b>${esc(p.nombre)}</b></div><div><span>Documento</span>${esc(p.documento)}</div><div><span>Nacimiento</span>${esc(pacienteNac)}</div><div><span>Historia clínica</span>${esc(p.id_historia)}</div></div>` +
       `<div class="ip3-pac r2" style="grid-template-columns:1.6fr 1fr 2.2fr"><div><span>Periodo documentado</span>${esc(periodo)}</div><div><span>Atenciones</span>${lista.length}${conDatos!==lista.length?` (${conDatos} con datos clínicos)`:''}</div><div><span>Profesionales</span>${esc(profesionales)}</div></div>` +
-      `<div class="sec"><h3>Antecedentes</h3>${renderAntecedentes(modelo.historia) || ''}</div>` +
-      `<div class="sec"><h3>Curso clínico · atenciones en orden</h3></div>` + cons.join('') +
+      `<div class="sec"><h3>Antecedentes</h3>${ip3AntConsulta9(()=>renderAntecedentes(modelo.historia)) || ''}</div>` +
+      `<div class="sec"><h3>Curso clínico · atenciones en orden</h3>${cons.join('')}</div>` +
       [renderRegistrosSinAtencion(modelo.globales), renderEvolutivos(modelo.globales)].filter(Boolean).map(h=>`<div class="sec ip3-otros">${h}</div>`).join('');
     const antes = ip3NotaBorradores(op.borr) + '<div class="note">Nota documental: resumen generado a partir de los registros guardados en el expediente electrónico al momento de la emisión. No sustituye los registros originales de la historia clínica.</div>';
     return {anexos:op.anexos, o:{

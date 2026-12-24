@@ -69,6 +69,8 @@
          quedaba vacía. Esa continuación (fila sin etiqueta) usa todo el ancho y lleva una marca pequeña «continuación». Solo estilo. */
       '.ip3-antr:not(:has(>.ip3-antt)){display:block;padding-top:1.3mm}' +
       '.ip3-antr:not(:has(>.ip3-antt))::before{content:"continuación";display:block;font-size:6.6pt;letter-spacing:.55pt;text-transform:uppercase;color:#98a2b3;margin:0 0 .5mm .5mm}' +
+      /* Fase 9g: en el histórico, la consulta que sigue en otra hoja dice cuál es */
+      '.cons.sigue[data-sigue]::before{content:attr(data-sigue);display:block;font-size:8pt;font-weight:700;letter-spacing:.2pt;color:var(--c);padding:0 0 1mm;margin:0 0 2mm;border-bottom:.5pt solid #e4d6de}' +
       /* Fase 9d: estudios ginecológicos (citologías, colposcopias, biopsias) en grupos con columnas Fecha | Resultado */
       '.ip3-antv>div.ip3-eg{padding:0}' +
       '.ip3-eh{font-size:7.6pt;font-weight:700;letter-spacing:.8pt;text-transform:uppercase;color:var(--c);margin:1.8mm 0 .5mm;padding-bottom:.5mm;border-bottom:.5pt solid #e4d6de}' +
