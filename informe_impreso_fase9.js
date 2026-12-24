@@ -65,6 +65,10 @@
       '.ip3-antv>div{font-size:9.5pt;line-height:1.46;padding:.4mm 0}' +
       '.ip3-antv>div.larga{padding:.55mm 0}.ip3-antv>div.larga span{margin-top:.1mm;padding-left:2.6mm;line-height:1.42;color:#475467;border-left:.8pt solid #e4d6de}' +
       '.ip3-antv b{font-weight:700;color:#111827}.ip3-antv b+span::before{color:#b4bcc8}' +
+      /* hojas de continuación: cuando un grupo largo se corta entre hojas, la etiqueta se queda en la hoja anterior; ahí la columna izquierda
+         quedaba vacía. Esa continuación (fila sin etiqueta) usa todo el ancho y lleva una marca pequeña «continuación». Solo estilo. */
+      '.ip3-antr:not(:has(>.ip3-antt)){display:block;padding-top:1.3mm}' +
+      '.ip3-antr:not(:has(>.ip3-antt))::before{content:"continuación";display:block;font-size:6.6pt;letter-spacing:.55pt;text-transform:uppercase;color:#98a2b3;margin:0 0 .5mm .5mm}' +
       '.ip3-antr.aih-ant-alert .ip3-antt{color:#b42318}.ip3-antr.aih-ant-alert .ip3-antv>div.larga span{border-left-color:#f3c7c0}' +
       /* consulta: banda de título */
       '.cons{margin-top:8mm}.cons.primera{margin-top:5mm}' +
