@@ -9462,12 +9462,14 @@ async function guardarHistoriaClinicaERP(){
     ===================================================== */
 
     const fechaGuardadoUX = auroHistoriaFechaHoraVisualAhora();
-    const atencionFinalUX = auroHistoriaAtencionResumen();
-    const moduloGuardadoUX = auroHistoriaModuloActivo();
+    /* AUROSANAX FASE 11: la fecha es de la consulta y pestaña donde se pulsó Guardar. */
+    const atencionFinalUX = atencionUX;
+    const moduloGuardadoUX = moduloGuardadoUXInicial;
+    const otraPacienteF11 = () => String(document.getElementById('hcPacienteSelect')?.value || '').trim() !== String(idPaciente).trim();
 
     /* La fecha se registra únicamente para la pestaña desde la que se guardó. */
     auroHistoriaGuardarActualizacionConsulta(atencionFinalUX, fechaGuardadoUX, moduloGuardadoUX);
-    auroHistoriaRegistrarActualizacionVisual(fechaGuardadoUX, moduloGuardadoUX);
+    if(!otraPacienteF11()) auroHistoriaRegistrarActualizacionVisual(fechaGuardadoUX, moduloGuardadoUX);
 
     auroHistoriaMostrarEstado(
       auroHistoriaNombreModulo(moduloGuardadoUX) +
@@ -9477,6 +9479,14 @@ async function guardarHistoriaClinicaERP(){
     );
 
     await cargarHistoriasClinicasDesdeSheets();
+
+    /* AUROSANAX FASE 11: ya se guardó; si se ve otra paciente, no se toca su historia. */
+    if(otraPacienteF11()){
+      if(!esEdicion) console.warn('AUROSANAX HISTORIA: historia nueva guardada; se vinculará al reabrir a la paciente.');
+      actualizarDashboard();
+      auroHistoriaGuardadoUXExitoso = true;
+      return;
+    }
 
     /*
       AUROSANAX FASE 1 - ID DE HISTORIA INMEDIATO
@@ -12109,7 +12119,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
   return false;
 }
 </script>
-  <script src="antecedentes.js?v=20261201_f3c"></script>
+  <script src="antecedentes_fase11.js?v=20261224_f11"></script> <!-- AUROSANAX Fase 11. Para deshacer: volver a antecedentes.js?v=20261201_f3c -->
   <!-- AUROSANAX - Módulo Anamnesis inteligente -->
   <script src="anamnesis.js?v=1.14.14"></script>
 
@@ -12130,7 +12140,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
   <script src="consentimientos.js?v=20261201_f2"></script>
   <!-- AUROSANAX - Motor frontend único de firma electrónica -->
 <script src="firma_electronica.js?v=20261201_motor48762"></script>
-<script src="recetas.js?v=1.14.10"></script>
+<script src="recetas_fase11.js?v=20261224_f11"></script> <!-- AUROSANAX Fase 11. Para deshacer: volver a recetas.js?v=1.14.10 -->
 
 <script>
 /* =====================================================
@@ -13022,7 +13032,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 })();
 </script>
 
-<script src="pacientes.js?v=1.13.0"></script>
+<script src="pacientes_fase12.js?v=20261224_f12"></script> <!-- AUROSANAX Fase 12. Para deshacer: volver a pacientes.js?v=1.13.0 -->
 <!-- AUROSANAX - Módulo Agenda Médica -->
 <script src="agenda.js?v=20261201_f2"></script>
 <!-- AUROSANAX — Motor visual de guía contextual · no clínico / no persistente -->
@@ -13059,7 +13069,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 <script src="catalogo_medicamentos.js?v=20260918_sync1"></script>
 
 <!-- AUROSANAX - Módulo Plan clínico Fase 1 -->
-<script src="plan.js?v=1.14.9"></script>
+<script src="plan_fase11.js?v=20261224_f11"></script> <!-- AUROSANAX Fase 11. Para deshacer: volver a plan.js?v=1.14.9 -->
 <script src="ordenes_medicas.js?v=1.14.10"></script>
 
 <!-- AUROSANAX - Módulo Atenciones -->
@@ -13734,12 +13744,12 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 <script src="estetica.js?v=20261201_nv_rc2_4"></script>
 
 <!-- AUROSANAX - Recomendaciones clínicas por atención -->
-<script src="recomendaciones.js?v=1.14.10"></script>
+<script src="recomendaciones_fase12.js?v=20261224_f12"></script> <!-- AUROSANAX Fase 12. Para deshacer: volver a recomendaciones.js?v=1.14.10 -->
 <!-- AUROSANAX - Certificados médicos por atención -->
-<script src="certificado.js?v=1.14.13"></script>
+<script src="certificado_fase12.js?v=20261224_f12"></script> <!-- AUROSANAX Fase 12. Para deshacer: volver a certificado.js?v=1.14.13 -->
 <!-- AUROSANAX - Documentos clínicos por atención
      Fallback seguro: si este JS no carga, el panel antiguo de #hc_docs permanece visible. -->
-<script src="documentos.js?v=20261201_f2"></script>
+<script src="documentos_fase11.js?v=20261224_f11"></script> <!-- AUROSANAX Fase 11. Para deshacer: volver a documentos.js?v=20261201_f2 -->
 <script src="resultados_firma.js?v=20261027_integracion1"></script> <!-- AUROSANAX: adaptador de firmados, después de documentos.js -->
 <script src="resultados.js?v=20261202_d1"></script> <!-- AUROSANAX: CONEXIÓN AISLADA resultados.js -->
 <!-- AUROSANAX INFORME HISTÓRICO V1 · MÓDULO AISLADO SOLO LECTURA -->
@@ -14156,7 +14166,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 <script src="receta_premium.js?v=1.14.5"></script> <!-- AUROSANAX 1.14.5: receta legal y premium (aviso receta especial, diagnósticos visibles, parte del paciente). Solo vista. Para deshacer: quitar esta línea. -->
 <script src="reemision_motivo.js?v=1.14.12"></script> <!-- AUROSANAX 1.14.6: pide el motivo al reemitir certificado o recomendación de otro día. Para deshacer: quitar esta línea. -->
 <script src="boton_progreso.js?v=1.14.14"></script> <!-- AUROSANAX 1.14.9: el botón Guardar/Actualizar muestra una barrita y «Guardando %» hasta «✓ Guardado». Solo visual. Para deshacer: quitar esta línea. -->
-<script src="consentimientos_historia.js?v=1.24.0"></script> <!-- PRUEBA 1.15.0: pestaña «Consentimientos» en la Historia. Solo en esta copia de prueba (borrador-erp.html); la principal (index.html) no la carga. -->
+<script src="consentimientos_historia_fase12.js?v=20261224_f12"></script> <!-- AUROSANAX Fase 12. Para deshacer: volver a consentimientos_historia.js?v=1.24.0 --> <!-- PRUEBA 1.15.0: pestaña «Consentimientos» en la Historia. Solo en esta copia de prueba (borrador-erp.html); la principal (index.html) no la carga. -->
 <script src="auro_premium.js?v=1.1.0"></script> <!-- PRUEBA: aspecto premium (Pediatría, avisos). Freno: localStorage auro_premium_off=1 -->
 <script src="auro_cambio_limpio.js?v=1.0.0"></script> <!-- AUROSANAX Fase 1 (borrador): al cambiar de paciente no se arrastran datos del anterior. Freno: localStorage auro_sin_cambio_limpio=1. Para deshacer: quitar esta línea. -->
 <script src="auro_aviso_cambio.js?v=1.0.0"></script> <!-- AUROSANAX Fase 1 (borrador): avisa si hay texto sin guardar antes de cambiar de paciente. Freno: auro_sin_aviso_cambio=1. Para deshacer: quitar esta línea. -->
