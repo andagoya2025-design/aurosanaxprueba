@@ -72,7 +72,7 @@
       /* Fase 9d: estudios ginecológicos (citologías, colposcopias, biopsias) en grupos con columnas Fecha | Resultado */
       '.ip3-antv>div.ip3-eg{padding:0}' +
       '.ip3-eh{font-size:7.6pt;font-weight:700;letter-spacing:.8pt;text-transform:uppercase;color:var(--c);margin:1.8mm 0 .5mm;padding-bottom:.5mm;border-bottom:.5pt solid #e4d6de}' +
-      '.ip3-er,.ip3-antv>div.ip3-er{display:grid;grid-template-columns:31mm 1fr;gap:2.5mm;padding:.7mm 0;border-bottom:.4pt dotted #e4e7ec;font-size:9.2pt;line-height:1.4}' +
+      '.ip3-er,.ip3-antv>div.ip3-er{display:grid;grid-template-columns:42mm 1fr;gap:2mm;padding:.7mm 0;border-bottom:.4pt dotted #e4e7ec;font-size:9.2pt;line-height:1.4}' +
       '.ip3-ef{font-weight:700;color:#111827;white-space:nowrap}.ip3-ef i{display:inline;margin-left:1.6mm;font-style:normal;font-weight:400;font-size:6.8pt;letter-spacing:.3pt;color:#98a2b3}' +
       '.ip3-eres{color:#344054;overflow-wrap:anywhere}' +
       '.ip3-antr.aih-ant-alert .ip3-antt{color:#b42318}.ip3-antr.aih-ant-alert .ip3-antv>div.larga span{border-left-color:#f3c7c0}' +

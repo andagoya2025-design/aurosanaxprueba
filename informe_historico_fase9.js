@@ -3230,17 +3230,16 @@
     const resto = [];
     items.forEach((x, i)=>{
       const det = txt(x.detalle), g = valorClinico(det) ? GR.find(y=>y.r.test(norm(x.titulo))) : null;
-      if(!g || !/^\s*(Fecha|Resultado)\s*:/i.test(det)){ resto.push(x); return; }
-      const fm = det.match(/^\s*Fecha:\s*(.*?)\s*(?:[·|]\s*|(?=Resultado:)|$)/i);
-      const fecha = fm ? txt(fm[1]) : '';
-      const res = txt(det.replace(/^\s*Fecha:\s*.*?\s*(?:[·|]\s*|(?=Resultado:)|$)/i,'').replace(/^\s*Resultado:\s*/i,''));
-      const n = (txt(x.titulo).match(/\s(\d+)\s*$/) || [])[1] || '';
+      /* «detalle · Fecha: … · Resultado: …»: cualquiera puede faltar; nada se descarta */
+      const m = g ? det.match(/^(?:((?!Fecha:|Resultado:)[\s\S]*?)\s*·\s*)?(?:Fecha:\s*([^·]*?)\s*(?:·\s*|$))?(?:Resultado:\s*([\s\S]*))?$/i) : null;
+      if(!m || (!txt(m[2]) && !txt(m[3]))){ resto.push(x); return; }
+      const fecha = txt(m[2]), res = [txt(m[1]), txt(m[3])].filter(Boolean).join(' · '), n = txt(x.titulo);
       g.f.push({fecha, res, n, k:ip3ClaveFecha(fecha), i});
     });
     if(!GR.some(g=>g.f.length)) return ip3AntecedenteHTMLBase(titulo, items, clase);
     const bloques = GR.filter(g=>g.f.length).map(g=>{
       g.f.sort((a,b)=>a.k - b.k || a.i - b.i);
-      const filas = g.f.map(e=>`<div class="ip3-er"><div class="ip3-ef">${esc(e.fecha || '—')}${e.n ? `<i>N.º ${esc(e.n)}</i>` : ''}</div><div class="ip3-eres">${esc(e.res || '—')}</div></div>`);
+      const filas = g.f.map(e=>`<div class="ip3-er"><div class="ip3-ef">${esc(e.fecha || '—')}${e.n ? `<i>${esc(e.n)}</i>` : ''}</div><div class="ip3-eres">${esc(e.res || '—')}</div></div>`);
       return `<div class="ip3-eg"><div class="ip3-eh">${esc(g.t)}</div>${filas[0]}</div>` + filas.slice(1).join('');
     }).join('');
     const base = ip3AntecedenteHTMLBase(titulo, resto, clase), fin = base.lastIndexOf('</div></div>');
