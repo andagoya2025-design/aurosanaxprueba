@@ -22,7 +22,7 @@
 'use strict';
 const MODULO='AUROSANAX_PEDIATRIA_V1';
 const VERSION='20261208_pediatria_v1_5_0';
-let registroActual=null,cargando=false,guardando=false,ultimoIdAtencion='',contextoSeleccionado=null;
+let registroActual=null,cargando=false,guardando=false,ultimoIdAtencion='',contextoSeleccionado=null,lecturaDe='';/* Fase 8b: id_atencion cuya lectura del servidor SÍ se completó; sin esto no se guarda. */
 let fichaServidor={paciente:null,historia:null},cambiosUsuario=false,firmaBase='',firmaBaseNacimiento='',firmaBaseRepresentante='',historialPaciente=[],cargaSeq=0,cargaPendiente=false,errorBoton='';
 const $=id=>document.getElementById(id), txt=v=>String(v??'').trim();
 function esc(v){return txt(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;')}
@@ -482,6 +482,7 @@ async function guardar(){
   if(cA.id_atencion&&idP&&idP!==cA.id_atencion){notificar('Por seguridad no se guardó: lo que está en pantalla es de otra consulta. Se está cargando la consulta correcta; revise y guarde otra vez.','error');ultimoIdAtencion='';setTimeout(()=>cargar(true),60);return{success:false,bloqueado:true}}
   if(!cA.id_atencion||!cA.id_paciente){notificar('Seleccione paciente e inicie una atención antes de guardar.','error');return{success:false}}
   {const eA=edadDesde((cA.paciente||{}).fecha_nacimiento||$('hcNacimiento')?.value,cA.fecha_atencion);if(eA&&eA.anios>=18){notificar('Este paciente es adulto: Pediatría no aplica. No se guardó nada.','info');return{success:false,adulto:true}}}
+  if(lecturaDe!==cA.id_atencion){notificar('Por seguridad no se guardó: aún no se leyó Pediatría de esta consulta. Se está leyendo de nuevo; revise y guarde otra vez.','error');ultimoIdAtencion='';setTimeout(()=>cargar(true),60);return{success:false,bloqueado:true}}
   const fN=JSON.stringify(nacimiento()),fR=JSON.stringify(representante()),fP=firma();
   const cambiaNac=fN!==firmaBaseNacimiento,cambiaRep=fR!==firmaBaseRepresentante,cambiaPed=fP!==firmaBase;
   /* Fase 8: se guarda la FOTO de lo escrito al pulsar. Si se cambia de paciente mientras guarda, no se lee la pantalla del otro. */
@@ -510,7 +511,7 @@ async function guardar(){
   }finally{guardando=false;actualizarEstado()}
 }
 function limpiar(){
-  errorBoton='';try{chipVolver(false)}catch(_){}registroActual=null;zActual={};historialPaciente=[];fichaServidor={paciente:null,historia:null};
+  errorBoton='';lecturaDe='';try{chipVolver(false)}catch(_){}registroActual=null;zActual={};historialPaciente=[];fichaServidor={paciente:null,historia:null};
   const sec=$('pediatria');if(sec)sec.querySelectorAll('input,select,textarea').forEach(e=>{if(e.type==='checkbox')e.checked=false;else e.value=''});
   const tb=ctl('pedVacunasBody');if(tb)tb.innerHTML='';const cn=ctl('pedCarnet');if(cn)cn.innerHTML='';
   pintarZ({});pintarHitos(null,null);pintarAlertas();pintarGrafico();
@@ -569,12 +570,12 @@ async function cargar(forzar=false){
     const pestanaAbierta=$('hc_pediatria')?.classList.contains('active');
     if(e&&e.anios>=18){limpiar();ultimoIdAtencion=c.id_atencion;pintarContexto(c);return}
     limpiar();ultimoIdAtencion=c.id_atencion;pintarContexto(c);cargarFichas(c);pintarHitos(e?e.mesesCal:null,null);
-    let reg=null,hist=[],pacSrv=null,hcSrv=null,ok=false;
+    let reg=null,hist=[],pacSrv=null,hcSrv=null,ok=false,ok2=false;
     /* Una sola lectura con todo el paciente (ficha completa, historia y pediatría), filtrada en el servidor. */
     try{const j=await getJSON('iasynHistorialPaciente',{id_paciente:c.id_paciente});if(j&&j.success&&j.datos){ok=true;pacSrv=j.paciente||null;hist=Array.isArray(j.datos.pediatria)?j.datos.pediatria:[];
       hcSrv=(j.datos.historias_clinicas||[]).find(h=>c.id_historia?txt(h.id_historia)===c.id_historia:true)||null;reg=hist.find(r=>txt(r.id_atencion)===c.id_atencion)||null}}catch(err){console.warn(MODULO,err)}
     if(!ok){
-      try{const j=await getJSON('obtenerPediatriaAtencion',{id_atencion:c.id_atencion});reg=j&&j.data||null}catch(err){console.warn(MODULO,err)}
+      try{const j=await getJSON('obtenerPediatriaAtencion',{id_atencion:c.id_atencion});reg=j&&j.data||null;if(j&&j.success!==false)ok2=true}catch(err){console.warn(MODULO,err)}
       try{const j=await getJSON('listarPediatriaPaciente',{id_paciente:c.id_paciente});hist=Array.isArray(j)?j:(Array.isArray(j?.data)?j.data:[])}catch(err){console.warn(MODULO,err)}
       /* Respaldo 1.3.0: ficha del paciente desde la lista que la página YA cargó (sin leer toda la hoja). */
       try{let l=[];try{if(typeof patients!=='undefined'&&Array.isArray(patients))l=patients}catch(_){}if(!l.length&&Array.isArray(window.patients))l=window.patients;pacSrv=l.find(x=>txt(x.id_paciente||x.id)===c.id_paciente)||null}catch(err){console.warn(MODULO,err)}
@@ -586,6 +587,7 @@ async function cargar(forzar=false){
     if(pacSrv&&txt(pacSrv.id_paciente)===c.id_paciente){fichaServidor.paciente=pacSrv}
     if(hcSrv&&(!txt(hcSrv.id_paciente)||txt(hcSrv.id_paciente)===c.id_paciente)){fichaServidor.historia=hcSrv}
     cargarFichas(c);pintarContexto(c);
+    if(ok||ok2)lecturaDe=c.id_atencion;else notificar('No se pudo leer Pediatría de esta consulta. Revise la conexión; por seguridad no se podrá guardar hasta leerla.','error');
     if(reg){cargarRegistro(reg);notificar('Registro de Pediatría cargado.','info',true)}
     calcularCrecimiento(false);pintarDosis();
     firmaBase=firma();firmaBaseNacimiento=JSON.stringify(nacimiento());firmaBaseRepresentante=JSON.stringify(representante());cambiosUsuario=false;actualizarEstado()
