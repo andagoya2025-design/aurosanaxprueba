@@ -1,7 +1,7 @@
 /* ============================================================
    AUROSANAX CLINICAL ERP
    MÓDULO: PEDIATRÍA
-   Archivo: pediatria_borrador.js (copia de pediatria.js con el arreglo Fase 8: foto de lo escrito al guardar) · Versión 1.0.0 · 03/12/2026
+   Archivo: pediatria_fase8.js (copia de pediatria.js con el arreglo Fase 8: foto de lo escrito al guardar) · Versión 1.0.0 · 03/12/2026
    Mismo funcionamiento que Obstetricia:
    - Un registro por atención (pestaña «pediatria», SCRIB 92).
    - Candado: no guarda datos de otra consulta ni de otro paciente.
@@ -615,6 +615,8 @@ function pintarDosis(){
   base.textContent=[hayKg?`${nfmt(kg,2)} kg`:'Sin peso (regístrelo en Examen físico)',e?.texto||''].filter(Boolean).join(' · ');
   const d=(window.AURO_PED_DOSIS?.lista||[]).find(x=>x.id===getV('pedDosisMed'));if(!d){out.innerHTML='';return}
   const meses=e?e.mesesCal:null,h=[],esc=v=>String(v).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+  /* Fase 8c: las dosis por peso son de 2 meses a menores de 5 años; fuera de ese rango no se calculan. */
+  if(d.tipo!=='edad'&&(meses==null||meses<2||meses>=60)){out.innerHTML='<div><b>No se calcula para esta edad.</b> Estas dosis son para niños de 2 meses a menores de 5 años. Consulte otra referencia.</div>';return}
   const rango=(a,b,u)=>a===b?`${nmg(a)} ${u}`:`${nmg(a)} a ${nmg(b)} ${u}`;
   if(d.edadMinMeses&&meses!=null&&meses<d.edadMinMeses)h.push(`<b>No indicado:</b> el niño tiene menos de ${d.edadMinMeses} meses.`);
   else if(d.tipo==='fijo')h.push(esc(d.texto));
