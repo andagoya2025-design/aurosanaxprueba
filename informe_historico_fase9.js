@@ -3212,6 +3212,9 @@
   /* Fase 9d (solo borrador): en «Ginecológicos», citologías, colposcopias y biopsias salen en 3 grupos,
      ordenadas por fecha, con columnas Fecha | Resultado. El texto de la doctora NO se cambia.
      Freno: localStorage auro_sin_informe_gin9 = '1' (o auro_sin_informe_premium9 = '1') vuelve a la lista de antes. */
+  /* Fase 9d: el formato nuevo de estudios ginecológicos solo se usa al armar el INFORME DE LA CONSULTA (no el histórico ni otras vistas). */
+  let ip3Gin9Activo = false;
+  function ip3AntConsulta9(fn){ ip3Gin9Activo = true; try{ return fn(); } finally { ip3Gin9Activo = false; } }
   function ip3FrenoGin9(){ try{ return localStorage.getItem('auro_sin_informe_gin9') === '1' || localStorage.getItem('auro_sin_informe_premium9') === '1'; }catch(_e){ return false; } }
   function ip3ClaveFecha(f){
     let m = txt(f).match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
@@ -3222,7 +3225,7 @@
     return m ? Number(m[1])*10000 + 1231 : 99999999;
   }
   function ip3AntecedenteHTML(titulo, items, clase){
-    if(!/ginecolog/.test(norm(titulo)) || ip3FrenoGin9()) return ip3AntecedenteHTMLBase(titulo, items, clase);
+    if(!ip3Gin9Activo || !/ginecolog/.test(norm(titulo)) || ip3FrenoGin9()) return ip3AntecedenteHTMLBase(titulo, items, clase);
     const GR = [{t:'Citologías', r:/^(citolog|pap\b|papanicol)/, f:[]}, {t:'Colposcopias', r:/^colposcop/, f:[]}, {t:'Biopsias', r:/^biops/, f:[]}];
     const resto = [];
     items.forEach((x, i)=>{
@@ -3542,7 +3545,7 @@
       const cols = ['1.9fr','1fr'].concat(edad?['.75fr']:[]).concat(sexo?['.8fr']:[]).concat(pacienteNac?['.95fr']:[]).concat(['2fr']).join(' ');
       const cuerpo = `<div class="ip3-h1">INFORME DE LA CONSULTA${n?' N.º '+esc(n):''}</div><div class="ip3-sub">${[txt(a.tipo_atencion || a.tipo), firmaMed.nombre, firmaMed.especialidad, txt(a.estado_atencion || a.estado)].filter(valorClinico).map(esc).join(' · ')}</div>` +
         `<div class="ip3-pac" style="grid-template-columns:${cols}"><div><span>Paciente</span><b>${esc(p.nombre)}</b></div><div><span>Cédula</span>${esc(p.documento)}</div>${edad}${sexo}${pacienteNac?`<div><span>Nacimiento</span>${esc(pacienteNac)}</div>`:''}<div class="ip3-hc"><span>Historia clínica</span>${esc(p.id_historia)}</div></div>` +
-        `<div class="sec"><h3>Antecedentes</h3>${renderAntecedentes(modelo.historia) || ''}</div>` + cuerpoCons;
+        `<div class="sec"><h3>Antecedentes</h3>${ip3AntConsulta9(()=>renderAntecedentes(modelo.historia)) || ''}</div>` + cuerpoCons;
       return {anexos:op.anexos, o:{
         titulo:'Informe de la consulta', tituloVentana:`Informe de la consulta N.º ${n} · ${p.nombre}`, color:inst.color, centro,
         metaHTML:`<b>${esc([fecha,hora].filter(Boolean).join(' · '))}</b><br>HC ${esc(p.id_historia)}<br>Consulta N.º ${esc(n)}<br><span class="cod">${esc(codigo)}</span>`,
