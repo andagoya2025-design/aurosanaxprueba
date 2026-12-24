@@ -497,7 +497,7 @@ async function guardar(){
     if(cambiaRep){await post('editarPaciente',Object.assign({id_paciente:cA.id_paciente},dR));if(sigue())firmaBaseRepresentante=fR;hechos.push('representante');try{const p=cA.paciente;if(p&&typeof p==='object')Object.assign(p,dR);if(sigue()&&fichaServidor.paciente)Object.assign(fichaServidor.paciente,dR)}catch(_){}}
     if(cambiaNac){if(!cA.id_historia)throw new Error('No se encontró la historia clínica del paciente para guardar los datos del nacimiento.');await post('editarHistoriaClinica',Object.assign({id_historia:cA.id_historia,id_paciente:cA.id_paciente},dN));if(sigue())firmaBaseNacimiento=fN;actualizarHistoriaLocal(cA.id_historia,dN);hechos.push('nacimiento')}
     if(!sigue()){notificar('Se guardó correctamente lo de '+cA.nombre_paciente+': '+hechos.join(', ')+'.','success');return{success:true}}
-    cambiosUsuario=false;notificar('Se guardó correctamente: '+hechos.join(', ')+'.','success');botonGuardar('ok','Pediatría guardada ✓');
+    /* Fase 13: lo escrito mientras guardaba sigue pendiente. */cambiosUsuario=(cambiaPed&&firma()!==fP)||(!cambiaPed&&firma()!==firmaBase)||JSON.stringify(nacimiento())!==fN||JSON.stringify(representante())!==fR;notificar('Se guardó correctamente: '+hechos.join(', ')+'.'+(cambiosUsuario?' Lo que escribió después todavía no: guarde otra vez.':''),'success');botonGuardar('ok','Pediatría guardada ✓');
     try{window.dispatchEvent(new CustomEvent('aurosanax:pediatria-guardada',{detail:{id_atencion:cA.id_atencion,id_pediatria:txt(registroActual?.id_pediatria)}}))}catch(_){}
     await new Promise(r=>setTimeout(r,1200));return{success:true}
   }catch(e){

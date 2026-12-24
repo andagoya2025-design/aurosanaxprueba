@@ -5273,6 +5273,18 @@ async function buscarPlanClinicoPorAtencionDesdeSheets(idAtencion){
     return data || null;
 }
 
+/* AUROSANAX FASE 13: ¿el Plan no tiene ningún dato clínico? */
+function auroPlanSinContenidoF13(plan){
+    return ['medicamentos_plan','medicamentos','medicamentosPlan','ordenes_medicas','ordenes','examenes_solicitados',
+        'interconsulta','interconsultas','interconsulta_plan','plan_terapeutico','receta_medica','receta',
+        'evaluaciones_plan','evaluaciones','indicaciones_paciente','indicaciones','proximo_control','control'
+    ].every(function(campo){
+        const v = plan ? plan[campo] : '';
+        const t = String(v === undefined || v === null ? '' : (typeof v === 'object' ? JSON.stringify(v) : v)).trim();
+        return ['','[]','{}','""','null','[""]'].indexOf(t) >= 0;
+    });
+}
+
 async function guardarPlanClinicoDesdeSheets(){
 
     const idAtencionVisible = auroPlanObtenerIdAtencionActivaSeguro();
@@ -5300,6 +5312,36 @@ async function guardarPlanClinicoDesdeSheets(){
     );
 
     let resultado;
+
+    /* AUROSANAX FASE 13: un Plan vacío no borra uno guardado sin preguntar. */
+    let guardadoF13 = existente;
+    if(existente && existente.__memoriaV1 && auroPlanSinContenidoF13(data)){
+        /* La memoria rápida solo trae el id: con el Plan vacío se lee lo guardado de verdad. */
+        const leerF13 = window.buscarPlanClinicoPorAtencionDesdeSheets?.__auroOriginalV1 || buscarPlanClinicoPorAtencionDesdeSheets;
+        guardadoF13 = await leerF13(data.id_atencion);
+    }
+    if(existente && existente.id_plan && auroPlanSinContenidoF13(data) && !auroPlanSinContenidoF13(guardadoF13)){
+        const preguntaF13 = 'El Plan está vacío en pantalla, pero esta consulta ya tiene un Plan guardado. ¿Quiere BORRAR el Plan guardado?';
+        const borrarF13 = typeof window.iasynSiNo === 'function'
+            ? await window.iasynSiNo(preguntaF13)
+            : window.confirm(preguntaF13);
+        const mismaF13 = String(auroPlanObtenerIdAtencionActivaSeguro() || '').trim() === String(data.id_atencion).trim();
+
+        if(!borrarF13 || !mismaF13){
+            if(mismaF13){
+                /* Se recarga al terminar este guardado, cuando la lectura vuelve a ser completa. */
+                setTimeout(function(){
+                    if(String(auroPlanObtenerIdAtencionActivaSeguro() || '').trim() !== String(data.id_atencion).trim()) return;
+                    window.__auroPlanAtencionRenderizada = '';
+                    window.cambiarPlanPorAtencion(data.id_atencion);
+                }, 600);
+            }
+            return {
+                success: false,
+                message: 'No se borró nada. El Plan guardado se vuelve a mostrar: revíselo antes de guardar.'
+            };
+        }
+    }
 
     if(existente && existente.id_plan){
         data.id_plan = existente.id_plan;
@@ -5715,6 +5757,11 @@ document.addEventListener('DOMContentLoaded', function(){
         }
     }
 
+    /* AUROSANAX FASE 13: sin consulta elegida, el Plan de la anterior ya no está en pantalla.
+       Así, al volver a ella se carga de nuevo lo guardado (antes quedaba en blanco). */
+    window.addEventListener('aurosanax:atencion-limpiada', function(){
+        window.__auroPlanAtencionRenderizada = '';
+    });
     window.addEventListener('aurosanax:atencion-iniciada', aplicarContextoPlanDesdeEvento);
     window.addEventListener('aurosanax:atencion-seleccionada', aplicarContextoPlanDesdeEvento);
     window.addEventListener('aurosanax:atencion-cambiada', aplicarContextoPlanDesdeEvento);

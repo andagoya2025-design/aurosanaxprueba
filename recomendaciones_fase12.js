@@ -1879,7 +1879,7 @@ ${recDocumentoHTML()}
     renderDiagnosticos();
   }
 
-  async function cargar(forzar){
+  async function cargar(forzar,fotoF13){
     if(state.cargando) return null;
     let ctx=contextoAtencion();
 
@@ -1918,6 +1918,15 @@ ${recDocumentoHTML()}
       const idAnterior=(txt(state.idAtencion)===txt(ctx.id))?txt(state.idRecomendacion):'';
       const nuevoAnterior=(txt(state.idAtencion)===txt(ctx.id))&&state.modoNuevo;
       const registro=docs.find(x=>txt(x.id_recomendacion)===idAnterior)||docs[0]||null;
+      /* AUROSANAX FASE 13: relectura tras guardar; si se siguió escribiendo, no se borra lo nuevo. */
+      if(fotoF13!==undefined && recFotoFormulario()!==fotoF13){
+        state.registros=docs;
+        if(registro){ state.registro=registro; state.idRecomendacion=txt(registro.id_recomendacion); }
+        state.idAtencion=ctx.id;
+        renderContexto(); renderFirma(); renderRecomendacionGuardada();
+        setMsg('Recomendaciones guardadas. Lo que escribió después todavía no: guarde otra vez.','info');
+        return registro || null;
+      }
       limpiar();
       state.registros=docs;
       if(nuevoAnterior){state.modoNuevo=true;}
@@ -2065,6 +2074,7 @@ ${recDocumentoHTML()}
 
     try{
       const data=datosGuardar();
+      let fotoF13=recFotoFormulario();
       const r=await apiPost('guardarRecomendacion',data);
 
       if(!r || r.success === false){
@@ -2105,7 +2115,8 @@ ${recDocumentoHTML()}
           actualizado_en:txt(r.actualizado_en || r.fecha_actualizacion || ahora),
           creado_en:txt(state.registro?.creado_en || r.creado_en || ahora)
         });
-        aplicarRegistro(registroInmediato);
+        if(recFotoFormulario()===fotoF13){ aplicarRegistro(registroInmediato); fotoF13=recFotoFormulario(); }
+        else{ state.registro=registroInmediato; renderRecomendacionGuardada(); }
       }
 
       setMsg(r.actualizado ? 'Recomendaciones actualizadas correctamente.' : 'Recomendaciones guardadas correctamente.','ok');
@@ -2115,7 +2126,7 @@ ${recDocumentoHTML()}
       }));
 
       /* Confirmación autoritativa: conserva el comportamiento previo. */
-      await cargar(true);
+      await cargar(true,fotoF13);
     }catch(e){
       console.error(MODULO+':',e);
       setMsg((sigueF12()?'':'Recomendaciones de la consulta anterior. ')+'No se pudo guardar: '+txt(e.message || e),'error');

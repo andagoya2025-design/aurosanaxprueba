@@ -380,10 +380,10 @@ async function guardar(){
   if(!txt(registroActual?.id_mastologia)&&!tieneDatos()){notificar('No hay datos de Mastología para guardar.','info');return{success:true,sin_cambios:true}}
   guardando=true;botonGuardar('guardando');
   try{
-    const r=construir();const j=await post(r.id_mastologia?'editarMastologia':'guardarMastologia',r);
+    /* Fase 13: foto de lo enviado; lo escrito después sigue pendiente. */const fG=firma(),r=construir();const j=await post(r.id_mastologia?'editarMastologia':'guardarMastologia',r);
     const ahora=contextoActual();if(ahora.id_atencion!==c.id_atencion){notificar('Mastología de '+c.nombre_paciente+' se guardó correctamente.','success');return{success:true}}
-    r.id_mastologia=txt(j.id||j.data?.id_mastologia||r.id_mastologia);registroActual=Object.assign({},registroActual||{},r);firmaBase=firma();cambiosUsuario=false;
-    notificar('Mastología se guardó correctamente.','success');botonGuardar('ok','Mastología guardada ✓');
+    r.id_mastologia=txt(j.id||j.data?.id_mastologia||r.id_mastologia);registroActual=Object.assign({},registroActual||{},r);firmaBase=fG;cambiosUsuario=firma()!==fG;
+    notificar(cambiosUsuario?'Mastología se guardó. Lo que escribió después todavía no: guarde otra vez.':'Mastología se guardó correctamente.','success');botonGuardar('ok','Mastología guardada ✓');
     try{window.dispatchEvent(new CustomEvent('aurosanax:mastologia-guardada',{detail:{id_atencion:c.id_atencion,id_mastologia:r.id_mastologia}}))}catch(_){}
     await new Promise(x=>setTimeout(x,1200));return{success:true}
   }catch(e){

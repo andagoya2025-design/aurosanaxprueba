@@ -1647,6 +1647,7 @@
     if(r && state.metodo === 'dedo' && !state.hayTrazo){ aviso('Falta la firma de la paciente en el recuadro.', 'aviso'); return; }
     var D = datos(), b = D.b;
     if(!txt(b.procedimiento) && !txt(D.plantilla.procedimiento)){ aviso('Escriba el procedimiento.', 'aviso'); return; }
+    var testigoF13 = txt(b.testigo), motivoF13 = txt(b.motivo), resultadoF13 = state.resultado, archivoF13 = state.archivo; /* FASE 13 */
     var btn = ev && ev.currentTarget; state.guardando = true;
     if(btn){ btn.disabled = true; btn.textContent = 'Guardando…'; }
     try{
@@ -1707,10 +1708,15 @@
         return;
       }
       aviso(r ? 'Consentimiento guardado (' + estado.toLowerCase() + ').' : 'Consentimiento guardado como pendiente de firma.', 'ok');
-      state.resultado = ''; state.archivo = null; state.prep = null; state.hayTrazo = false;
-      var b0 = borrador(); b0.motivo = ''; b0.testigo = '';
-      var l = await cargarLista(state.idAtencion);
+      var l = await cargarLista(D.atencion.id);
+      if(state.idAtencion !== D.atencion.id) return;
       if(l) state.registros = l;
+      /* AUROSANAX FASE 13: se limpia solo lo que se guardó; lo escrito mientras tanto queda. */
+      leerFormulario();
+      if(state.resultado === resultadoF13 && state.archivo === archivoF13){ state.resultado = ''; state.archivo = null; state.prep = null; state.hayTrazo = false; }
+      var b0 = borrador();
+      if(txt(b0.motivo) === motivoF13) b0.motivo = '';
+      if(txt(b0.testigo) === testigoF13) b0.testigo = '';
       pintarFormulario();
     }catch(e){
       if(e && e.tipo && state.idAtencion === D.atencion.id){ state.archivo = null; state.prep = null; pintarArchivo(e); aviso('No se guardó: revise el archivo de la foto.', 'aviso'); }

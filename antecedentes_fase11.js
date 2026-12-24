@@ -6143,6 +6143,7 @@ function recopilarAntecedentesPersonalesCompletos(){
     if(!ESTADO.cargado || !ESTADO.id_historia) return;
 
     ESTADO.modificado = true;
+    ESTADO.cambiosF13 = (ESTADO.cambiosF13 || 0) + 1;
     ESTADO.motivo = texto_(motivo) || 'interacción clínica';
   }
 
@@ -6336,6 +6337,8 @@ function recopilarAntecedentesPersonalesCompletos(){
         ESTADO.modificado === true;
       /* AUROSANAX FASE 11: al terminar solo se limpia la marca de ESTA paciente. */
       const historiaGuardada = ESTADO.id_historia;
+      /* AUROSANAX FASE 13: si se siguió escribiendo mientras guardaba, sigue habiendo cambios. */
+      const cambiosAlGuardarF13 = ESTADO.cambiosF13 || 0;
 
       let resultado;
       try{
@@ -6352,6 +6355,7 @@ function recopilarAntecedentesPersonalesCompletos(){
       if(habiaCambioAntecedentes && resultado && typeof resultado.then === 'function'){
         return resultado.then(function(valor){
           if(ESTADO.id_historia !== historiaGuardada) return valor;
+          if((ESTADO.cambiosF13 || 0) !== cambiosAlGuardarF13) return valor;
           ESTADO.modificado = false;
           ESTADO.motivo = 'guardado finalizado; sin nuevas modificaciones';
           return valor;

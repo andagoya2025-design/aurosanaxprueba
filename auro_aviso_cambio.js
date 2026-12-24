@@ -2,7 +2,8 @@
  * Si el médico escribió en Historia clínica y todavía no lo guardó, al ir a OTRA paciente
  * (lista, Pacientes, Agenda o historiales) pregunta antes. No guarda ni borra: solo decide
  * si se continúa. Sin texto pendiente, todo sigue igual.
- * Freno: localStorage auro_sin_aviso_cambio = '1' */
+ * 1.1.0 (Fase 13): también cuenta medicamentos, órdenes, interconsultas y diagnósticos agregados.
+ * Frenos: localStorage auro_sin_aviso_cambio = '1' (todo) · auro_sin_aviso_plan = '1' (solo lo nuevo) */
 (function (w, d) {
   'use strict';
   if (w.__auroAvisoCambio) return;
@@ -22,9 +23,45 @@
   function hayPendiente() {
     var si = false;
     pendientes.forEach(function (e) { if (marca(e) || t(e.isContentEditable ? e.textContent : e.value)) si = true; });
-    return si && !!dueno;
+    return (si || listas.plan.sucio || listas.dx.sucio) && !!dueno;
   }
-  function olvidar() { pendientes.clear(); dueno = ''; }
+  function olvidar() { pendientes.clear(); dueno = ''; listas.plan.sucio = listas.dx.sucio = false; }
+
+  /* Lo agregado con botones no queda en una casilla: se compara la lista antes y después de cada toque. */
+  var listas = {
+    plan: { sucio: false, base: '', at: '', foto: function () { return JSON.stringify([w.medicamentosPlanSeleccionados || [], w.ordenesMedicasPlanSeleccionadas || [], w.interconsultasPlanSeleccionadas || []]); } },
+    dx: { sucio: false, base: '', at: '', foto: function () { return JSON.stringify(w.hcDiagnosticosSeleccionados || []); } }
+  };
+  function atencion() { try { return t(w.getIdAtencionActiva && w.getIdAtencionActiva()); } catch (_e) { return ''; } }
+  function sinPlan() { try { return localStorage.getItem('auro_sin_aviso_plan') === '1'; } catch (_e) { return false; } }
+  function tocar(ev) {
+    if (!ev.isTrusted || sinPlan() || (ev.type === 'keydown' && ev.key !== 'Enter')) return;
+    var p = d.querySelector('#historia .clinical-panel.active'), c = p && (p.id === 'hc_plan' ? 'plan' : p.id === 'hc_diagnostico' ? 'dx' : '');
+    var e = ev.target;
+    if (!c || !e || !e.closest || !(p.contains(e) || e.closest('.modal,[role=dialog],[role=alertdialog]'))) return;
+    var l = listas[c], at = atencion(), id = elegido(), antes;
+    if (!at || !id) return;
+    antes = l.foto();
+    if (!l.sucio || l.at !== at) { l.sucio = false; l.base = antes; l.at = at; }
+    [120, 500].forEach(function (ms) {
+      setTimeout(function () {
+        if (atencion() !== at || elegido() !== id || l.at !== at) return;
+        var ahora = l.foto();
+        if (ahora === l.base) { l.sucio = false; return; }
+        if (ahora === antes) return;
+        if (id !== dueno) { pendientes.clear(); dueno = id; }
+        l.sucio = true;
+      }, ms);
+    });
+  }
+  d.addEventListener('pointerdown', tocar, true);
+  d.addEventListener('click', tocar, true);
+  d.addEventListener('keydown', tocar, true);
+  function guardado(c, at, foto) {
+    var l = listas[c];
+    if (l.at !== at) return;
+    l.base = foto; l.sucio = l.foto() !== foto;
+  }
 
   function anotar(ev) {
     var e = ev.target;
@@ -47,6 +84,15 @@
     try {
       if (op && String(op.method || '').toUpperCase() === 'POST' && typeof op.body === 'string') {
         var j = JSON.parse(op.body), dat = j.data || {};
+        var clase = /^(guardar|editar)PlanClinico$/.test(j.accion || '') ? 'plan' : /^(guardarDiagnosticos|guardarDetalleExamenFisico)$/.test(j.accion || '') ? 'dx' : '';
+        if (clase && t(dat.id_atencion)) {
+          var fotoEnviada = listas[clase].foto(), atEnviada = t(dat.id_atencion);
+          r.then(function (resp) {
+            if (!resp || resp.type === 'opaque') { guardado(clase, atEnviada, fotoEnviada); return; }
+            if (!resp.ok) return;
+            resp.clone().json().then(function (x) { if (x && x.success !== false) guardado(clase, atEnviada, fotoEnviada); }, function () {});
+          }, function () {});
+        }
         if (/^(guardar|editar)/.test(j.accion || '') && t(dat.id_paciente) === dueno) {
           var enviados = Array.from(pendientes), texto = Object.keys(dat).map(function (k) { return String(dat[k]); }).join('\n');
           r.then(function () {
