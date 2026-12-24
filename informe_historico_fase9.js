@@ -3209,7 +3209,41 @@
     }
     return resto.filter(x=>valorClinico(x.titulo));
   }
+  /* Fase 9d (solo borrador): en «Ginecológicos», citologías, colposcopias y biopsias salen en 3 grupos,
+     ordenadas por fecha, con columnas Fecha | Resultado. El texto de la doctora NO se cambia.
+     Freno: localStorage auro_sin_informe_gin9 = '1' (o auro_sin_informe_premium9 = '1') vuelve a la lista de antes. */
+  function ip3FrenoGin9(){ try{ return localStorage.getItem('auro_sin_informe_gin9') === '1' || localStorage.getItem('auro_sin_informe_premium9') === '1'; }catch(_e){ return false; } }
+  function ip3ClaveFecha(f){
+    let m = txt(f).match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+    if(m) return Number(m[3])*10000 + Number(m[2])*100 + Number(m[1]);
+    m = txt(f).match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+    if(m) return Number(m[1])*10000 + Number(m[2])*100 + Number(m[3]);
+    m = txt(f).match(/^(\d{4})$/);
+    return m ? Number(m[1])*10000 + 1231 : 99999999;
+  }
   function ip3AntecedenteHTML(titulo, items, clase){
+    if(!/ginecolog/.test(norm(titulo)) || ip3FrenoGin9()) return ip3AntecedenteHTMLBase(titulo, items, clase);
+    const GR = [{t:'Citologías', r:/^(citolog|pap\b|papanicol)/, f:[]}, {t:'Colposcopias', r:/^colposcop/, f:[]}, {t:'Biopsias', r:/^biops/, f:[]}];
+    const resto = [];
+    items.forEach((x, i)=>{
+      const det = txt(x.detalle), g = valorClinico(det) ? GR.find(y=>y.r.test(norm(x.titulo))) : null;
+      if(!g || !/^\s*(Fecha|Resultado)\s*:/i.test(det)){ resto.push(x); return; }
+      const fm = det.match(/^\s*Fecha:\s*(.*?)\s*(?:[·|]\s*|(?=Resultado:)|$)/i);
+      const fecha = fm ? txt(fm[1]) : '';
+      const res = txt(det.replace(/^\s*Fecha:\s*.*?\s*(?:[·|]\s*|(?=Resultado:)|$)/i,'').replace(/^\s*Resultado:\s*/i,''));
+      const n = (txt(x.titulo).match(/\s(\d+)\s*$/) || [])[1] || '';
+      g.f.push({fecha, res, n, k:ip3ClaveFecha(fecha), i});
+    });
+    if(!GR.some(g=>g.f.length)) return ip3AntecedenteHTMLBase(titulo, items, clase);
+    const bloques = GR.filter(g=>g.f.length).map(g=>{
+      g.f.sort((a,b)=>a.k - b.k || a.i - b.i);
+      const filas = g.f.map(e=>`<div class="ip3-er"><div class="ip3-ef">${esc(e.fecha || '—')}${e.n ? `<i>N.º ${esc(e.n)}</i>` : ''}</div><div class="ip3-eres">${esc(e.res || '—')}</div></div>`);
+      return `<div class="ip3-eg"><div class="ip3-eh">${esc(g.t)}</div>${filas[0]}</div>` + filas.slice(1).join('');
+    }).join('');
+    const base = ip3AntecedenteHTMLBase(titulo, resto, clase), fin = base.lastIndexOf('</div></div>');
+    return base.slice(0, fin) + bloques + base.slice(fin);
+  }
+  function ip3AntecedenteHTMLBase(titulo, items, clase){
     /* 1.13.1 · simétrico: título del grupo a la izquierda, una línea por dato a la derecha (como el examen físico). */
     return `<div class="ip3-antr ${clase || ''}"><div class="ip3-antt">${esc(titulo)}</div><div class="ip3-antv">${items.map(x=>
       `<div${valorClinico(x.detalle) && (txt(x.titulo).length + txt(x.detalle).length) > 70 ? ' class="larga"' : ''}>${valorClinico(x.detalle) ? `<b>${esc(x.titulo)}</b><span>${esc(x.detalle)}</span>` : `<span class="solo">${esc(x.titulo)}</span>`}</div>`).join('')}</div></div>`;

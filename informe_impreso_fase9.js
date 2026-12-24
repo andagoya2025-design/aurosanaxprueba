@@ -69,6 +69,12 @@
          quedaba vacía. Esa continuación (fila sin etiqueta) usa todo el ancho y lleva una marca pequeña «continuación». Solo estilo. */
       '.ip3-antr:not(:has(>.ip3-antt)){display:block;padding-top:1.3mm}' +
       '.ip3-antr:not(:has(>.ip3-antt))::before{content:"continuación";display:block;font-size:6.6pt;letter-spacing:.55pt;text-transform:uppercase;color:#98a2b3;margin:0 0 .5mm .5mm}' +
+      /* Fase 9d: estudios ginecológicos (citologías, colposcopias, biopsias) en grupos con columnas Fecha | Resultado */
+      '.ip3-antv>div.ip3-eg{padding:0}' +
+      '.ip3-eh{font-size:7.6pt;font-weight:700;letter-spacing:.8pt;text-transform:uppercase;color:var(--c);margin:1.8mm 0 .5mm;padding-bottom:.5mm;border-bottom:.5pt solid #e4d6de}' +
+      '.ip3-er,.ip3-antv>div.ip3-er{display:grid;grid-template-columns:23mm 1fr;gap:2.5mm;padding:.9mm 0;border-bottom:.4pt dotted #e4e7ec;font-size:9.2pt;line-height:1.42}' +
+      '.ip3-ef{font-weight:700;color:#111827;white-space:nowrap}.ip3-ef i{display:block;font-style:normal;font-weight:400;font-size:6.8pt;letter-spacing:.3pt;color:#98a2b3;line-height:1.2}' +
+      '.ip3-eres{color:#344054;overflow-wrap:anywhere}' +
       '.ip3-antr.aih-ant-alert .ip3-antt{color:#b42318}.ip3-antr.aih-ant-alert .ip3-antv>div.larga span{border-left-color:#f3c7c0}' +
       /* consulta: banda de título */
       '.cons{margin-top:8mm}.cons.primera{margin-top:5mm}' +
