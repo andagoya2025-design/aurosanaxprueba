@@ -1159,7 +1159,8 @@
         const jsonPersonales = parseJSON(personales.replace(/^AUROSANAX_ANT_PERSONALES_V1::/i,''),null);
         const jsonGineco = parseJSON(gineco.replace(/^AUROSANAX_ANT_GINECO_OBS_V1::/i,''),null);
 
-        const fuentePat = jsonPersonales?.patologicos ?? personales;
+        /* Fase 9f: el guardado quita los campos vacíos; sin patológicos NO se imprime el texto interno. */
+        const fuentePat = jsonPersonales ? (jsonPersonales.patologicos ?? '') : personales;
         bloques.push(itemsAntecedenteHTML('Patológicos personales', extraer(fuentePat,'patologia')));
         bloques.push(itemsAntecedenteHTML('Quirúrgicos', extraer(historia.antecedentes_quirurgicos || '','quirurgico')));
         bloques.push(itemsAntecedenteHTML('Alergias', extraer(historia.alergias || '','alergia'),'aih-ant-alert'));
