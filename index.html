@@ -62,7 +62,7 @@
     })();
   </script>
   <link rel="stylesheet" href="iasyn-capa.css?v=1.0.0"> <!-- AUROSANAX Fase 1: estilo de mensajes. Para deshacer: quitar esta línea. -->
-  <script src="iasyn-capa.js?v=1.17.0"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
+  <script src="iasyn-capa.js?v=1.17.1"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
   <script src="ajustes_pantalla.js?v=1.12.2"></script> <!-- AUROSANAX 1.12.2: avisos abajo y Finalizar flotante con interruptor. Para deshacer: quitar esta línea. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <link rel="icon" type="image/png" href="favicon.png">
@@ -14169,6 +14169,7 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 <script src="boton_progreso.js?v=1.14.14"></script> <!-- AUROSANAX 1.14.9: el botón Guardar/Actualizar muestra una barrita y «Guardando %» hasta «✓ Guardado». Solo visual. Para deshacer: quitar esta línea. -->
 <script src="consentimientos_historia_fase12.js?v=20261224_f13"></script> <!-- AUROSANAX Fase 12. Para deshacer: volver a consentimientos_historia.js?v=1.24.0 --> <!-- PRUEBA 1.15.0: pestaña «Consentimientos» en la Historia. Solo en esta copia de prueba (borrador-erp.html); la principal (index.html) no la carga. -->
 <script src="auro_premium.js?v=1.1.0"></script> <!-- AUROSANAX 1.15.0: aspecto premium (Pediatría, Crecimiento, avisos). Solo visual. Freno: localStorage auro_premium_off=1. Para deshacer: quitar esta línea. -->
+<script src="auro_lectura_segura_f17.js?v=1.0.0"></script> <!-- AUROSANAX Fase 17: no se pierde ni se pisa lo guardado si la consulta tarda o falla al cargar. Freno: localStorage auro_sin_lectura_segura=1. Para deshacer: quitar esta línea. -->
 <script id="auro-seguridad-index-guard">
 (function(){
   'use strict';
