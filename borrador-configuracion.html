@@ -1791,11 +1791,14 @@ function showSecurityPanel(id,btn){
 
   async function cargarMedicoServicios(){
     try{
-      medicoServicios = await apiGet('listarMedicoServicios');
-      if(!Array.isArray(medicoServicios)) medicoServicios = [];
+      const relF16 = await apiGet('listarMedicoServicios');
+      if(!Array.isArray(relF16)) throw new Error('No se pudieron leer los servicios de los médicos.');
+      medicoServicios = relF16;
+      return true;
     }catch(e){
+      /* AUROSANAX FASE 16: si falla se conserva lo leído; no se muestra a un médico sin servicios. */
       console.error(e);
-      medicoServicios = [];
+      return false;
     }
   }
 
@@ -2047,7 +2050,7 @@ function showSecurityPanel(id,btn){
       return;
     }
 
-    const btn = document.getElementById('btnGuardarHorario');
+    const btn = document.getElementById('btnGuardarHorario'), msgF16 = document.getElementById('horMsg');
     const old = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Guardando...';
@@ -2058,13 +2061,13 @@ function showSecurityPanel(id,btn){
 
       if(!r.success) throw new Error(r.message || 'No se pudo guardar la plantilla de horario');
 
-      document.getElementById('horMsg').innerHTML = 'Plantilla de horario guardada correctamente.';
+      msgF16.innerHTML = 'Plantilla de horario guardada correctamente.';
       await cargarPlantillasHorario();
 
-      setTimeout(() => cerrarModal(), 700);
+      setTimeout(() => { if(document.body.contains(btn)) cerrarModal(); }, 700); /* FASE 16: no cierra otra ventana */
     }catch(e){
       console.error(e);
-      document.getElementById('horMsg').innerHTML = 'Error: ' + (e.message || e);
+      msgF16.innerHTML = 'Error: ' + (e.message || e);
       alert('Error al guardar plantilla: ' + (e.message || e));
     }finally{
       btn.disabled = false;
@@ -2154,7 +2157,10 @@ function showSecurityPanel(id,btn){
   }
 
   async function abrirModalMedico(id_medico){
-    await cargarMedicoServicios();
+    if(!(await cargarMedicoServicios()) && id_medico){
+      alert('No se pudieron leer los servicios de este médico. Revise su internet e intente otra vez.');
+      return;
+    }
     const m = medicos.find(x => String(x.id_medico || '') === String(id_medico || '')) || {};
     modalTitle.textContent = id_medico ? 'Editar médico' : 'Nuevo médico';
 
@@ -2282,10 +2288,11 @@ function showSecurityPanel(id,btn){
     modalConfig.classList.add('show');
   }
 
-  async function guardarServiciosMedico(id_medico){
+  async function guardarServiciosMedico(id_medico, marcadosF16){
     if(!id_medico) return;
 
-    const checks = Array.from(document.querySelectorAll('.medico-servicio-check'));
+    /* FASE 16: lo marcado al pulsar Guardar, no lo de otro médico que se abrió después. */
+    const checks = Array.isArray(marcadosF16) ? marcadosF16 : Array.from(document.querySelectorAll('.medico-servicio-check'));
     if(!checks.length) return;
 
     const operaciones = [];
@@ -2349,7 +2356,8 @@ function showSecurityPanel(id,btn){
       return;
     }
 
-    const btn = document.getElementById('btnGuardarMedico');
+    const btn = document.getElementById('btnGuardarMedico'), msgF16 = document.getElementById('medMsg');
+    const marcadosF16 = Array.from(document.querySelectorAll('.medico-servicio-check')).map(ch => ({value: ch.value, checked: ch.checked}));
     const old = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Guardando...';
@@ -2361,15 +2369,15 @@ function showSecurityPanel(id,btn){
       if(!r.success) throw new Error(r.message || 'No se pudo guardar el médico');
 
       const idFinalMedico = id_medico || r.id || data.id_medico || '';
-      await guardarServiciosMedico(idFinalMedico);
+      await guardarServiciosMedico(idFinalMedico, marcadosF16);
 
-      document.getElementById('medMsg').innerHTML = 'Médico y servicios asignados guardados correctamente.';
+      msgF16.innerHTML = 'Médico y servicios asignados guardados correctamente.';
       await cargarMedicos();
 
-      setTimeout(() => cerrarModal(), 700);
+      setTimeout(() => { if(document.body.contains(btn)) cerrarModal(); }, 700); /* FASE 16: no cierra otra ventana */
     }catch(e){
       console.error(e);
-      document.getElementById('medMsg').innerHTML = 'Error: ' + (e.message || e);
+      msgF16.innerHTML = 'Error: ' + (e.message || e);
       alert('Error al guardar médico: ' + (e.message || e));
     }finally{
       btn.disabled = false;
@@ -2397,7 +2405,7 @@ function showSecurityPanel(id,btn){
       return;
     }
 
-    const btn = document.getElementById('btnGuardarServicio');
+    const btn = document.getElementById('btnGuardarServicio'), msgF16 = document.getElementById('servMsg');
     const old = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Guardando...';
@@ -2408,13 +2416,13 @@ function showSecurityPanel(id,btn){
 
       if(!r.success) throw new Error(r.message || 'No se pudo guardar el servicio');
 
-      document.getElementById('servMsg').innerHTML = 'Servicio guardado correctamente.';
+      msgF16.innerHTML = 'Servicio guardado correctamente.';
       await cargarServicios();
 
-      setTimeout(() => cerrarModal(), 700);
+      setTimeout(() => { if(document.body.contains(btn)) cerrarModal(); }, 700); /* FASE 16: no cierra otra ventana */
     }catch(e){
       console.error(e);
-      document.getElementById('servMsg').innerHTML = 'Error: ' + (e.message || e);
+      msgF16.innerHTML = 'Error: ' + (e.message || e);
       alert('Error al guardar servicio: ' + (e.message || e));
     }finally{
       btn.disabled = false;
@@ -2662,8 +2670,8 @@ function showSecurityPanel(id,btn){
 
   document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarModal()});
 </script>
-<script src="config-centro.js?v=20261203_f1"></script>
-<script src="config-finanzas.js?v=20261201_f2"></script>
+<script src="config-centro_fase16.js?v=20261224_f16"></script> <!-- AUROSANAX Fase 16 (borrador). Para deshacer: volver a config-centro.js?v=20261203_f1 -->
+<script src="config-finanzas_fase16.js?v=20261224_f16"></script> <!-- AUROSANAX Fase 16 (borrador). Para deshacer: volver a config-finanzas.js?v=20261201_f2 -->
 <script src="seguridad.js?v=20261202_k1"></script>
 <script src="iasyn-modulos.js?v=1.1.0"></script> <!-- AUROSANAX Fase 2: panel de Respaldo (solo administrador). Para deshacer: quitar esta línea y la pestaña «Respaldo». -->
 <script src="firma_motor_config.js?v=20261201_motor48762"></script> <!-- AUROSANAX: pestaña «Motor de firma» (solo administrador; SCRIB 85). Para deshacer: quitar esta línea. -->

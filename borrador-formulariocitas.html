@@ -1019,6 +1019,8 @@ async function apiGet(accion, params){
         // AUROSANAX CITA WEB V1: si los servicios ya llegaron en la carga única, no se consulta otra vez.
         const enCache = serviciosPorMedicoCache && Object.prototype.hasOwnProperty.call(serviciosPorMedicoCache, idMedico);
         const r = enCache ? serviciosPorMedicoCache[idMedico] : await apiGet('listarServiciosPorMedico', {id_medico: idMedico});
+        /* AUROSANAX FASE 16: si mientras tanto se eligió a otro médico, esta lista ya no corresponde. */
+        if((document.getElementById('id_medico')?.value || '') !== idMedico) return;
         const lista = Array.isArray(r) ? r : [];
 
         serviciosMedico = lista.filter(s => {
@@ -1045,6 +1047,7 @@ async function apiGet(accion, params){
         actualizarResumenSeleccion();
       }catch(e){
         console.error(e);
+        if((document.getElementById('id_medico')?.value || '') !== idMedico) return;
         selServicio.innerHTML = '<option value="">Error cargando servicios</option>';
         selServicio.disabled = false;
         setStatus('err','<i class="bi bi-exclamation-triangle me-1"></i> No se pudieron cargar los servicios del médico seleccionado. Revise su internet y pulse «Actualizar horarios».');

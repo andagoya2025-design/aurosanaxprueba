@@ -3,6 +3,8 @@
  * (lista, Pacientes, Agenda o historiales) pregunta antes. No guarda ni borra: solo decide
  * si se continúa. Sin texto pendiente, todo sigue igual.
  * 1.1.0 (Fase 13): también cuenta medicamentos, órdenes, interconsultas y diagnósticos agregados.
+ * 1.2.0 (Fase 16): también pregunta al dejar la lista sin paciente, y cuenta el nombre de medicamento
+ * o examen escrito sin agregar (antes se perdían sin aviso).
  * Frenos: localStorage auro_sin_aviso_cambio = '1' (todo) · auro_sin_aviso_plan = '1' (solo lo nuevo) */
 (function (w, d) {
   'use strict';
@@ -68,7 +70,9 @@
     if (!ev.isTrusted || !e || !e.closest || !e.closest('#historia .clinical-panel') || e.id === 'hcPacienteSelect') return;
     /* En texto basta «input»; «change» llega al salir de la casilla, a veces ya guardada. */
     if (ev.type === 'change' && !marca(e) && e.tagName !== 'SELECT') return;
-    if (/buscar|filtro/i.test((e.id || '') + ' ' + (e.placeholder || ''))) return;
+    /* Fase 16: en el Plan, el nombre del medicamento y el del examen se escriben en su casilla «Buscar». */
+    var esNombrePlan = (e.id === 'hcMedBusqueda' || e.id === 'hcOrdenBusqueda') && !sinPlan();
+    if (!esNombrePlan && /buscar|filtro/i.test((e.id || '') + ' ' + (e.placeholder || ''))) return;
     var id = elegido();
     if (!id) return;
     if (id !== dueno) { pendientes.clear(); dueno = id; }
@@ -125,6 +129,10 @@
       '</div></div>';
     v.querySelector('[data-n]').textContent = nombre(dueno);
     v.querySelector('[data-m]').textContent = destino ? nombre(destino) : 'otra paciente';
+    if (destino === null) {   /* Fase 16: se deja la lista sin paciente. */
+      v.querySelector('[data-m]').parentNode.textContent = 'Si deja la lista sin paciente, lo que no guardó se quita de la pantalla.';
+      v.querySelector('[data-seguir]').textContent = 'Salir sin guardar';
+    }
     function cerrar() { d.removeEventListener('keydown', tecla, true); v.remove(); abierto = null; }
     function no() { var c = abierto; cerrar(); quedarse(); if (antes && antes.focus) antes.focus(); return c; }
     function tecla(ev) {
@@ -160,10 +168,10 @@
     var s = ev.target;
     if (!s || s.id !== 'hcPacienteSelect' || paso || frenado()) return;
     var nuevo = t(s.value);
-    if (!nuevo || nuevo === dueno || !hayPendiente()) return;
+    if (nuevo === dueno || !hayPendiente()) return;
     ev.stopImmediatePropagation();
     s.value = dueno;
-    preguntar(nuevo, function () {
+    preguntar(nuevo || null, function () {
       paso = true;
       try { s.value = nuevo; s.dispatchEvent(new Event('change', { bubbles: true })); } finally { paso = false; }
     }, volver);
