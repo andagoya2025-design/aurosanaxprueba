@@ -1,4 +1,4 @@
-/* AUROSANAX (borrador) · La edad de los menores en años y meses, y el dibujo del aviso de identidad. 1.0.0 — 28/12/2026
+/* AUROSANAX (borrador) · La edad de los menores en años y meses, y el dibujo del aviso de identidad. 1.0.1 — 28/12/2026
  * Solo cambia lo que se VE: Datos generales, Vista integral y Pediatría. El valor guardado, la receta,
  * la firma y los informes no cambian. Freno: localStorage auro_sin_edad_clara = '1'. Para deshacer: quitar su línea. */
 (function (w, d) {
@@ -15,11 +15,18 @@
   }
   function deCampo() { var e = d.getElementById('hcNacimiento'), x = e && /^(\d{4})-(\d\d)-(\d\d)/.exec(e.value || ''); return x ? partes(+x[1], +x[2], +x[3]) : null; }
   function poner(el, t) { if (el && el.textContent !== t) el.textContent = t; }
+  /* En computadora la casilla de edad es angosta: para un menor se ensancha y «Paciente» cede el espacio (siguen sumando la misma fila). */
+  function ancho(o, menor) {
+    var c = o.parentNode, p = d.getElementById('hcPacienteSelect'), cp = p && p.parentNode; if (!cp) return;
+    c.classList.toggle('col-md-1', !menor); c.classList.toggle('col-md-3', menor);
+    cp.classList.toggle('col-md-5', !menor); cp.classList.toggle('col-md-3', menor);
+  }
   function datosGenerales(e) {
     var o = d.getElementById('hcEdad'); if (!o) return;
+    ancho(o, !!(e && e.anios < 18));
     var v = d.getElementById('auroEdadVista');
     if (e && e.anios < 18) {
-      if (!v) { v = d.createElement('input'); v.id = 'auroEdadVista'; v.className = 'form-control'; v.readOnly = true; v.tabIndex = -1; v.style.minWidth = '150px'; o.parentNode.appendChild(v); }
+      if (!v) { v = d.createElement('input'); v.id = 'auroEdadVista'; v.className = 'form-control'; v.readOnly = true; v.tabIndex = -1; v.style.paddingLeft = v.style.paddingRight = '5px'; v.style.letterSpacing = '-.2px'; o.parentNode.appendChild(v); }
       if (v.value !== e.texto) { v.value = e.texto; v.title = e.texto; }
       o.classList.add('d-none');
     } else { o.classList.remove('d-none'); if (v) v.remove(); }
