@@ -1,4 +1,4 @@
-/* AUROSANAX (borrador) · Historia clínica ordenada: sin paciente solo se ve el buscador; en computadora, pestañas agrupadas y datos en rejilla pareja. 1.0.0 — 29/12/2026
+/* AUROSANAX (borrador) · Historia clínica ordenada: sin paciente solo se ve el buscador; en computadora, pestañas en dos filas parejas y datos en rejilla pareja. 1.0.0 — 29/12/2026
  * Solo acomoda la pantalla: no mueve ni cambia campos, datos, guardado, firma ni receta. No consulta la base.
  * Freno: localStorage auro_sin_historia_limpia = '1'. Para deshacer: quitar su línea. */
 (function (w, d) {
@@ -6,7 +6,7 @@
   try { if (w.localStorage.getItem('auro_sin_historia_limpia') === '1') return; } catch (_e) {}
   var $ = function (i) { return d.getElementById(i); };
   var REC = 'auro_historia_recientes';
-  var GRUPOS = [['Especialidades', /^(obstetricia|ginecolog|pediatr|mastolog|est[eé]tica)/i], ['Documentos', /^(certificados|consentimientos|documentos)/i]];
+  var GRUPOS = []; /* 29/12: el dueño pidió todos los botones a la vista, sin agrupar. */
   var sec, bienvenida, campo, lista, rec, menu, verTodo = false, ultimo = '';
   var css = d.createElement('style');
   css.textContent = [
@@ -20,9 +20,9 @@
     '#historia.auro-sin-pac .section-head #auroBtnInformeAtencion,#historia.auro-sin-pac .section-head #auroBtnInformeHistorico{display:none!important}',
     '#historia .auro-grupo,#historia .auro-titulo-contacto{display:none}',
     '@media(min-width:981px){',
-    '#historia .clinical-tabs{flex-wrap:nowrap;justify-content:space-between;gap:2px;overflow-x:auto;border:1px solid #efe3ec;border-radius:18px;padding:5px;background:#fff}',
-    '#historia .clinical-tabs button{white-space:nowrap;height:40px;padding:0 9px;border-color:transparent;border-radius:13px;background:transparent}#historia .clinical-tabs button.active{background:linear-gradient(135deg,var(--primary),var(--primary-2))}',
-    '#historia .clinical-tabs button.auro-agrupada{display:none!important}#historia .clinical-tabs button.auro-grupo{display:block}',
+    '#historia .clinical-tabs{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px!important;border:1px solid #efe3ec;border-radius:18px;padding:10px;background:#fff}',
+    '#historia .clinical-tabs button{width:100%;min-width:0;height:46px;margin:0;padding:0 2px;white-space:nowrap;border-color:transparent;border-radius:13px;background:#f7eef7;font-size:13px}#historia .clinical-tabs button.active{background:linear-gradient(135deg,var(--primary),var(--primary-2))}',
+    '@media(min-width:981px) and (max-width:1200px){#historia .clinical-tabs button{font-size:9.6px;letter-spacing:-.2px;white-space:normal;line-height:1.15;padding:0}#historia .clinical-tabs{gap:4px!important;padding:6px}}',
     '#hc_datos{padding:14px 16px 18px}',
     '#hc_datos>.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0 0}',
     '#hc_datos>.row>*{width:auto!important;max-width:none!important;padding:0!important;margin:0!important;order:90;grid-column:1/-1}',
