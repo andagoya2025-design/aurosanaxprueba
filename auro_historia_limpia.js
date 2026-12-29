@@ -12,9 +12,9 @@
   css.textContent = [
     '#auroBienvenida{display:none;text-align:center;border:1px solid #efe3ec;border-top:3px solid #c9a24d;border-radius:20px;background:#fff;box-shadow:0 12px 30px -20px rgba(91,35,130,.35);padding:30px 18px}',
     '#auroBienvenida h4{font-weight:800;color:#2b1030;margin:0 0 6px;font-size:21px}#auroBienvenida p{color:#7d6a80;font-size:13px;margin:0 0 18px}',
-    '#auroBienvenida .caja{max-width:560px;margin:0 auto}#auroBienvenida input{width:100%;height:46px;border:1.5px solid #d9c2d3;border-radius:999px;padding:0 20px;font-size:16px;outline:0}#auroBienvenida input:focus{border-color:#a52962}',
+    '#auroBienvenida .caja{max-width:560px;margin:0 auto}#auroBienvenida .caja input{width:100%;height:46px;border:1.5px solid #d9c2d3;border-radius:999px;padding:0 20px;font-size:16px;outline:0}#auroBienvenida .caja input:focus{border-color:#a52962}',
     '#auroBienvenida .res{display:grid;gap:6px;margin-top:8px;text-align:left}#auroBienvenida .rec{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}',
-    '#auroBienvenida button{min-height:42px;border:1px solid #efdbe7;background:#fbf4f8;color:#5b2382;border-radius:999px;font-size:13px;font-weight:700;padding:8px 14px}#auroBienvenida .todo{margin-top:16px;border:0;background:none;color:#9a879d;font-weight:600;text-decoration:underline}',
+    '#auroBienvenida .caja button{min-height:42px;border:1px solid #efdbe7;background:#fbf4f8;color:#5b2382;border-radius:999px;font-size:13px;font-weight:700;padding:8px 14px}#auroBienvenida .caja .todo{margin-top:16px;border:0;background:none;color:#9a879d;font-weight:600;text-decoration:underline}',
     '@media(max-width:600px){#auroBienvenida .rec{grid-template-columns:1fr}}',
     '#historia.auro-sin-pac .cardx>*:not(.section-head):not(#auroBienvenida){display:none!important}#historia.auro-sin-pac #auroBienvenida{display:block}',
     '#historia.auro-sin-pac .section-head #auroBtnInformeAtencion,#historia.auro-sin-pac .section-head #auroBtnInformeHistorico{display:none!important}',
