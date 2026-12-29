@@ -252,7 +252,7 @@
   function estilos() {
     if (el('rcl-css')) return;
     var s = d.createElement('style'); s.id = 'rcl-css';
-    s.textContent = '#apr-avance,#irs-caja,#auroBtnRecetaCelular .apr-pct{display:none!important}'
+    s.textContent = '#apr-avance,#auroBtnRecetaCelular .apr-pct{display:none!important}'
       + '#rcl-caja{margin:10px 0;border:1px solid #ead5df;border-radius:14px;overflow:hidden;background:#fff;font:400 13px/1.4 Inter,system-ui,sans-serif;color:#2a1020}'
       + '.rcl-av{padding:10px 14px;background:#fff6e6;color:#7a3300}.rcl-av b{display:block;font-size:15px}.rcl-av div{height:8px;background:rgba(0,0,0,.08);border-radius:8px;margin-top:6px;overflow:hidden}.rcl-av i{display:block;height:100%;background:linear-gradient(90deg,#e07b00,#f2a33a);border-radius:8px;transition:width .35s}'
       + '.rcl-av.bien{background:#eaf8ef;color:#17703a}.rcl-av.bien i{background:linear-gradient(90deg,#17703a,#3dae68)}'
