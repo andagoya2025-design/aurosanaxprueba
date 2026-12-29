@@ -24,6 +24,10 @@
     '#historia .clinical-tabs button{width:100%;min-width:0;height:46px;margin:0;padding:0 2px;white-space:nowrap;border-color:transparent;border-radius:13px;background:#f7eef7;font-size:13px}#historia .clinical-tabs button.active{background:linear-gradient(135deg,var(--primary),var(--primary-2))}',
     '@media(min-width:981px) and (max-width:1200px){#historia .clinical-tabs button{font-size:9.6px;letter-spacing:-.2px;white-space:normal;line-height:1.15;padding:0}#historia .clinical-tabs{gap:4px!important;padding:6px}}',
     '#hc_datos{padding:14px 16px 18px}',
+    /* 29/12: Datos generales compacto. Solo aspecto: mismas casillas, mismo orden. */
+    '#historia #hc_datos{padding:12px 16px 14px!important}#historia #hc_datos>.row{gap:8px 12px!important;margin-top:8px!important}#historia #hc_datos .form-label{font-size:13px!important;font-weight:600!important;color:#8b1e5a;margin:0 0 2px!important}',
+    '#historia #hc_datos .form-control,#historia #hc_datos .form-select{height:38px!important;min-height:38px!important;padding-top:4px!important;padding-bottom:4px!important;font-size:14px!important;border-radius:10px!important;background-color:#fbf7fa;border-color:#eee0e8}',
+    '#historia #hc_datos .form-control.auro-alergia{background:#fff1f1;border-color:#f1b9b9;color:#a11b1b;font-weight:700}@media(max-width:767px){#historia #hc_datos select#hcPacienteSelect{font-size:16px!important}}',
     '#hc_datos>.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0 0}',
     '#hc_datos>.row>*{width:auto!important;max-width:none!important;padding:0!important;margin:0!important;order:90;grid-column:1/-1}',
     '#hc_datos>.row>[data-auro-o]{grid-column:span var(--auro-s,1);order:var(--auro-o)}',

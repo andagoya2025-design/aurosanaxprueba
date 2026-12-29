@@ -1,4 +1,4 @@
-/* AUROSANAX (borrador) · La edad de los menores en años y meses, y el dibujo del aviso de identidad. 1.0.1 — 28/12/2026
+/* AUROSANAX (borrador) · La edad de los menores en años y meses, y el dibujo del aviso de identidad. 1.1.0 — 29/12/2026 (edad completa y alergia resaltada)
  * Solo cambia lo que se VE: Datos generales, Vista integral y Pediatría. El valor guardado, la receta,
  * la firma y los informes no cambian. Freno: localStorage auro_sin_edad_clara = '1'. Para deshacer: quitar su línea. */
 (function (w, d) {
@@ -11,7 +11,11 @@
     var anios = Math.floor(meses / 12), r = meses % 12, pl = function (x, u, v) { return x + ' ' + (x === 1 ? u : v); };
     var dias = Math.floor((h - n) / 86400000);
     var t = anios ? pl(anios, 'año', 'años') + (r ? ' ' + pl(r, 'mes', 'meses') : '') : (meses ? pl(meses, 'mes', 'meses') : pl(dias, 'día', 'días'));
-    return { anios: anios, texto: anios >= 18 ? pl(anios, 'año', 'años') : t };
+    /* edad completa (años, meses y días) solo para mostrar en Datos generales */
+    var hoy = new Date(h.getFullYear(), h.getMonth(), h.getDate()), fin = new Date(a, m - 1 + meses + 1, 0).getDate();
+    var dd = Math.round((hoy - new Date(a, m - 1 + meses, Math.min(dia, fin))) / 86400000);
+    var completo = [anios ? pl(anios, 'año', 'años') : '', r ? pl(r, 'mes', 'meses') : '', dd || !meses ? pl(dd, 'día', 'días') : ''].filter(Boolean).join(', ');
+    return { anios: anios, completo: completo, texto: anios >= 18 ? pl(anios, 'año', 'años') : t };
   }
   function deCampo() { var e = d.getElementById('hcNacimiento'), x = e && /^(\d{4})-(\d\d)-(\d\d)/.exec(e.value || ''); return x ? partes(+x[1], +x[2], +x[3]) : null; }
   function poner(el, t) { if (el && el.textContent !== t) el.textContent = t; }
@@ -23,13 +27,18 @@
   }
   function datosGenerales(e) {
     var o = d.getElementById('hcEdad'); if (!o) return;
-    ancho(o, !!(e && e.anios < 18));
+    ancho(o, !!e);
     var v = d.getElementById('auroEdadVista');
-    if (e && e.anios < 18) {
-      if (!v) { v = d.createElement('input'); v.id = 'auroEdadVista'; v.className = 'form-control'; v.readOnly = true; v.tabIndex = -1; v.style.paddingLeft = v.style.paddingRight = '5px'; v.style.letterSpacing = '-.2px'; o.parentNode.appendChild(v); }
-      if (v.value !== e.texto) { v.value = e.texto; v.title = e.texto; }
+    if (e) {
+      if (!v) { v = d.createElement('input'); v.id = 'auroEdadVista'; v.className = 'form-control'; v.readOnly = true; v.tabIndex = -1; o.parentNode.appendChild(v); }
+      if (v.value !== e.completo) { v.value = e.completo; v.title = e.completo; }
       o.classList.add('d-none');
     } else { o.classList.remove('d-none'); if (v) v.remove(); }
+  }
+  function alergias() {
+    var a = d.getElementById('hcAlergiasPaciente'); if (!a) return;
+    var t = (a.value || '').trim();
+    a.classList.toggle('auro-alergia', !!t && !/^(no|ning[uú]n[ao]?|no refiere|niega|no conocidas?|sin alergias?|no tiene|n\/?a|-+)\.?$/i.test(t));
   }
   function pediatria(e) {
     var p = d.getElementById('hc_pediatria'); if (!p || !e) return;
@@ -46,5 +55,5 @@
   function dibujo() {
     d.querySelectorAll('.aup-i').forEach(function (i) { if (i.textContent === '\uD83E\uDEAA') i.innerHTML = '<i class="bi bi-person-vcard"></i>'; });
   }
-  setInterval(function () { if (d.hidden) return; try { var e = deCampo(); datosGenerales(e); pediatria(e); vistaIntegral(); dibujo(); } catch (_e) {} }, 700);
+  setInterval(function () { if (d.hidden) return; try { var e = deCampo(); datosGenerales(e); alergias(); pediatria(e); vistaIntegral(); dibujo(); } catch (_e) {} }, 700);
 })(window, document);
