@@ -62,7 +62,7 @@
     })();
   </script>
   <link rel="stylesheet" href="iasyn-capa.css?v=1.0.0"> <!-- AUROSANAX Fase 1: estilo de mensajes. Para deshacer: quitar esta línea. -->
-  <script src="iasyn-capa.js?v=1.17.1"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
+  <script src="iasyn-capa.js?v=1.18.0"></script> <!-- AUROSANAX Fase 1: capa común (mensajes, guardado, privacidad, lecturas juntas). Para deshacer: quitar esta línea. -->
   <script src="ajustes_pantalla.js?v=1.12.2"></script> <!-- AUROSANAX 1.12.2: avisos abajo y Finalizar flotante con interruptor. Para deshacer: quitar esta línea. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <link rel="icon" type="image/png" href="favicon.png">
@@ -14166,15 +14166,31 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
 <script src="fechas_auditoria.js?v=1.14.10"></script> <!-- AUROSANAX 1.14.4: fechas automáticas y aviso de consulta abierta de otro día. Para deshacer: quitar esta línea. -->
 <script src="receta_premium.js?v=1.14.5"></script> <!-- AUROSANAX 1.14.5: receta legal y premium (aviso receta especial, diagnósticos visibles, parte del paciente). Solo vista. Para deshacer: quitar esta línea. -->
 <script src="reemision_motivo.js?v=1.14.12"></script> <!-- AUROSANAX 1.14.6: pide el motivo al reemitir certificado o recomendación de otro día. Para deshacer: quitar esta línea. -->
-<script src="boton_progreso.js?v=1.14.14"></script> <!-- AUROSANAX 1.14.9: el botón Guardar/Actualizar muestra una barrita y «Guardando %» hasta «✓ Guardado». Solo visual. Para deshacer: quitar esta línea. -->
+<script src="boton_progreso_borrador.js?v=20261228"></script> <!-- AUROSANAX 1.14.9: el botón Guardar/Actualizar muestra una barrita y «Guardando %» hasta «✓ Guardado». Solo visual. Para deshacer: quitar esta línea. -->
 <script src="consentimientos_historia_fase12.js?v=20261224_f13"></script> <!-- AUROSANAX Fase 12. Para deshacer: volver a consentimientos_historia.js?v=1.24.0 --> <!-- PRUEBA 1.15.0: pestaña «Consentimientos» en la Historia. Solo en esta copia de prueba (borrador-erp.html); la principal (index.html) no la carga. -->
-<script src="auro_premium.js?v=1.1.0"></script> <!-- AUROSANAX 1.15.0: aspecto premium (Pediatría, Crecimiento, avisos). Solo visual. Freno: localStorage auro_premium_off=1. Para deshacer: quitar esta línea. -->
-<script src="auro_plan_premium.js?v=1.0.0"></script> <!-- AUROSANAX Fase 1 (principal 28/12): Plan premium, solo visual en pantalla. Freno: auro_sin_plan_premium=1. Para deshacer: quitar esta línea. -->
-<script src="auro_plan_abajo_premium.js?v=1.0.0"></script> <!-- AUROSANAX Fase 3A (principal 28/12): Plan, parte de abajo (Interconsulta, Evaluaciones, Control, Indicaciones) premium, solo aspecto. Freno: auro_sin_plan_abajo_premium=1. Para deshacer: quitar esta línea. -->
-<script src="auro_plan_limpio.js?v=1.0.0"></script> <!-- AUROSANAX Fase 3A (principal 28/12): al pasar a OTRA consulta se limpia Próximo control, Estado y lo escrito sin agregar. Freno: auro_sin_plan_limpio=1. Para deshacer: quitar esta línea. -->
-<script src="auro_plan_rapido.js?v=1.0.0"></script> <!-- AUROSANAX Fase 3B (principal 28/12): tabla de medicamentos del Plan editable en la misma fila, listas rápidas, marcas ámbar y barra «Receta X % completa». Freno: localStorage auro_sin_plan_rapido=1. Para deshacer: quitar esta línea. -->
-<script src="auro_plan_descarga_receta.js?v=1.0.0"></script> <!-- AUROSANAX Fase 4 (principal 28/12): botón «Descargar receta» en el Plan, solo si la receta está FIRMADA; usa la función de Recetas que ya existe, no toca la firma ni la receta impresa. Freno: localStorage auro_sin_descarga_receta = 1. Deshacer: quitar esta línea. -->
-<script src="auro_analizador_receta.js?v=1.0.0"></script> <!-- AUROSANAX Fase 3C (principal 28/12): «Revisión inteligente» de la receta en el Plan (solo avisa; el médico decide). Freno: localStorage auro_sin_analizador=1. Para deshacer: quitar esta línea. -->
+<script src="auro_premium.js?v=1.1.0"></script> <!-- PRUEBA: aspecto premium (Pediatría, avisos). Freno: localStorage auro_premium_off=1 -->
+<script src="auro_cambio_limpio.js?v=1.0.0"></script> <!-- AUROSANAX Fase 1 (borrador): al cambiar de paciente no se arrastran datos del anterior. Freno: localStorage auro_sin_cambio_limpio=1. Para deshacer: quitar esta línea. -->
+<script src="auro_aviso_cambio.js?v=1.2.0"></script> <!-- AUROSANAX Fase 1 (borrador): avisa si hay texto sin guardar antes de cambiar de paciente. Freno: auro_sin_aviso_cambio=1. Para deshacer: quitar esta línea. -->
+<script src="auro_sin_internet.js?v=1.0.0"></script> <!-- AUROSANAX Fase 13 (borrador): sin internet, el aviso sale en español. Freno: auro_sin_texto_internet=1. Para deshacer: quitar esta línea. -->
+<script src="auro_agenda_carga.js?v=1.0.0"></script> <!-- AUROSANAX Fase 1 (borrador): al entrar por Agenda se carga lo ya guardado. Freno: auro_sin_agenda_carga=1. Para deshacer: quitar esta línea. -->
+<script src="auro_plan_premium.js?v=1.0.0"></script> <!-- AUROSANAX Fase 1 (borrador): Plan premium, solo visual en pantalla. Freno: auro_sin_plan_premium=1. Para deshacer: quitar esta línea. -->
+<script src="auro_documentos_premium.js?v=1.0.0"></script> <!-- AUROSANAX Fase 1 (borrador): Documentos premium, solo visual. Freno: auro_sin_documentos_premium=1. Para deshacer: quitar esta línea. -->
+<script src="auro_certificado_premium.js?v=1.0.0"></script> <!-- AUROSANAX Fase 1 (borrador): Certificados premium, solo visual (el certificado impreso no se toca). Freno: auro_sin_certificado_premium=1. Para deshacer: quitar esta línea. -->
+<script src="auro_vista_previa_zoom.js?v=1.0.0"></script> <!-- AUROSANAX (borrador): vista previa de receta no abre al 30 %. Para deshacer: quitar esta línea. -->
+<script src="auro_flujo_avisos.js?v=1.0.0"></script> <!-- AUROSANAX Fase 1 (borrador): botones del Plan parejos y aviso inmediato. Frenos: auro_sin_botones_parejos=1, auro_sin_avisos_flujo=1. Para deshacer: quitar esta línea. -->
+<script src="auro_avisos_ped_mas.js?v=1.0.0"></script> <!-- AUROSANAX Fase 1 (borrador): avisos suaves de Pediatría y Mastología, no bloquean. Freno: auro_sin_avisos_ped_mas=1. Para deshacer: quitar esta línea. -->
+<script src="auro_inicio_rapido.js?v=1.0.0"></script> <!-- AUROSANAX Fase 2A (borrador): al entrar pide Agenda y Médicos a la vez que Pacientes e Historias (solo lectura). Freno: localStorage auro_sin_inicio_rapido=1. Para deshacer: quitar esta línea. -->
+<script src="auro_diagnostico_premium.js?v=1.0.0"></script> <!-- AUROSANAX Fase 3A (borrador): Diagnóstico como tarjetas, solo aspecto. Freno: localStorage auro_sin_diagnostico_premium=1. Para deshacer: quitar esta línea. -->
+<script src="auro_plan_abajo_premium.js?v=1.0.0"></script> <!-- AUROSANAX Fase 3A (borrador): Plan, parte de abajo (Interconsulta, Evaluaciones, Control, Indicaciones) premium, solo aspecto. Freno: auro_sin_plan_abajo_premium=1. Para deshacer: quitar esta línea. -->
+<script src="auro_plan_limpio.js?v=1.0.0"></script> <!-- AUROSANAX Fase 3A (borrador): al pasar a OTRA consulta se limpia Próximo control, Estado y lo escrito sin agregar. Freno: auro_sin_plan_limpio=1. Para deshacer: quitar esta línea. -->
+<script src="auro_plan_rapido.js?v=1.0.0"></script> <!-- AUROSANAX Fase 3B (borrador): tabla de medicamentos del Plan editable en la misma fila, listas rápidas, marcas ámbar y barra «Receta X % completa». Freno: localStorage auro_sin_plan_rapido=1. Para deshacer: quitar esta línea. -->
+<script src="auro_pediatria_arreglos.js?v=1.0.0"></script> <!-- AUROSANAX Fase 5 (borrador): la barra flotante «Guardar Pediatría» ocupa menos y no tapa el contenido. Solo estilo. Freno: localStorage auro_sin_pediatria_arreglos = 1. Deshacer: quitar esta línea. -->
+<script src="auro_pediatria_nacimiento.js?v=20261228"></script> <!-- AUROSANAX (borrador): revisa datos de nacimiento. Para deshacer: quitar esta línea. -->
+<script src="auro_diagnostico_barra.js?v=1.0.0"></script> <!-- AUROSANAX Fase 4 (borrador): barra «Guardando diagnóstico… N %» que llega a 100 % solo cuando el sistema confirma el guardado en esa atención. Solo informa. Freno: localStorage auro_sin_diagnostico_barra = 1. Deshacer: quitar esta línea. -->
+<script src="auro_plan_descarga_receta.js?v=1.0.0"></script> <!-- AUROSANAX Fase 4 (borrador): botón «Descargar receta» en el Plan, solo si la receta está FIRMADA; usa la función de Recetas que ya existe, no toca la firma ni la receta impresa. Freno: localStorage auro_sin_descarga_receta = 1. Deshacer: quitar esta línea. -->
+<script src="auro_analizador_receta.js?v=1.0.0"></script> <!-- AUROSANAX Fase 3C (borrador): «Revisión inteligente» de la receta en el Plan (solo avisa; el médico decide). Freno: localStorage auro_sin_analizador=1. Para deshacer: quitar esta línea. -->
+<script src="auro_colores_sobrios.js?v=1.0.0"></script> <!-- AUROSANAX Fase 6 (borrador): colores sobrios del Diagnóstico y del Plan (color de la clínica, faltantes en ámbar suave). SOLO COLOR: no cambia datos, avisos ni botones; alergias siguen en rojo. Freno: localStorage auro_sin_colores_sobrios = 1. Deshacer: quitar esta línea. -->
+<script src="auro_avisos_fechas.js?v=1.0.0"></script> <!-- AUROSANAX Fase 7 (borrador): avisos suaves de fechas imposibles (nacimiento, FUM, antecedentes, vacunas, próximo control). Solo avisa: no bloquea ni cambia datos. Freno: localStorage auro_sin_avisos_fechas = 1. Deshacer: quitar esta línea. -->
 <script src="auro_lectura_segura_f17.js?v=1.0.0"></script> <!-- AUROSANAX Fase 17: no se pierde ni se pisa lo guardado si la consulta tarda o falla al cargar. Freno: localStorage auro_sin_lectura_segura=1. Para deshacer: quitar esta línea. -->
 <script id="auro-seguridad-index-guard">
 (function(){
@@ -15333,6 +15349,15 @@ function auroInstalarOrdenesMedicasLegacyIndex(){
   window.addEventListener('load', function(){ setTimeout(envolverGuardar, 1500); });
 })();
 </script>
+<script src="auro_edad_clara.js?v=20261229"></script> <!-- AUROSANAX (borrador): edad en años y meses. Para deshacer: quitar esta línea. -->
+<script src="auro_botones_flotantes.js?v=20261228"></script> <!-- AUROSANAX (borrador): robot y flechas. Para deshacer: quitar esta línea. -->
+<script src="auro_flechas_orden.js?v=20261228"></script> <!-- AUROSANAX (borrador): las flechas no tapan botones. Para deshacer: quitar esta línea. -->
+<script src="auro_aviso_servicio.js?v=20261229"></script> <!-- AUROSANAX (borrador): aviso discreto de servicio y edad en la tarjeta. Para deshacer: quitar esta línea. -->
+<script src="auro_historia_limpia.js?v=20261229d"></script> <!-- AUROSANAX (borrador): historia clínica ordenada. Para deshacer: quitar esta línea. -->
+<script src="auro_buscador_paciente.js?v=20261229"></script> <!-- AUROSANAX (borrador): un solo buscador de pacientes e historias. Para deshacer: quitar esta línea. -->
+<script src="auro_receta_sugiere.js?v=20261229"></script> <!-- AUROSANAX (borrador): cantidad sugerida. Para deshacer: quitar esta línea. -->
+<script src="auro_receta_clara.js?v=20261229b"></script> <!-- AUROSANAX (borrador): cuadro «Por revisar». Para deshacer: quitar esta línea. -->
+<script src="auro_botones_historia.js?v=20261229"></script> <!-- AUROSANAX (borrador): botón Consentimiento abre su pestaña. Para deshacer: quitar esta línea. -->
 </body>
 </html>
 <!--
