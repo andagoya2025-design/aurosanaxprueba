@@ -106,7 +106,7 @@
     var buenas = hs.length && hs.every(function (h) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(h); });
     var dd = +f.dias, falta = [];
     if (!String(f.dosis || '').trim()) falta.push('dosis');
-    if (!buenas) falta.push('hora'); else if (hs.length > 8) falta.push('máximo 8 horas');
+    if (!buenas) falta.push('hora'); else if (hs.length > 8 && typeof w.AURO_RC_REVISAR !== 'function') falta.push('máximo 8 horas');
     if (!(dd >= 1 && dd <= 366)) falta.push('días');
     return { ok: !falta.length, falta: falta, hs: hs };
   }
@@ -273,6 +273,7 @@
     var receta = { v: 1, tipo: 'receta-inteligente', id: String(e.r.id_receta || e.r.id || '').slice(0, 40), vence: iso(fin), paciente: primerNombre(e.p), medico: '', consultorio: '', fecha: iso(new Date()), meds: meds };
     if (!freno('enlace_corto')) { delete receta.medico; delete receta.consultorio; }
     if (typeof w.AURO_RC_DATOS === 'function') { try { var dm = w.AURO_RC_DATOS(e.r) || {}; ['medico', 'consultorio', 'tel'].forEach(function (k) { if (dm[k]) receta[k] = dm[k]; }); } catch (z) {} }   /* solo borrador: datos del médico */
+    if (typeof w.AURO_RC_REVISAR === 'function') { var no = w.AURO_RC_REVISAR(receta); if (no) return error(no); }   /* más de 8 horas: esa medicina no viaja */
     if (!receta.id) return error('La receta no tiene identificador. Guárdela de nuevo.');
     var b = d.getElementById('rc-listo'); b.disabled = true; b.textContent = 'Preparando…';
     librerias().then(function () { return w.MaxCandado.cerrar(receta, clave); }).then(function (cif) {

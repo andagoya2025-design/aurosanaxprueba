@@ -30,7 +30,7 @@
     s.textContent = R + '.rc-caja{max-width:820px;border-radius:20px}'
       + R + '.rc-cab{background:color-mix(in srgb,var(--primary,#8b1e5a) 7%,#fff);color:var(--primary,#8b1e5a);border-bottom:3px solid var(--primary-2,#c23b83);border-radius:20px 20px 0 0;padding:14px 18px;position:sticky;top:0;z-index:3}'
       + R + '.rc-cuerpo{padding:12px 16px 16px}' + R + '.rc-cuerpo h4{color:var(--primary,#8b1e5a);font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin:6px 0}'
-      + R + '.rcv-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}' + R + '.rcv-g>*{grid-column:1/-1;min-width:0}' + R + '.rcv-g>.rc-med.rcv-corta{grid-column:1/-1}'
+      + R + '.rcv-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}' + R + '.rcv-g>*{grid-column:1/-1;min-width:0}' + R + '.rcv-g>.rc-med.rcv-corta{grid-column:auto}'
       + R + '.rc-med{background:#fff;border:1px solid color-mix(in srgb,var(--primary,#8b1e5a) 18%,#fff);border-left:4px solid var(--primary-2,#c23b83);border-radius:14px;padding:10px 12px;margin:0}'
       + R + '.rc-med.rcv-lista{border-left-color:#1d9e75}'
       + R + '.rc-med.off{opacity:1;background:#fffaf3;border-color:#f0c48a;border-left-color:#d9822b}'
@@ -38,6 +38,7 @@
       + R + '.rc-campos{grid-template-columns:1.1fr 1.3fr .6fr;margin-left:0;gap:8px}'
       + R + '.rc-campos label{font-size:11px;text-transform:uppercase;color:#6b6470;letter-spacing:.03em}'
       + R + '.rc-campos input{border-color:color-mix(in srgb,var(--primary,#8b1e5a) 18%,#fff);min-height:38px}'
+      + R + '.rc-med.rcv-muchas .rc-chip{display:none}' + R + '.rcv-fuera{font:800 13px Inter,system-ui,sans-serif;color:#9a5300;background:#fff6e5;border:1px solid #f0c36d;border-radius:10px;padding:8px 10px;margin:4px 0 8px}'
       + R + '.rcv-no{display:inline-block;font:800 12px Inter,system-ui,sans-serif;color:#9a5300;margin-left:6px}'
       + R + '.rcv-res{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#2b2430}'
       + R + '.rcv-res button{border:0;background:transparent;color:var(--primary,#8b1e5a);font-weight:800;cursor:pointer;padding:0;white-space:nowrap}'
@@ -77,14 +78,35 @@
       + R + '.rc-campos{grid-template-columns:minmax(0,1fr) 84px}' + R + '.rc-campos>div:nth-child(2){grid-column:1/-1;grid-row:2}}';
     d.head.appendChild(s);
   }
+  /* Max Salud admite como máximo 8 horas por medicina: con una sola de más rechaza TODA la receta */
+  var MAX_HORAS = 8;
+  function larga(f) { return val(f, 'horas').split(/[,;\s]+/).filter(Boolean).length > MAX_HORAS; }
+  w.AURO_RC_REVISAR = function (receta) {
+    var fuera = [];
+    receta.meds = receta.meds.filter(function (m) { var no = (m.horas || []).length > MAX_HORAS; if (no) fuera.push(m.n); return !no; });
+    w.AURO_RC_FUERA = fuera;
+    return receta.meds.length ? '' : 'Ninguna medicina se puede enviar: Max Salud admite hasta 8 horas al día. Explique al paciente cómo tomarla y que use la alarma del teléfono.';
+  };
+  /* junto al QR: lo que NO viaja, para que la doctora se lo explique al paciente */
+  function avisoFuera(caja) {
+    var s = caja.querySelector('#rc-salida'), fuera = w.AURO_RC_FUERA || [];
+    if (!s || !s.firstChild || !fuera.length || s.querySelector('.rcv-fuera')) return;
+    var a = d.createElement('div'); a.className = 'rcv-fuera rc-noimp';
+    a.textContent = 'NO viaja en este enlace: ' + fuera.join(', ') + '. Explíquele cómo tomarla.';
+    s.insertBefore(a, s.firstChild);
+  }
   function val(f, k) { var i = f.querySelector('input[data-k=' + k + ']'); return i ? i.value.trim() : ''; }
 
   function refrescar(caja) {
     var filas = caja.querySelectorAll('.rc-med'), van = 0;
     Array.prototype.forEach.call(filas, function (f) {
-      var cb = f.querySelector('input[data-k=incluir]'), chip = f.querySelector('.rc-chip'), no = f.querySelector('.rcv-no');
-      var si = cb && cb.checked, ok = chip && chip.classList.contains('rc-ok');
-      if (si) van++;
+      var cb = f.querySelector('input[data-k=incluir]'), chip = f.querySelector('.rc-chip'), no = f.querySelector('.rcv-no:not(.rcv-larga)');
+      var si = cb && cb.checked, ok = chip && chip.classList.contains('rc-ok'), lg = !!(si && larga(f)), av = f.querySelector('.rcv-larga');
+      if (si && !lg) van++;
+      f.classList.toggle('rcv-muchas', lg);
+      if (lg && !av && chip) { av = d.createElement('span'); av.className = 'rcv-no rcv-larga'; av.textContent = 'No se enviará: más de 8 horas al día. Que use la alarma del teléfono.'; chip.parentNode.appendChild(av); }
+      else if (!lg && av) av.remove();
+      if (lg) ok = false;
       f.classList.toggle('rcv-lista', !!(si && ok));
       f.classList.toggle('off', !si);
       if (!si && !no && chip) { no = d.createElement('span'); no.className = 'rcv-no'; no.textContent = 'No se enviará'; chip.parentNode.appendChild(no); }
@@ -141,6 +163,7 @@
     c.className = 'rcv-pac'; av.className = 'rcv-ini'; av.textContent = ini; b.textContent = nom; s.textContent = partes.join(' · ');
     tx.appendChild(b); tx.appendChild(s); c.appendChild(av); c.appendChild(tx); h.parentNode.appendChild(c);
     x.title = 'Cerrar (Esc)';
+    var sl = caja.querySelector('#rc-salida'), cb = caja.querySelector('.rc-cab'); if (sl && cb) sl.style.scrollMarginTop = (cb.offsetHeight + 8) + 'px';
   }
   /* Esc: cierra el calendario de horas si está abierto; si no, la ventana */
   d.addEventListener('keydown', function (e) {
@@ -191,6 +214,7 @@
     ['input', 'change', 'click'].forEach(function (ev) { caja.addEventListener(ev, luego); });
     var b = caja.querySelector('#rc-listo');
     new w.MutationObserver(luego).observe(b, { childList: true, attributes: true });
+    var sal = caja.querySelector('#rc-salida'); if (sal) new w.MutationObserver(function () { avisoFuera(caja); }).observe(sal, { childList: true });
     luego();
   }
 
