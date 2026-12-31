@@ -1,4 +1,4 @@
-/* AUROSANAX · «Receta al celular» (Max Salud) 1.0.0 — 29/12/2026. SOLO páginas borrador-*.
+/* AUROSANAX · «Receta al celular» (Max Salud) 1.0.0 — 29/12/2026. Principal y borrador.
  * SOLO LEE la receta guardada: no la cambia, no toca firma, impresión ni el guardado.
  * La receta viaja cifrada dentro del enlace/QR; el código no se guarda ni va en el mensaje.
  * Freno: localStorage auro_sin_receta_celular = '1'. Para deshacer: quitar sus líneas. */
@@ -12,7 +12,7 @@
   function activo() {
     try {
       if (localStorage.getItem('auro_sin_receta_celular') === '1') return false;
-      return /\/borrador-/.test(w.location.pathname);
+      return true;   /* 1.18.5: también en la principal */
     } catch (e) { return false; }
   }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
